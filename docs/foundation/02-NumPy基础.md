@@ -15,6 +15,20 @@ Python 列表可以混装字符串、数字和不同长度的子列表；数值�
 | `size` | `6` | 总元素数 |
 | `dtype` | `float32` | 每个元素采用 32 位浮点表示 |
 
+如果本机已安装 NumPy，可以直接在终端或 Python 交互环境里运行这段最小例子观察属性和类型转换：
+
+```python
+import numpy as np
+
+x = np.array([[1, 2, 3], [4, 5, 6]], dtype=np.float32)
+print(x.shape, x.ndim, x.size, x.dtype)   # (2, 3) 2 6 float32
+
+# 图像像素默认是 uint8（0~255），直接做减法会下溢回绕；先转 float32 再归一化
+img_u8 = np.array([10, 200], dtype=np.uint8)
+img_f32 = img_u8.astype(np.float32) / 255.0
+print(img_f32)                            # [0.03921569 0.78431374]
+```
+
 整数适合存索引；浮点数适合表示特征、权重和概率；布尔值适合表达“这个位置是否有效”。类型影响精度、范围和内存，不能只看数值是否显示为整数。像素常以 `uint8` 存储，范围是 0～255；做减法和标准化前通常要转成浮点数，以免在无符号整数上发生回绕。浮点运算也有舍入误差，数学上相等不等于机器计算必须逐位相等。
 
 ## 2.2 索引是在选择轴，不是在猜数据含义
@@ -52,7 +66,22 @@ Python 列表可以混装字符串、数字和不同长度的子列表；数值�
 
 例如 `[B,N,D] + [D]` 给每个 token 加相同偏置；`[B,N,D] + [B,1,D]` 给同一张图内的 token 加同一向量。后者中长度 1 的轴告诉程序在哪个方向复用。
 
-广播也可能产生形状合法、含义却错误的结果。`[B,1] - [B]` 会得到 `[B,B]`，不是预想的逐样本误差 `[B,1]`：右侧实际按 `[1,B]` 对齐。若把这个结果直接求均值，程序能运行，计算目标却变了。读模型代码时，应同时核对形状和每个轴的含义。
+广播也可能产生形状合法、含义却错误的结果。`[B,1] - [B]` 会得到 `[B,B]`，不是预想的逐样本误差 `[B,1]`：右侧实际按 `[1,B]` 对齐。若把这个结果直接求均值，程序能运行，计算目标却变了。读模型代码时，应同时核对形状和每个轴的含义：
+
+```python
+import numpy as np
+
+x = np.array([[1.0, 2.0, 3.0], [4.0, 5.0, 6.0]])
+bias = np.array([10.0, 20.0, 30.0])
+print((x + bias).shape)               # (2, 3)，逐行加偏置
+print(x.sum(axis=1, keepdims=True))   # [[ 6.], [15.]]，形状 (2, 1)
+
+# 经典广播陷阱：pred 为 (4, 1)，target 为 (4,)
+pred = np.array([[1.0], [2.0], [3.0], [4.0]])
+target = np.array([1.0, 2.0, 3.0, 4.0])
+print((pred - target).shape)          # (4, 4)！程序不报错但算错了
+print((pred - target[:, None]).shape) # (4, 1)，对齐后才是逐样本误差
+```
 
 ## 2.5 reshape 与转置解决不同问题
 
@@ -60,7 +89,19 @@ Python 列表可以混装字符串、数字和不同长度的子列表；数值�
 
 图像数组常采用 `[H,W,C]`，某些模型接口需要 `[C,H,W]`。这里应交换轴次序，不能仅把三个数字填进 reshape。多维数组的 `.T` 会反转轴顺序，也不能一概当作“只交换最后两个轴”；读代码时优先看明确的轴排列。
 
-`stack` 会新增一个轴：两张 `[H,W,C]` 图按批轴堆叠，得到 `[2,H,W,C]`。`concatenate` 沿已有轴连接：把两个 `[N,D]` token 序列沿第 0 轴连接，得到 `[2N,D]`。前者表达两张样本，后者表达更长序列，语义不能互换。
+`stack` 会新增一个轴：两张 `[H,W,C]` 图按批轴堆叠，得到 `[2,H,W,C]`。`concatenate` 沿已有轴连接：把两个 `[N,D]` token 序列沿第 0 轴连接，得到 `[2N,D]`。前者表达两张样本，后者表达更长序列，语义不能互换：
+
+```python
+import numpy as np
+
+# 模拟两张 28x84 的 RGB 图像：[H, W, C] -> [C, H, W] -> 拼成 batch [B, C, H, W]
+img1 = np.zeros((28, 84, 3), dtype=np.float32)
+img2 = np.ones((28, 84, 3), dtype=np.float32)
+chw1 = img1.transpose(2, 0, 1)        # (3, 28, 84)，正确交换通道轴
+chw2 = img2.transpose(2, 0, 1)
+batch = np.stack([chw1, chw2], axis=0)
+print(batch.shape)                    # (2, 3, 28, 84)
+```
 
 ## 2.6 视图、复制与数据归属
 
@@ -74,4 +115,46 @@ Python 列表可以混装字符串、数字和不同长度的子列表；数值�
 
 同样，数组归一化只是数值操作，不会自动产生语义。接下来学习 PyTorch 时，这套“形状、类型、轴与数据归属”的读法仍然适用；新的问题是，哪些计算需要被记录下来，以便求出参数应如何变化。
 
+## 2.8 选读：奇异值分解（SVD）与低秩近似
+
+任意实矩阵 $A \in \mathbb{R}^{m \times n}$ 都可分解为 $A = U \Sigma V^\top$，其中 $U$、$V$ 列向量正交，$\Sigma$ 对角线为非负奇异值 $\sigma_1 \ge \sigma_2 \ge \dots \ge 0$。保留前 $r$ 个较大奇异值得到截断重构 $A_r = \sum_{i=1}^{r} \sigma_i u_i v_i^\top$，它是在 Frobenius 范数下最接近原矩阵的秩-$r$ 近似（误差 $\|A - A_r\|_F = \sqrt{\sum_{i>r}\sigma_i^2}$）。理解截断 SVD 后，就能看懂视觉投影（[Dosovitskiy 等，2020](https://arxiv.org/abs/2010.11929)）为何关注特征主方向，以及 LoRA（[Hu 等，2021](https://arxiv.org/abs/2106.09685)）为何用 $r \ll \min(m,n)$ 的低秩乘积近似权重增量：
+
+```python
+import numpy as np
+
+A = np.array([[3.0, 2.0, 2.0], [2.0, 3.0, -2.0]])
+U, S, Vt = np.linalg.svd(A, full_matrices=False)
+A_rank1 = S[0] * np.outer(U[:, 0], Vt[0, :])
+print("奇异值:", np.round(S, 3))                               # [5. 3.]
+print("秩-1 重构误差 ||A - A_1||_F:", round(float(np.linalg.norm(A - A_rank1)), 3))  # 3.0 (= S[1])
+```
+
+## 2.9 运行与自测
+
+从仓库根目录运行配套脚本（纯标准库即可执行，验证轴归约、`[B,1] - [B] -> [B,B]` 广播陷阱、`[H,W,C] -> [C,H,W]` 换轴对比与 2×2 截断 SVD 误差）：
+
+```bash
+python docs/foundation/code/02_array_broadcast_svd.py
+```
+
+独立作答以下问题后核对答案：
+
+1. 数组 `x` 形状为 `(4, 3)`，分别执行 `x.sum(axis=0)` 与 `x.sum(axis=1, keepdims=True)` 后的输出形状是什么？
+2. `pred` 形状 `[8, 1]` 与一维标签 `[8]` 直接相减会得到什么形状？怎样避免静默广播误差？
+3. 一张 `[28, 84, 3]` 图像直接调用 `reshape(3, 28, 84)` 会出什么问题？正确写法是什么？
+
+<details>
+<summary>参考答案</summary>
+
+1. `(3,)` 与 `(4, 1)`。
+2. `[8, 8]`（右对齐补前导 1 后与 8 配对）。应先将标签整理为 `[8, 1]` 或压平预测为 `[8]`。
+3. 会把同一像素的 RGB 三通道拆开混入空间行，破坏颜色语义；应使用轴交换 `transpose(2, 0, 1)`（或 `permute(2, 0, 1)`）。
+
+</details>
+
 下一节：[PyTorch张量与自动求导](./03-PyTorch张量与自动求导.md)。返回[基础篇总览](./README.md)。
+
+## 参考文献
+
+1. Dosovitskiy 等，2020，[An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale](https://arxiv.org/abs/2010.11929)（图像块展平与特征投影形状）。
+2. Hu 等，2021，[LoRA: Low-Rank Adaptation of Large Language Models](https://arxiv.org/abs/2106.09685)（低秩矩阵近似在参数高效微调中的应用）。

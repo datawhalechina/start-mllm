@@ -1,6 +1,6 @@
 # 07 CV 基础与 ViT：从像素到视觉 token
 
-前置：[06 Transformer 基础](./06-Transformer基础.md)。CV 是 computer vision，即计算机视觉。本章从像素与预处理出发，解释 ViT 如何构造并处理视觉 token。
+前置：[06 Transformer 与自回归 LLM 基础](./06-Transformer基础.md)。CV 是 computer vision，即计算机视觉。本章从像素与预处理出发，解释 ViT 如何构造并处理视觉 token。
 
 文本有 tokenizer，图像却不是先变成一段自然语言描述再交给模型。视觉编码器直接处理数值图像，形成一组特征；这些特征是否保留文字、位置和细节，会影响后续 MLLM 能回答什么。
 
@@ -30,14 +30,28 @@
 
 ## 7.4 Patch embedding：把一个图像块变成一个向量
 
-按[原始 ViT](https://arxiv.org/abs/2010.11929)的固定、不重叠切块思路，设 RGB 图像大小为 `224×224`，patch 边长为 16，且尺寸恰好整除：
+按[原始 ViT](https://arxiv.org/abs/2010.11929)的固定、不重叠切块思路，设 RGB 图像尺寸为 `H×W`（通道 `C=3`）、patch 边长为 `P`（且高宽均被 `P` 整除）。以 `224×224`、`P=16` 为例：
 
 ```text
-patch 网格：14 × 14
-patch 数 N：196
-每个原始 patch 的数值个数：16 × 16 × 3 = 768
-展平后：[N,768]
-线性投影后：[N,Dv]
+patch 网格 (H_p, W_p)：(224/16, 224/16) = (14, 14)
+patch 数 N = H_p × W_p：196
+每个原始 patch 的数值个数 K = P × P × C：16 × 16 × 3 = 768
+展平后：[N, K] = [196, 768]
+线性投影后：[N, Dv]
+```
+
+用 `Pillow + NumPy` 把一张真实图片切成 `[N, K]` patch 矩阵只需 6 行：
+
+```python
+import numpy as np
+from PIL import Image
+
+img = np.asarray(Image.open("demo.png").convert("RGB").resize((224, 224)), dtype=np.float32) / 255.0
+P = 16
+H_p, W_p = img.shape[0] // P, img.shape[1] // P
+# [H, W, 3] -> [H_p, P, W_p, P, 3] -> [H_p, W_p, P, P, 3] -> [N, K]
+patches = img.reshape(H_p, P, W_p, P, 3).transpose(0, 2, 1, 3, 4).reshape(H_p * W_p, P * P * 3)
+print(patches.shape)  # (196, 768)
 ```
 
 `Dv` 是视觉隐藏宽度，由模型设计决定，不必等于 768。若 `Dv=512`，投影矩阵按数学约定为 `[768,512]`，输出 `[196,512]`。patch 是原图的一块区域，patch embedding 是该区域的特征向量，二者不能都当成原始像素。
@@ -46,7 +60,7 @@ patch 数 N：196
 
 ## 7.5 位置、CLS 和特征读取
 
-只把 patch 看成一组向量，会丢失排列信息。因此需要位置表示帮助区分左上、右下等位置。二维网格如何映射成序列、分辨率变化时如何处理位置表示，是架构的一部分。
+只把 patch 看成一组向量，会丢失排列信息。原始 ViT 为固定分辨率使用一维可学习位置向量。面对任意宽高比或长图时，强行缩放成固定正方形会破坏版面与纵横比；因此 [NaViT](https://arxiv.org/abs/2307.06304) 采用序列打包与自适应二维坐标，现代多模态模型如 [Qwen2-VL](https://arxiv.org/abs/2409.12191) 则使用按图像行列索引 `(row, col)` 旋转的二维 RoPE。
 
 原始 ViT 分类设置会加入一个可学习的 class token，通常称为 CLS；在 196 个 patch 之外，序列长度变成 197。模型可用它经过编码后的表示进行分类。其他模型可能采用池化或不同读取方式，所以不能认为所有视觉编码器都输出一个 CLS，也不能认为送入 MLLM 的一定就是这个向量。
 
@@ -66,6 +80,33 @@ patch 数 N：196
 
 例如编码器输出 `[B,196,512]`，连接器可以只改宽度得到 `[B,196,2048]`，也可以先压缩到 64 个位置再得到 `[B,64,2048]`。前者保留 token 数，后者改变 token 数，不能用同一个“投影”词掩盖二者差异。
 
-视觉编码器的预训练目标还影响特征用途。分类、图文对比和图像重建对信息保留的要求不同；更宽或更多 token 不自动意味着更可靠的 OCR、计数或空间推理。下一章解释 CLIP 如何用图文配对学习一种适合相似度比较的表示。
+视觉编码器的预训练目标也决定保留哪些视觉信息：图级对比学习强调全局语义对齐，掩码图像建模（[MAE](https://arxiv.org/abs/2111.06377)）通过随机掩蔽 75% 图像块并像素重建保留纹理细节，自监督判别学习（[DINOv2](https://arxiv.org/abs/2304.07193)）在空间对应、深度与密集几何特征上表现突出。下一章解释 CLIP 如何用图文配对学习一种适合相似度比较的表示。
+
+## 7.8 运行与自测
+
+从仓库根目录运行配套脚本（切分 `[C,H,W]` 为 `[N, P²C]`、校验横图 `2×6` 与竖图 `6×2` 的二维坐标差异、检验不可整除尺寸防护与分辨率翻倍的 16× 注意力开销）：
+
+```bash
+python docs/foundation/code/07_patchify_and_2d_rope.py
+```
+
+1. 已知 RGB 图像 `448×224`，`P=14`，切块后网格行列 `(H_p, W_p)` 与 `[N, K]` 形状分别是多少？
+2. 为什么说仅靠一维序号 `0..11` 难以区分横图 `2×6` 与竖图 `6×2`？
+
+<details>
+<summary>参考答案</summary>
+
+1. 网格 `(32, 16)`，共 `N = 512` 个 patch，每块展平长 `K = 14×14×3 = 588`，即 `[512, 588]`。
+2. 两条序列的一维索引都是 `0..11`，丢失了换行的行列步幅结构；显式 `(row, col)` 坐标或 2D RoPE 能准确区分行邻接与列邻接。
+
+</details>
 
 下一节：[CLIP与图文对齐](./08-CLIP与图文对齐.md)。返回[基础篇总览](./README.md)，更多视觉输入设计见[第二章](../chapter2/第二章%20视觉编码器与跨模态对齐.md)。
+
+## 参考文献
+
+1. Dosovitskiy 等，2020，[An Image is Worth 16x16 Words: Transformers for Image Recognition at Scale](https://arxiv.org/abs/2010.11929)（ViT 图像切块与视觉序列建模）。
+2. He 等，2021，[Masked Autoencoders Are Scalable Vision Learners](https://arxiv.org/abs/2111.06377)（MAE 掩码图像自监督预训练）。
+3. Oquab 等，2023，[DINOv2: Learning Robust Visual Features without Supervision](https://arxiv.org/abs/2304.07193)（无监督密集视觉特征）。
+4. Dehghani 等，2023，[Patch n' Pack: NaViT, a Vision Transformer for any Aspect Ratio and Resolution](https://arxiv.org/abs/2307.06304)（任意分辨率与序列打包）。
+5. Wang 等，2024，[Qwen2-VL: Enhancing Vision-Language Model's Perception of the World at Any Resolution](https://arxiv.org/abs/2409.12191)（原生动态分辨率与 M-RoPE）。
