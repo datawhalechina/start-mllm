@@ -38,141 +38,136 @@
 > 状态说明：全书文档、纯 CPU/标准库实验与离线单测均已通过校验；标有 **🚧 建设中** 的章节表示其中的模型 / API / GPU 实测实验尚未完成。
 
 <table width="100%">
-  <thead>
-    <tr>
-      <th width="36%" align="left">章节名</th>
-      <th width="64%" align="left">简介</th>
-    </tr>
-  </thead>
-  <tbody>
-    <tr><td colspan="2"><strong>入门导航（先看前言选路，再按需查阅）</strong></td></tr>
-    <tr>
-      <td><a href="./docs/前言.md">前言</a></td>
-      <td>全书唯一总路线图：四条学习路径、前置页分工与跳读规则</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/术语表.md">术语表</a></td>
-      <td>全书高频术语与缩写速查</td>
-    </tr>
-
-    <tr><td colspan="2"><strong>基础篇（00～09，零基础 0→1 阶梯）</strong></td></tr>
-    <tr>
-      <td><a href="./docs/foundation/README.md">基础篇总览</a></td>
-      <td>为只有 Python 基础的学习者补齐工程、数学、语言与视觉底座（均含自测脚本）</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/foundation/00-环境命令行与Python项目基础.md">00 环境、命令行与 Python 项目基础</a></td>
-      <td>路径、终端、conda/pip、GPU 显存估算、API 配置与全书代码依赖总表</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/foundation/01-向量矩阵与张量基础.md">01 向量、矩阵与张量基础</a></td>
-      <td>手算点积与矩阵乘法，用 CPU 脚本检查视觉特征的形状与批量投影</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/foundation/02-NumPy基础.md">02 NumPy 基础</a></td>
-      <td>理解数组类型、索引、广播、归约、轴变换与低秩 SVD 直觉</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/foundation/03-PyTorch张量与自动求导.md">03 PyTorch 张量与自动求导</a></td>
-      <td>理解设备、矩阵求导、混合精度、梯度累积与冻结边界</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/foundation/04-神经网络与学习过程.md">04 神经网络与学习过程</a></td>
-      <td>推导 MLE/KL/Softmax 梯度，手写 2 层 MLP 反向传播与 AdamW</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/foundation/05-Embedding与Tokenizer.md">05 Embedding 与 Tokenizer</a></td>
-      <td>手写 BPE 合并与多模态 <code>&lt;image&gt;</code> 占位展开对齐</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/foundation/06-Transformer基础.md">06 Transformer 与自回归 LLM 基础</a></td>
-      <td>QKV 手算、因果掩码反例、采样解码、KV Cache、移位损失与 RMSNorm/RoPE/GQA/SwiGLU</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/foundation/07-CV基础与ViT.md">07 CV 基础与 ViT</a></td>
-      <td>理解像素切块、MAE/DINOv2/NaViT 与动态宽高比 2D 位置坐标</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/foundation/08-CLIP与图文对齐.md">08 CLIP 与图文对齐</a></td>
-      <td>对比 CLIP 对称 InfoNCE 与 SigLIP 逐对 Sigmoid 损失及检索边界</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/foundation/09-多模态大模型入口.md">09 多模态大模型入口</a></td>
-      <td>串联视觉编码器、MLP/Pixel-Shuffle/Query 连接器与语言模型</td>
-    </tr>
-
-    <tr><td colspan="2"><strong>理论篇（第 1～4 章）</strong></td></tr>
-    <tr>
-      <td><a href="./docs/chapter1/第一章%20多模态大模型概览.md">第一章 多模态大模型概览</a></td>
-      <td>建立任务地图，理解多模态能力边界与常见误区</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md">第二章 视觉编码器与跨模态对齐</a></td>
-      <td>理解视觉 token、CLIP、对齐训练与输入表示（🚧 建设中）</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/chapter3/第三章%20多模态生成架构.md">第三章 多模态生成架构</a></td>
-      <td>对照双塔匹配与生成模型的连接方式，理解 Projector 与训练范式</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/chapter4/第四章%20数据、训练与微调.md">第四章 数据、训练与微调</a></td>
-      <td>数据格式、SFT/LoRA/QLoRA、DPO/mDPO/GRPO 后训练与显存优化（🚧 建设中）</td>
-    </tr>
-
-    <tr><td colspan="2"><strong>实战篇（第 5～10 章）</strong></td></tr>
-    <tr>
-      <td><a href="./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md">第五章 动手跑通你的第一个 VLM</a></td>
-      <td>本地 <code>Transformers</code>（支持挂载 LoRA）、<code>vLLM</code> 服务速通或 OpenAI 兼容 API（🚧 建设中）</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/chapter6/第六章%20评测体系与工程选型.md">第六章 评测体系与工程选型</a></td>
-      <td>场景小评测（含数值/JSON 规则评分）与 <code>VLMEvalKit</code> / <code>lmms-eval</code> 标准基准协议（🚧 建设中）</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/chapter7/第七章%20构建一个图像问答%20Demo.md">第七章 构建一个图像问答 Demo</a></td>
-      <td>基于 <code>Gradio</code> 构建可交互图文 Demo 与结构化字段抽取（🚧 建设中）</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md">第八章 从单模态 Agent 到多模态 Agent</a></td>
-      <td>图像感知、本地查表、局部裁剪放大（<code>crop_image</code>）与受控多轮工具循环（🚧 建设中）</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/chapter9/第九章%20推理部署与%20Serving.md">第九章 推理部署与 Serving</a></td>
-      <td>理解部署链路、资源规划、性能观测与服务化思路（🚧 建设中）</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/chapter10/第十章%20学习路线与开源项目实战建议.md">第十章 学习路线与开源项目实战建议</a></td>
-      <td>五大细分方向与开源生态地图、三档实战选题与四步项目工作法</td>
-    </tr>
-
-    <tr><td colspan="2"><strong>手写模型与复现篇（第 11～12 章）</strong></td></tr>
-    <tr>
-      <td><a href="./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md">第十一章 从零搭建 ViT、CLIP 与 Mini-LLaVA</a></td>
-      <td>用 PyTorch <code>nn.Module</code> 从零实现视觉塔、双塔对齐与两阶段 VLM（🚧 建设中）</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md">第十二章 经典模型复现与多卡分布式训练</a></td>
-      <td>LLaVA-1.5/TinyLLaVA 配方对齐、DeepSpeed/FSDP 多卡训练与变长分桶采样（🚧 建设中）</td>
-    </tr>
-
-    <tr><td colspan="2"><strong>Extra-Chapter（专题扩展）</strong></td></tr>
-    <tr>
-      <td><a href="./docs/Extra-Chapter/Extra01-OCR与文档理解专题.md">Extra01 OCR 与文档理解专题</a></td>
-      <td>面向票据、合同、截图、版面理解等场景</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/Extra-Chapter/Extra02-多图输入与比较专题.md">Extra02 多图输入与比较专题</a></td>
-      <td>面向商品多图、版本比较、跨图归纳等任务</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/Extra-Chapter/Extra03-长图处理与切块策略专题.md">Extra03 长图处理与切块策略专题</a></td>
-      <td>面向长截图、长网页、长文档输入策略</td>
-    </tr>
-    <tr>
-      <td><a href="./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md">Extra04 主流开源 VLM 单卡部署与微调配方</a></td>
-      <td>Qwen3-VL / InternVL3.5 / MiniCPM-V / Gemma 3 单卡 24GB 微调、合并与 vLLM 配方（🚧 建设中）</td>
-    </tr>
-  </tbody>
+<thead>
+  <tr>
+    <th width="36%" align="left">章节名</th>
+    <th width="64%" align="left">简介</th>
+  </tr>
+</thead>
+<tbody>
+  <tr><td colspan="2"><strong>入门导航（先看前言选路，再按需查阅）</strong></td></tr>
+  <tr>
+    <td><a href="./docs/前言.md">前言</a></td>
+    <td>全书唯一总路线图：四条学习路径、前置页分工与跳读规则</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/术语表.md">术语表</a></td>
+    <td>全书高频术语与缩写速查</td>
+  </tr>
+  <tr><td colspan="2"><strong>基础篇（00～09，零基础 0→1 阶梯）</strong></td></tr>
+  <tr>
+    <td><a href="./docs/foundation/README.md">基础篇总览</a></td>
+    <td>为只有 Python 基础的学习者补齐工程、数学、语言与视觉底座（均含自测脚本）</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/foundation/00-环境命令行与Python项目基础.md">00 环境、命令行与 Python 项目基础</a></td>
+    <td>路径、终端、conda/pip、GPU 显存估算、API 配置与全书代码依赖总表</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/foundation/01-向量矩阵与张量基础.md">01 向量、矩阵与张量基础</a></td>
+    <td>手算点积与矩阵乘法，用 CPU 脚本检查视觉特征的形状与批量投影</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/foundation/02-NumPy基础.md">02 NumPy 基础</a></td>
+    <td>理解数组类型、索引、广播、归约、轴变换与低秩 SVD 直觉</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/foundation/03-PyTorch张量与自动求导.md">03 PyTorch 张量与自动求导</a></td>
+    <td>理解设备、矩阵求导、混合精度、梯度累积与冻结边界</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/foundation/04-神经网络与学习过程.md">04 神经网络与学习过程</a></td>
+    <td>推导 MLE/KL/Softmax 梯度，手写 2 层 MLP 反向传播与 AdamW</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/foundation/05-Embedding与Tokenizer.md">05 Embedding 与 Tokenizer</a></td>
+    <td>手写 BPE 合并与多模态 <code>&lt;image&gt;</code> 占位展开对齐</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/foundation/06-Transformer基础.md">06 Transformer 与自回归 LLM 基础</a></td>
+    <td>QKV 手算、因果掩码反例、采样解码、KV Cache、移位损失与 RMSNorm/RoPE/GQA/SwiGLU</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/foundation/07-CV基础与ViT.md">07 CV 基础与 ViT</a></td>
+    <td>理解像素切块、MAE/DINOv2/NaViT 与动态宽高比 2D 位置坐标</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/foundation/08-CLIP与图文对齐.md">08 CLIP 与图文对齐</a></td>
+    <td>对比 CLIP 对称 InfoNCE 与 SigLIP 逐对 Sigmoid 损失及检索边界</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/foundation/09-多模态大模型入口.md">09 多模态大模型入口</a></td>
+    <td>串联视觉编码器、MLP/Pixel-Shuffle/Query 连接器与语言模型</td>
+  </tr>
+  <tr><td colspan="2"><strong>理论篇（第 1～4 章）</strong></td></tr>
+  <tr>
+    <td><a href="./docs/chapter1/第一章%20多模态大模型概览.md">第一章 多模态大模型概览</a></td>
+    <td>建立任务地图，理解多模态能力边界与常见误区</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md">第二章 视觉编码器与跨模态对齐</a></td>
+    <td>理解视觉 token、CLIP、对齐训练与输入表示（🚧 建设中）</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/chapter3/第三章%20多模态生成架构.md">第三章 多模态生成架构</a></td>
+    <td>对照双塔匹配与生成模型的连接方式，理解 Projector 与训练范式</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/chapter4/第四章%20数据、训练与微调.md">第四章 数据、训练与微调</a></td>
+    <td>数据格式、SFT/LoRA/QLoRA、DPO/mDPO/GRPO 后训练与显存优化（🚧 建设中）</td>
+  </tr>
+  <tr><td colspan="2"><strong>实战篇（第 5～10 章）</strong></td></tr>
+  <tr>
+    <td><a href="./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md">第五章 动手跑通你的第一个 VLM</a></td>
+    <td>本地 <code>Transformers</code>（支持挂载 LoRA）、<code>vLLM</code> 服务速通或 OpenAI 兼容 API（🚧 建设中）</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/chapter6/第六章%20评测体系与工程选型.md">第六章 评测体系与工程选型</a></td>
+    <td>场景小评测（含数值/JSON 规则评分）与 <code>VLMEvalKit</code> / <code>lmms-eval</code> 标准基准协议（🚧 建设中）</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/chapter7/第七章%20构建一个图像问答%20Demo.md">第七章 构建一个图像问答 Demo</a></td>
+    <td>基于 <code>Gradio</code> 构建可交互图文 Demo 与结构化字段抽取（🚧 建设中）</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md">第八章 从单模态 Agent 到多模态 Agent</a></td>
+    <td>图像感知、本地查表、局部裁剪放大（<code>crop_image</code>）与受控多轮工具循环（🚧 建设中）</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/chapter9/第九章%20推理部署与%20Serving.md">第九章 推理部署与 Serving</a></td>
+    <td>理解部署链路、资源规划、性能观测与服务化思路（🚧 建设中）</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/chapter10/第十章%20学习路线与开源项目实战建议.md">第十章 学习路线与开源项目实战建议</a></td>
+    <td>五大细分方向与开源生态地图、三档实战选题与四步项目工作法</td>
+  </tr>
+  <tr><td colspan="2"><strong>手写模型与复现篇（第 11～12 章）</strong></td></tr>
+  <tr>
+    <td><a href="./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md">第十一章 从零搭建 ViT、CLIP 与 Mini-LLaVA</a></td>
+    <td>用 PyTorch <code>nn.Module</code> 从零实现视觉塔、双塔对齐与两阶段 VLM（🚧 建设中）</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md">第十二章 经典模型复现与多卡分布式训练</a></td>
+    <td>LLaVA-1.5/TinyLLaVA 配方对齐、DeepSpeed/FSDP 多卡训练与变长分桶采样（🚧 建设中）</td>
+  </tr>
+  <tr><td colspan="2"><strong>Extra-Chapter（专题扩展）</strong></td></tr>
+  <tr>
+    <td><a href="./docs/Extra-Chapter/Extra01-OCR与文档理解专题.md">Extra01 OCR 与文档理解专题</a></td>
+    <td>面向票据、合同、截图、版面理解等场景</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/Extra-Chapter/Extra02-多图输入与比较专题.md">Extra02 多图输入与比较专题</a></td>
+    <td>面向商品多图、版本比较、跨图归纳等任务</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/Extra-Chapter/Extra03-长图处理与切块策略专题.md">Extra03 长图处理与切块策略专题</a></td>
+    <td>面向长截图、长网页、长文档输入策略</td>
+  </tr>
+  <tr>
+    <td><a href="./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md">Extra04 主流开源 VLM 单卡部署与微调配方</a></td>
+    <td>Qwen3-VL / InternVL3.5 / MiniCPM-V / Gemma 3 单卡 24GB 微调、合并与 vLLM 配方（🚧 建设中）</td>
+  </tr>
+</tbody>
 </table>
 
 ## 贡献者名单
