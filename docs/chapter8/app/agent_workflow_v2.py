@@ -208,6 +208,54 @@ class MultimodalAgentV2:
 
         return outputs
 
+    @staticmethod
+    def _crop_png_stdlib(image_path: str, x1: float, y1: float, x2: float, y2: float) -> tuple[bytes, int, int]:
+        """纯标准库 PNG 裁剪回退（支持 8-bit RGB/RGBA 且 filter=0 的 PNG，用于无 Pillow 的离线环境）。"""
+        import struct
+        import zlib
+
+        raw = Path(image_path).read_bytes()
+        if raw[:8] != b"\x89PNG\r\n\x1a\n":
+            raise RuntimeError("crop_image 需要安装 Pillow（pip install pillow）以处理非 PNG 图像。")
+        pos = 8
+        width = height = bit_depth = color_type = 0
+        idat_parts: list[bytes] = []
+        while pos + 8 <= len(raw):
+            length, ctype = struct.unpack(">I4s", raw[pos:pos + 8])
+            data = raw[pos + 8:pos + 8 + length]
+            pos += 12 + length
+            if ctype == b"IHDR":
+                width, height, bit_depth, color_type = struct.unpack(">IIBB", data[:10])
+            elif ctype == b"IDAT":
+                idat_parts.append(data)
+            elif ctype == b"IEND":
+                break
+        channels = {2: 3, 6: 4}.get(color_type)
+        if bit_depth != 8 or channels is None:
+            raise RuntimeError("crop_image 需要安装 Pillow（pip install pillow）以处理该 PNG 颜色格式。")
+        decoded = zlib.decompress(b"".join(idat_parts))
+        stride = 1 + width * channels
+        left, top = int(round(x1 * width)), int(round(y1 * height))
+        right, bottom = max(left + 1, int(round(x2 * width))), max(top + 1, int(round(y2 * height)))
+        cw, ch = right - left, bottom - top
+        rows = bytearray()
+        for row_idx in range(top, bottom):
+            row_start = row_idx * stride
+            if decoded[row_start] != 0:
+                raise RuntimeError("crop_image 需要安装 Pillow（pip install pillow）以处理带滤波的 PNG。")
+            rows.append(0)
+            p_start = row_start + 1 + left * channels
+            p_end = row_start + 1 + right * channels
+            rows.extend(decoded[p_start:p_end])
+
+        def chunk(tag: bytes, payload: bytes) -> bytes:
+            crc = zlib.crc32(tag + payload) & 0xFFFFFFFF
+            return struct.pack(">I", len(payload)) + tag + payload + struct.pack(">I", crc)
+
+        ihdr = struct.pack(">IIBBBBB", cw, ch, 8, color_type, 0, 0, 0)
+        png_bytes = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b"")
+        return png_bytes, cw, ch
+
     def crop_image(self, image_path: str | None, bbox: object) -> tuple[str, str | None]:
         """按归一化坐标 [x1, y1, x2, y2] 裁剪原图并编码为 PNG data URL（主动感知 / 以图思考）。"""
         import base64
@@ -222,23 +270,28 @@ class MultimodalAgentV2:
         if not (0.0 <= x1 < x2 <= 1.0 and 0.0 <= y1 < y2 <= 1.0):
             raise ValueError("bbox coordinates must satisfy 0 <= x1 < x2 <= 1 and 0 <= y1 < y2 <= 1.")
 
-        from PIL import Image
+        try:
+            from PIL import Image
+        except ImportError:
+            png_bytes, cw, ch = self._crop_png_stdlib(image_path, x1, y1, x2, y2)
+        else:
+            with Image.open(image_path) as img:
+                w, h = img.size
+                left, top = int(round(x1 * w)), int(round(y1 * h))
+                right, bottom = max(left + 1, int(round(x2 * w))), max(top + 1, int(round(y2 * h)))
+                cropped = img.crop((left, top, right, bottom)).convert("RGB")
+                buf = io.BytesIO()
+                cropped.save(buf, format="PNG")
+                png_bytes, cw, ch = buf.getvalue(), cropped.width, cropped.height
 
-        with Image.open(image_path) as img:
-            w, h = img.size
-            left, top = int(round(x1 * w)), int(round(y1 * h))
-            right, bottom = max(left + 1, int(round(x2 * w))), max(top + 1, int(round(y2 * h)))
-            cropped = img.crop((left, top, right, bottom)).convert("RGB")
-            buf = io.BytesIO()
-            cropped.save(buf, format="PNG")
-            data_url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
-            meta = json.dumps({
-                "status": "ok",
-                "bbox": [x1, y1, x2, y2],
-                "crop_size": [cropped.width, cropped.height],
-                "message": "已裁剪并附上放大后的局部图像。",
-            }, ensure_ascii=False)
-            return meta, data_url
+        data_url = "data:image/png;base64," + base64.b64encode(png_bytes).decode("ascii")
+        meta = json.dumps({
+            "status": "ok",
+            "bbox": [x1, y1, x2, y2],
+            "crop_size": [cw, ch],
+            "message": "已裁剪并附上放大后的局部图像。",
+        }, ensure_ascii=False)
+        return meta, data_url
 
     def knowledge_lookup(self, error_keywords: str) -> str:
         """按完整演示错误码查询本地条目，未知代码返回 not_found。"""
