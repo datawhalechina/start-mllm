@@ -1,6 +1,6 @@
-torch
-transformers>=4.49.0
-accelerate
-peft
-datasets
-pillow
+torch>=2.5.0
+transformers>=4.57.0
+accelerate>=1.0.0
+peft>=0.14.0
+datasets>=3.0.0
+pillow>=10.0.0

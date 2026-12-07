@@ -15,7 +15,7 @@ DOCS = Path(__file__).resolve().parents[1]
 
 class PlaceholderImagesTests(unittest.TestCase):
     def generators(self):
-        for chapter in (4, 5):
+        for chapter in (4, 6):
             path = DOCS / f"chapter{chapter}" / "code" / "create_placeholder_images.py"
             spec = importlib.util.spec_from_file_location(f"placeholder_{chapter}", path)
             module = importlib.util.module_from_spec(spec)

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import statistics
 import sys
 from pathlib import Path
@@ -32,21 +33,65 @@ def _load_rows(path: Path) -> list[dict]:
     return rows
 
 
-def _rough_ref_hit(row: dict) -> bool:
-    """reference 非空且 prediction 含 reference（小写子串）视为粗命中。"""
+_NUM_RE = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
+
+
+def _extract_numbers(text: str) -> list[float]:
+    nums: list[float] = []
+    for raw in _NUM_RE.findall(text):
+        try:
+            nums.append(float(raw.replace(",", "")))
+        except ValueError:
+            continue
+    return nums
+
+
+def _extract_json_object(text: str) -> dict | None:
+    stripped = text.strip()
+    fence = re.search(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", stripped)
+    candidates = [fence.group(1)] if fence else []
+    candidates.append(stripped)
+    start = stripped.find("{")
+    end = stripped.rfind("}")
+    if start != -1 and end > start:
+        candidates.append(stripped[start : end + 1])
+    for cand in candidates:
+        try:
+            obj = json.loads(cand)
+            if isinstance(obj, dict):
+                return obj
+        except json.JSONDecodeError:
+            continue
+    return None
+
+
+def _rough_ref_hit(row: dict, match_mode: str = "substring") -> bool:
+    """按指定规则核验 reference 与 prediction：substring / numeric / json_fields。"""
     ref = (row.get("reference") or "").strip()
     if not ref or row.get("status") != "ok":
         return False
-    pred = (row.get("prediction") or "").strip().lower()
-    return ref.lower() in pred
+    pred = (row.get("prediction") or "").strip()
+    if match_mode == "numeric":
+        ref_nums = _extract_numbers(ref)
+        pred_nums = _extract_numbers(pred)
+        if not ref_nums or not pred_nums:
+            return False
+        return all(any(abs(pn - rn) <= 1e-4 for pn in pred_nums) for rn in ref_nums)
+    if match_mode == "json_fields":
+        ref_obj = _extract_json_object(ref)
+        pred_obj = _extract_json_object(pred)
+        if ref_obj is None or pred_obj is None:
+            return False
+        return all(k in pred_obj and str(pred_obj[k]).strip().lower() == str(v).strip().lower() for k, v in ref_obj.items())
+    return ref.lower() in pred.lower()
 
 
-def summarize(rows: list[dict]) -> dict:
+def summarize(rows: list[dict], *, match_mode: str = "substring") -> dict:
     n = len(rows)
     ok = sum(1 for r in rows if r.get("status") == "ok")
     err = n - ok
     ref_ok = [r for r in rows if (r.get("reference") or "").strip() and r.get("status") == "ok"]
-    hits = sum(1 for r in ref_ok if _rough_ref_hit(r))
+    hits = sum(1 for r in ref_ok if _rough_ref_hit(r, match_mode=match_mode))
     ref_total = sum(1 for r in rows if (r.get("reference") or "").strip())
     ref_den = len(ref_ok)
     hit_rate = (hits / ref_den) if ref_den else None
@@ -73,7 +118,7 @@ def summarize(rows: list[dict]) -> dict:
                 bucket["ok"] += 1
             if (r.get("reference") or "").strip() and r.get("status") == "ok":
                 bucket["ref_ok"] += 1
-                if _rough_ref_hit(r):
+                if _rough_ref_hit(r, match_mode=match_mode):
                     bucket["hit"] += 1
 
     return {
@@ -184,6 +229,12 @@ def parse_args() -> argparse.Namespace:
         help="与每个输入文件对应的列名（顺序与 input + --compare 一致）",
     )
     p.add_argument(
+        "--match-mode",
+        choices=("substring", "numeric", "json_fields"),
+        default="substring",
+        help="参考答案核验方式：substring（默认子串）/ numeric（数值提取）/ json_fields（JSON 字段匹配）",
+    )
+    p.add_argument(
         "--write",
         "-w",
         type=str,
@@ -221,7 +272,8 @@ def main() -> None:
         labels = labels + default_labels[len(labels) :]
     labels = labels[: len(paths)]
 
-    stats_list = [summarize(_load_rows(p)) for p in paths]
+    match_mode = getattr(args, "match_mode", "substring")
+    stats_list = [summarize(_load_rows(p), match_mode=match_mode) for p in paths]
 
     chunks: list[str] = []
     if args.markdown:

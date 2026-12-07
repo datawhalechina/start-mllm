@@ -11,6 +11,7 @@ if str(_DOCS) not in sys.path:
 from learner_paths import resolve_image_path
 from learner_io import to_data_url
 from learner_runtime import first_message
+from learner_tools import knowledge_lookup as lookup_local_error
 from openai import OpenAI
 
 
@@ -55,14 +56,15 @@ class MultimodalAgent:
 
     def decide_tools(self, summary: str) -> list[str]:
         tools = []
-        if "报错" in summary or "error" in summary.lower():
+        if "报错" in summary or "error" in summary.lower() or lookup_local_error(summary)["status"] == "ok":
             tools.append("knowledge_lookup")
         if "表格" in summary or "金额" in summary:
             tools.append("structured_extract")
         return tools
 
-    def knowledge_lookup(self, summary: str) -> str:
-        return f"知识检索占位结果：可根据感知摘要进一步查询错误码、产品文档或 FAQ。\n摘要：{summary}"
+    def knowledge_lookup(self, error_keywords: str) -> str:
+        """按完整演示错误码查询本地条目，未知代码返回 not_found。"""
+        return json.dumps(lookup_local_error(error_keywords), ensure_ascii=False)
 
     def structured_extract(self, summary: str) -> str:
         return f"结构化提取占位结果：后续可接 OCR、规则抽取或表格解析工具。\n摘要：{summary}"

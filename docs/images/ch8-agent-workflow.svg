@@ -29,5 +29,5 @@
 <path d="M1130 280V405" fill="none" stroke="#2b63d9" stroke-width="3" marker-end="url(#arrow)"/>
 <path d="M405 365V465H1010" fill="none" stroke="#2b63d9" stroke-width="3" marker-end="url(#arrow)"/>
 <text x="620" y="445" font-size="18" font-weight="400">无工具调用：直接返回已有回答</text>
-<text x="45" y="590" font-size="19" font-weight="400">对应 v2 脚本的一轮工具调用；示例工具当前返回 not_implemented。</text>
+<text x="45" y="590" font-size="19" font-weight="400">对应 v2 受控多轮工具循环：支持本地查表、crop_image 局部裁剪放大与占位抽取工具。</text>
 </svg>

@@ -1,0 +1,4 @@
+# API 推理版（OpenAI 兼容接口与环境变量加载，兼容 openai v1/v2/v3）
+# 适合没有 GPU、只通过第三方 API 跑第五章及后续示例的读者
+openai>=1.55.3
+python-dotenv>=1.0.0

@@ -1,3 +1,6 @@
-openai>=1.55.3,<2.0.0
-python-dotenv>=1.0.0,<2.0.0
-
+# 本地 GPU 推理版（使用 Transformers 通用 AutoModelForImageTextToText，支持 Qwen3-VL / Qwen2.5-VL / InternVL3.5 / Gemma 3）
+torch>=2.5.0
+transformers>=4.57.0
+accelerate>=1.0.0
+pillow>=10.0.0
+python-dotenv>=1.0.0

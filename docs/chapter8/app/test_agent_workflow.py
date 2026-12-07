@@ -96,8 +96,8 @@ class AgentTests(unittest.TestCase):
         self.assertEqual(messages[2], Message(None, calls).model_dump())
         self.assertEqual([m['tool_call_id'] for m in messages[3:]], ['lookup', 'extract'])
         self.assertNotIn('messages', result)
-        for out in result['tool_outputs']:
-            self.assertEqual(json.loads(out['output'])['status'], 'not_implemented')
+        self.assertEqual(json.loads(result['tool_outputs'][0]['output'])['status'], 'not_found')
+        self.assertEqual(json.loads(result['tool_outputs'][1]['output'])['status'], 'not_implemented')
 
     def test_no_tools_returns_original_answer_without_second_call(self):
         agent, api = agent_with(Message('Direct answer'))
@@ -119,7 +119,7 @@ class AgentTests(unittest.TestCase):
                 agent, api = agent_with(Message(None, calls), Message('Could not extract.'))
                 result = agent.run(str(self.image), 'Explain')
                 self.assertEqual(json.loads(result['tool_outputs'][0]['output'])['status'], 'error')
-                self.assertEqual(json.loads(result['tool_outputs'][1]['output'])['status'], 'not_implemented')
+                self.assertEqual(json.loads(result['tool_outputs'][1]['output'])['status'], 'not_found')
                 self.assertEqual(api.requests[1]['messages'][2]['tool_calls'][0]['function']['arguments'], args)
 
     def test_invalid_lookup_arguments(self):
@@ -144,7 +144,10 @@ class AgentTests(unittest.TestCase):
         out = json.loads(agent.structured_extract(['amount', 'date', 'merchant']))
         self.assertEqual(out['values'], {'amount': None, 'date': None, 'merchant': None})
         self.assertEqual(out['status'], 'not_implemented')
-        self.assertEqual(json.loads(agent.knowledge_lookup('E42'))['status'], 'not_implemented')
+        self.assertEqual(json.loads(agent.knowledge_lookup('E42'))['status'], 'not_found')
+        known = json.loads(agent.knowledge_lookup('E_DB_CONNECT'))
+        self.assertEqual(known['status'], 'ok')
+        self.assertTrue(known['matches'])
 
     def test_missing_image_makes_no_request(self):
         agent, api = agent_with()
@@ -191,6 +194,33 @@ class AgentTests(unittest.TestCase):
         agent, _ = agent_with(Message(None), cls=v1.MultimodalAgent)
         with self.assertRaisesRegex(ValueError, 'no perception summary'):
             agent.run(str(self.image), 'Explain')
+
+    def test_crop_image_and_bounded_multiturn_loop(self):
+        # Generate a tiny real PNG via sample_images so PIL can crop it offline.
+        docs_dir = Path(__file__).resolve().parents[2]
+        if str(docs_dir) not in sys.path:
+            sys.path.insert(0, str(docs_dir))
+        from sample_images import Canvas
+
+        real_png = Path(self.temp.name) / 'real.png'
+        real_png.write_bytes(Canvas(40, 20, (255, 255, 255)).png())
+
+        turn1 = Message(None, [('c1', 'crop_image', '{"bbox":[0.0,0.0,0.5,0.5]}')])
+        turn2 = Message(None, [('k1', 'knowledge_lookup', '{"error_keywords":"E_DB_CONNECT"}')])
+        turn3 = Message('Zoomed in and matched E_DB_CONNECT.')
+        agent, api = agent_with(turn1, turn2, turn3)
+        result = agent.run(str(real_png), 'Inspect top-left', max_turns=2)
+
+        self.assertEqual(result['final_answer'], 'Zoomed in and matched E_DB_CONNECT.')
+        self.assertEqual(len(api.requests), 3)
+        self.assertEqual(json.loads(result['tool_outputs'][0]['output'])['status'], 'ok')
+        self.assertEqual(json.loads(result['tool_outputs'][0]['output'])['crop_size'], [20, 10])
+        self.assertEqual(json.loads(result['tool_outputs'][1]['output'])['status'], 'ok')
+        # Final turn omits tools to guarantee termination.
+        self.assertNotIn('tools', api.requests[2])
+        # Second request carries the cropped image data URL for active perception.
+        user_followup = [m for m in api.requests[1]['messages'] if m['role'] == 'user'][-1]
+        self.assertTrue(any(p.get('type') == 'image_url' for p in user_followup['content']))
 
 
 if __name__ == '__main__':

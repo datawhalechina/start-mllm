@@ -52,10 +52,10 @@ def check_file(path, root):
 
 
 def main() -> int:
-    tracked = subprocess.check_output(["git", "ls-files", "-z", "--", "*.md"], cwd=ROOT).decode("utf-8").split("\0")
+    md_files = sorted(p for p in ROOT.rglob("*.md") if ".git" not in p.parts)
     errors, count = [], 0
-    for relative in filter(None, tracked):
-        checked, problems = check_file(ROOT / relative, ROOT)
+    for path in md_files:
+        checked, problems = check_file(path, ROOT)
         count += checked
         errors.extend(problems)
     for error in errors:
