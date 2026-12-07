@@ -7,9 +7,9 @@ python scripts/run_tests.py
 python scripts/check_docs.py
 ```
 
-测试入口会查找 `docs` 下所有 `test_*.py` 所在目录，分别执行 unittest 并汇总退出码。测试使用标准库与 SDK/模型桩，不安装训练依赖、不下载模型、不调用 API；测试失败或未发现测试文件时返回非零退出码。Windows 无符号链接权限时，相关子用例会明确跳过。
+测试入口会查找 `docs` 下所有 `test_*.py` 所在目录（涵盖基础篇零依赖实验、LoRA/DPO/GRPO、评测与数值/JSON 汇总、多轮 `crop_image` Agent、手写 `MiniViT/MiniCLIP/MiniLLaVA`、变长分桶采样以及 arXiv 引用校验），分别执行 unittest 并汇总退出码。测试使用标准库、本地张量或 SDK 桩，不下载模型权重、不调用外部 API；Windows 无符号链接权限时，相关子用例会明确跳过。
 
-文档检查覆盖 Git 跟踪的 Markdown 文件，检查本地目标路径、显式片段 ID 与代码围栏。跨页片段链接应指向显式 HTML `id`，以兼容 GitHub 和 Docsify。它不检查外部网址可用性或浏览器渲染。
+文档检查扫描仓库内全部 Markdown 文件，校验本地目标路径、显式片段 ID 与代码围栏。跨页片段链接应指向显式 HTML `id`，以兼容 GitHub 和 Docsify。它不检查外部网址可用性或浏览器渲染。
 
 上述命令可在 Windows 与 Linux 中执行。真实 GPU 训练、模型兼容性和在线 API 行为需要单独验证。
 
