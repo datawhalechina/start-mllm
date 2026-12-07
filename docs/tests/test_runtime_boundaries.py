@@ -21,7 +21,7 @@ def load(relative):
     with patch.dict(sys.modules, {
         "openai": SimpleNamespace(OpenAI=Mock()),
         "dotenv": SimpleNamespace(load_dotenv=lambda: None),
-        "gradio": Mock(), "torch": Mock(), "qwen_vl_utils": Mock(), "transformers": Mock(),
+        "gradio": Mock(), "torch": Mock(), "transformers": Mock(),
     }):
         spec.loader.exec_module(module)
     return module
@@ -42,14 +42,14 @@ class RuntimeBoundaries(unittest.TestCase):
     def test_invalid_generation_length_stops_before_download(self):
         for value in ("bad", "0", "-2"):
             with patch.dict(os.environ, {"MAX_NEW_TOKENS": value}):
-                module = load("chapter7/code/transformers_chat.py")
+                module = load("chapter5/code/transformers_chat.py")
                 with contextlib.redirect_stderr(io.StringIO()) as error:
                     self.assertEqual(module.main(), 1)
                 self.assertIn("MAX_NEW_TOKENS", error.getvalue())
-                module.Qwen2_5_VLForConditionalGeneration.from_pretrained.assert_not_called()
+                module.AutoModelForImageTextToText.from_pretrained.assert_not_called()
 
     def test_demo_rejects_config_before_building_ui(self):
-        module = load("chapter8/code/app.py")
+        module = load("chapter7/code/app.py")
         module.build_demo = Mock()
         for env in ({"GRADIO_SERVER_PORT": "bad", "DEFAULT_MODE": ""},
                     {"GRADIO_SERVER_PORT": "7860", "DEFAULT_MODE": "unknown"}):
@@ -62,7 +62,7 @@ class RuntimeBoundaries(unittest.TestCase):
         self.assertEqual(module.build_demo.return_value.launch.call_args.kwargs["server_port"], 7860)
 
     def test_demo_reports_empty_choices_as_failed(self):
-        module = load("chapter8/code/app.py")
+        module = load("chapter7/code/app.py")
         module.to_data_url = lambda _: "data:image/png;base64,AA=="
         module.OpenAI.return_value.chat.completions.create.return_value = SimpleNamespace(choices=[])
         answer, status = module.ask_vlm("fixture.png", "question", "自由问答")
@@ -71,8 +71,8 @@ class RuntimeBoundaries(unittest.TestCase):
 
     def test_agent_request_stages_reject_empty_choices(self):
         for relative, cls_name, methods in [
-            ("chapter9/app/agent_workflow_demo.py", "MultimodalAgent", ["perceive"]),
-            ("chapter9/app/agent_workflow_v2.py", "MultimodalAgentV2", ["perceive_and_plan", "summarize"]),
+            ("chapter8/app/agent_workflow_demo.py", "MultimodalAgent", ["perceive"]),
+            ("chapter8/app/agent_workflow_v2.py", "MultimodalAgentV2", ["perceive_and_plan", "summarize"]),
         ]:
             module = load(relative)
             module.to_data_url = lambda _: "data:image/png;base64,AA=="

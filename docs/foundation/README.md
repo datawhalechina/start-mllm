@@ -1,24 +1,47 @@
-# 基础篇总览
+# 基础篇总览：从 Python 基础到多模态入口
 
-本册从 Python 数组与程序运行讲到语言、视觉和多模态表示。00～01 讲环境与形状，02～04 讲数值计算与学习，05～06 讲语言模型，07～09 讲视觉表示与跨模态连接。已有相关基础时，可直接查阅对应章节。
+**本册在全书中的位置**：`[前言选路线](../前言.md)` → **`基础篇 00～09（当前）`** → `[正文第 1～4 章（理论）](../chapter1/第一章%20多模态大模型概览.md)` → `[第 5～10 章（实战）](../chapter5/第五章%20动手跑通你的第一个%20VLM.md)` → `[第 11～12 章（手写与复现）](../chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md)`。
 
-## 章节导航
+> **谁该读基础篇？** 只有 Python 基础的学习者请按顺序完成 `00～09`；已熟悉 PyTorch 与 Transformer 的读者可直接跳到[正文第二章](../chapter2/第二章%20视觉编码器与跨模态对齐.md)，遇到个别生疏概念再按需回查对应小节。只想先用 API 跑通一次图文问答，请先走[前言的快速体验路线](../前言.md#quick-api-route)。
 
-按以下顺序，把工程与数值基础连接到多模态模型：
+## 一、分阶段目录与配套脚本
 
-- [00 环境、命令行与 Python 项目基础](./00-环境命令行与Python项目基础.md)
-- [01 向量、矩阵与张量基础](./01-向量矩阵与张量基础.md)
-- [02 NumPy 基础](./02-NumPy基础.md)
-- [03 PyTorch 张量与自动求导](./03-PyTorch张量与自动求导.md)
-- [04 神经网络与学习过程](./04-神经网络与学习过程.md)
-- [05 Embedding 与 Tokenizer](./05-Embedding与Tokenizer.md)
-- [06 Transformer 基础](./06-Transformer基础.md)
-- [07 CV 基础与 ViT](./07-CV基础与ViT.md)
-- [08 CLIP 与图文对齐](./08-CLIP与图文对齐.md)
-- [09 多模态大模型入口](./09-多模态大模型入口.md)
+`00～09` 全部提供标准库/CPU 可运行的自测脚本与章末练习，无需 GPU 即可逐章打卡：
 
-## 进入正文
+### 阶段 I：工程、数学与神经网络地基（00～04）
 
-基础篇负责首次解释概念；正文第二、三章继续做计算推导与架构对照。全书阅读顺序见[前言](../前言.md)，API 体验见[前言的体验路线](../前言.md#quick-api-route)。
+| 章节 | 核心目标 | 配套自测脚本（仓库根运行） |
+| --- | --- | --- |
+| [00 环境、命令行与 Python 项目基础](./00-环境命令行与Python项目基础.md) | 工作目录、相对路径、虚拟环境与常见报错排查 | `python docs/foundation/code/00_path_check.py` |
+| [01 向量、矩阵与张量基础](./01-向量矩阵与张量基础.md) | 形状 `[B,N,D]`、点积、矩阵乘法、秩与批量投影 | `python docs/foundation/code/01_tensor_shapes.py` |
+| [02 NumPy 基础](./02-NumPy基础.md) | 轴归约、广播陷阱、`[H,W,C]->[C,H,W]` 换轴与 SVD 低秩近似 | `python docs/foundation/code/02_array_broadcast_svd.py` |
+| [03 PyTorch 张量与自动求导](./03-PyTorch张量与自动求导.md) | 矩阵链式法则、混合精度、变长梯度累积与冻结 vs `no_grad` | `python docs/foundation/code/03_autograd_chain_rule.py` |
+| [04 神经网络与学习过程](./04-神经网络与学习过程.md) | MLE/KL/Softmax 梯度推导、手写 2 层 MLP 反向传播与 AdamW | `python docs/foundation/code/04_mlp_backprop_from_scratch.py` |
 
-00、01 已附运行与自测材料，02～09 目前提供知识讲解，配套实作、习题与答案后续补充。
+### 阶段 II：语言模型底座（05～06）
+
+| 章节 | 核心目标 | 配套自测脚本（仓库根运行） |
+| --- | --- | --- |
+| [05 Embedding 与 Tokenizer](./05-Embedding与Tokenizer.md) | BPE 合并编解码、查表嵌入与 `<image>` 占位展开对齐 | `python docs/foundation/code/05_bpe_and_template.py` |
+| [06 Transformer 与自回归 LLM 基础](./06-Transformer基础.md) | QKV 手算、因果掩码反例、采样解码、KV Cache、移位损失与 RMSNorm/RoPE/GQA/SwiGLU | `llm_causal_walkthrough.py` 与 `06_modern_transformer_blocks.py` |
+
+### 阶段 III：视觉表示与多模态入口（07～09）
+
+| 章节 | 核心目标 | 配套自测脚本（仓库根运行） |
+| --- | --- | --- |
+| [07 CV 基础与 ViT](./07-CV基础与ViT.md) | 像素预处理、patch 切块、MAE/DINOv2/NaViT 与 2D 网格坐标 | `python docs/foundation/code/07_patchify_and_2d_rope.py` |
+| [08 CLIP 与图文对齐](./08-CLIP与图文对齐.md) | 双塔余弦相似度、InfoNCE 与 SigLIP 逐对 Sigmoid 损失 | `python docs/foundation/code/08_infonce_vs_siglip.py` |
+| [09 多模态大模型入口](./09-多模态大模型入口.md) | 串联 Vision Encoder、MLP/Pixel-Shuffle/Query 连接器与 LLM | `python docs/foundation/code/09_connector_and_compression.py` |
+
+## 二、一键自检与下一步出口
+
+学完后可在仓库根目录一次性验证基础篇全部 10 个自测脚本（含 `llm_causal_walkthrough.py`）：
+
+```bash
+python -m unittest discover -s docs/tests -p "test_foundation_labs.py" -v
+```
+
+通过自检后，按目标进入下一阶段：
+- **继续系统理论学习** → [第一章 多模态大模型概览](../chapter1/第一章%20多模态大模型概览.md)
+- **立即动手调模型跑通实战** → [第五章 动手跑通你的第一个 VLM](../chapter5/第五章%20动手跑通你的第一个%20VLM.md)（需补配 API 或 GPU 依赖时回查[基础篇 00](./00-环境命令行与Python项目基础.md)）
+- **走底层实现与多卡复现路线** → 完成正文第 1～6 章后接[第十一章 从零搭建 ViT、CLIP 与 Mini-LLaVA](../chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md)

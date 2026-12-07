@@ -49,7 +49,7 @@ def main():
     model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
     processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
 
-    # 3. 候选文本；空白占位图只用于检查运行流程，不能验证票据识别效果
+    # 3. 候选文本；默认使用合成票据教学图 sample_receipt.png，也可替换为真实业务图片
     texts = [
         "a receipt",
         "an invoice",

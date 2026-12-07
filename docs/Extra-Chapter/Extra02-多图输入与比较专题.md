@@ -7,14 +7,14 @@
 | 正文 | 对照点 |
 | --- | --- |
 | [第三章 多模态生成架构](../chapter3/第三章%20多模态生成架构.md) | Connector + LLM 下多图如何进 `messages`、是否受上下文长度约束 |
-| [第五章 评测](../chapter5/第五章%20评测体系与工程选型.md) | 评测集按“单图 / 多图 / 比较类问题”分 `tags`，单独看失败率 |
-| [第六章 部署](../chapter6/第六章%20推理部署与%20Serving.md) | 多图顺序、总像素与超时；区分一次请求内多图和多个独立请求组成 batch |
-| [第八章 Demo](../chapter8/第八章%20构建一个图像问答%20Demo.md) | 在单图 Demo 上扩展多图上传与“图1/图2”编号提示 |
-| [第九章 Agent](../chapter9/第九章%20从单模态%20Agent%20到多模态%20Agent.md) | 多轮里缓存各图摘要，再交给规划模块做对比 |
+| [第六章 评测](../chapter6/第六章%20评测体系与工程选型.md) | 评测集按“单图 / 多图 / 比较类问题”分 `tags`，单独看失败率 |
+| [第七章 Demo](../chapter7/第七章%20构建一个图像问答%20Demo.md) | 在单图 Demo 上扩展多图上传与“图1/图2”编号提示 |
+| [第八章 Agent](../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md) | 多轮里缓存各图摘要，再交给规划模块做对比 |
+| [第九章 部署](../chapter9/第九章%20推理部署与%20Serving.md) | 多图顺序、总像素与超时；区分一次请求内多图和多个独立请求组成 batch |
 
 若单图细节已经模糊，增加图片数量也未必补回关键证据：可先回顾 [第二章](../chapter2/第二章%20视觉编码器与跨模态对齐.md) 的分辨率与 token。
 
-## 一、为什么多图输入是多模态应用的高频需求
+## 一、多图输入的典型应用场景
 
 版本比较、多视角观察和时序分析需要在多张图片之间建立对应关系。
 
@@ -99,6 +99,32 @@
 
 编号和比较维度明确了用户的意图，固定格式方便逐项复核。检查输出时，逐条将差异定位到对应图片。
 
+### 对应的 OpenAI 兼容多图请求代码
+
+在一次请求里传多张图时，直接把**编号文字与 `image_url` 交替放进同一个 `content` 列表**即可（复用仓库 `docs/learner_io.py` 的 `to_data_url`）：
+
+```python
+from openai import OpenAI
+from docs.learner_io import to_data_url
+
+client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="EMPTY")
+resp = client.chat.completions.create(
+    model="Qwen/Qwen3-VL-4B-Instruct",
+    messages=[{
+        "role": "user",
+        "content": [
+            {"type": "text", "text": "图 1（旧版页面截图）："},
+            {"type": "image_url", "image_url": {"url": to_data_url("old_page.png")}},
+            {"type": "text", "text": "图 2（新版页面截图）："},
+            {"type": "image_url", "image_url": {"url": to_data_url("new_page.png")}},
+            {"type": "text", "text": "请用 3 条要点对比图 1 与图 2 的按钮和导航变化，不确定处写明不确定。"},
+        ],
+    }],
+    max_tokens=512,
+)
+print(resp.choices[0].message.content)
+```
+
 ## 六、直接比较与摘要比较
 
 多图可以在一次请求中共同输入，也可以先分别摘要，再比较摘要。后者适合主要信息能被文字概括、且需要保存中间结果的任务，流程如下：
@@ -182,8 +208,15 @@ UI 版本对比需要保留按钮文字、位置和状态等细节：
 3. 为一个商品多图任务设计输出 JSON 结构。
 4. 思考：如果图片数量从 2 张变成 12 张，你会怎样改工作流？
 
-## 十一、原始论文与深入学习
+## 十一、参考文献与深入学习
 
-- **LLaVA-NeXT-Interleave**（2024，[论文](https://arxiv.org/abs/2407.07895)）：研究交错多图、视频和 3D 输入；阅读任务构成与多图评测，区分“输入格式支持”和“关系理解能力”。
-- **BLINK**（2024，[论文](https://arxiv.org/abs/2404.12390)）：查看视觉对应、多视角等任务，给本专题的多图比较设计更有针对性的测试。
-- **实现文档**：[Qwen2.5-VL 官方模型卡](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct) 的多图示例。第六节“先摘要后比较”是教学工作流，摘要可能丢失差异；应与直接多图输入做对照，比较遗漏、错误与调用成本。
+- **LLaVA-NeXT-Interleave**：Li 等，2024，[Tackling Multi-image, Video, and 3D in Large Multimodal Models](https://arxiv.org/abs/2407.07895)（交错多图、视频与跨图对应能力）。
+- **BLINK**：Fu 等，2024，[BLINK: Multimodal Large Language Models Can See but Not Perceive](https://arxiv.org/abs/2404.12390)（视觉对应与多视角感知诊断测试）。
+- **实现文档**：[Qwen2.5-VL 官方模型卡](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct) 的多图示例。
+
+## 专题导航
+
+- 返回：[扩展阅读（按场景选专题）](../扩展阅读.md) | [专题目录](./README.md)
+- 上一篇：[Extra01 OCR 与文档理解专题](./Extra01-OCR与文档理解专题.md)
+- 下一篇：[Extra03 长图处理与切块策略专题](./Extra03-长图处理与切块策略专题.md)
+- 全书导读：[前言](../前言.md)

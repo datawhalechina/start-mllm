@@ -1,0 +1,84 @@
+import os
+import sys
+from pathlib import Path
+
+import torch
+from dotenv import load_dotenv
+from transformers import AutoModelForImageTextToText, AutoProcessor
+
+_DOCS = Path(__file__).resolve().parents[2]
+if str(_DOCS) not in sys.path:
+    sys.path.insert(0, str(_DOCS))
+from learner_paths import resolve_image_path
+from learner_runtime import positive_env_int
+
+load_dotenv()
+
+
+MODEL_ID = os.getenv("MODEL_ID", "Qwen/Qwen3-VL-4B-Instruct")
+ADAPTER_PATH = os.getenv("ADAPTER_PATH", "").strip()
+IMAGE_PATH = os.getenv("IMAGE_PATH", "").strip()
+QUESTION = os.getenv("QUESTION", "请详细描述这张图，并指出最重要的视觉元素。")
+
+
+def main() -> int:
+    try:
+        max_new_tokens = positive_env_int("MAX_NEW_TOKENS", 256)
+    except ValueError as exc:
+        print(f"配置错误：{exc}", file=sys.stderr)
+        return 1
+    adapter_path = os.getenv("ADAPTER_PATH", ADAPTER_PATH).strip()
+    if adapter_path and not Path(adapter_path).is_dir():
+        print(f"配置错误：ADAPTER_PATH 目录不存在：{adapter_path}", file=sys.stderr)
+        return 1
+    image_path = str(resolve_image_path(IMAGE_PATH or None, script_file=__file__))
+
+    model = AutoModelForImageTextToText.from_pretrained(
+        MODEL_ID,
+        dtype="auto",
+        device_map="auto",
+    )
+    if adapter_path:
+        from peft import PeftModel
+
+        model = PeftModel.from_pretrained(model, adapter_path)
+    processor = AutoProcessor.from_pretrained(MODEL_ID)
+
+    messages = [
+        {
+            "role": "user",
+            "content": [
+                {"type": "image", "image": image_path},
+                {"type": "text", "text": QUESTION},
+            ],
+        }
+    ]
+
+    inputs = processor.apply_chat_template(
+        messages,
+        tokenize=True,
+        add_generation_prompt=True,
+        return_dict=True,
+        return_tensors="pt",
+    )
+    inputs.pop("token_type_ids", None)
+    inputs = inputs.to(model.device)
+
+    with torch.no_grad():
+        generated_ids = model.generate(**inputs, max_new_tokens=max_new_tokens)
+    generated_ids_trimmed = [
+        output_ids[len(input_ids):]
+        for input_ids, output_ids in zip(inputs.input_ids, generated_ids)
+    ]
+    output_text = processor.batch_decode(
+        generated_ids_trimmed,
+        skip_special_tokens=True,
+        clean_up_tokenization_spaces=False,
+    )
+    print(output_text[0])
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+

@@ -1,0 +1,3 @@
+openai>=1.55.3
+python-dotenv>=1.0.0
+pillow>=10.0.0

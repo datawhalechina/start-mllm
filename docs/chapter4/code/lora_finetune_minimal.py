@@ -2,13 +2,13 @@
 多模态 LoRA 微调教学脚本（需真实 GPU 验证）
 ================================
 目标：在单进程、单张可见且原生支持 BF16 的 NVIDIA CUDA GPU 上，
-      对 Qwen2.5-VL-3B-Instruct 做小规模微调。CPU、T4、自动卸载不在本示例支持范围。
-      是否能容纳模型、激活和优化器仍需实测，不承诺某个显存容量一定可跑。
+      对 Qwen3-VL-4B-Instruct（或其他支持 AutoModelForImageTextToText 的 VLM）做小规模微调。
+      CPU、T4、自动卸载不在本示例支持范围。
 
 依赖安装（与 requirements-api.txt 不冲突，需要 torch）：
     pip install -r requirements.txt
 
-最低版本要求：transformers >= 4.49.0（Qwen2.5-VL 模型支持）
+最低版本要求：transformers >= 4.57.0（支持 Qwen3-VL 与 Transformers v5 通用接口）
 
 运行前准备：
     1. 准备自己的图文数据，格式同 sample_multimodal_sft.jsonl
@@ -28,18 +28,18 @@ from transformers import __version__ as transformers_version
 
 
 def _require_transformers_version(version):
-    if tuple(int(x) for x in version.split(".")[:2]) < (4, 49):
-        raise ImportError(f"Qwen2.5-VL 需要 transformers>=4.49.0，当前为 {version}；"
+    if tuple(int(x) for x in version.split(".")[:2]) < (4, 57):
+        raise ImportError(f"Qwen3-VL 与通用多模态接口需要 transformers>=4.57.0，当前为 {version}；"
                           "请运行 pip install -r requirements.txt")
 
 
 # 必须在导入较新版本才提供的模型类之前检查。
 _require_transformers_version(transformers_version)
-from transformers import AutoProcessor, Qwen2_5_VLForConditionalGeneration, TrainingArguments, Trainer
+from transformers import AutoModelForImageTextToText, AutoProcessor, TrainingArguments, Trainer
 
 
 # ======================== 用户配置区 ========================
-MODEL_ID = "Qwen/Qwen2.5-VL-3B-Instruct"
+MODEL_ID = "Qwen/Qwen3-VL-4B-Instruct"
 DATA_PATH = Path(__file__).with_name("sample_multimodal_sft.jsonl")
 OUTPUT_DIR = Path("./lora_output")
 MAX_SAMPLES = 100          # 本次训练最多读取 100 条样本
@@ -209,9 +209,9 @@ def main():
     # 1. 加载模型和 processor
     print(f"\nLoading model: {MODEL_ID}")
     processor = AutoProcessor.from_pretrained(MODEL_ID, trust_remote_code=True)
-    model = Qwen2_5_VLForConditionalGeneration.from_pretrained(
+    model = AutoModelForImageTextToText.from_pretrained(
         MODEL_ID,
-        torch_dtype=torch.bfloat16,
+        dtype=torch.bfloat16,
         # Trainer 负责单卡放置；不用推理用的自动分片/CPU/disk 卸载。
         trust_remote_code=True,
     )
@@ -288,7 +288,7 @@ def main():
     print("下一步建议：")
     print("  1. 用 merge_and_unload() 合并 LoRA 权重，或直接加载 adapter 推理")
     print("  2. 用训练样本检查是否学会拟合；另留未参与训练的图片评估泛化")
-    print("  3. 把评测 JSONL（第五章格式）跑一遍，量化收益")
+    print("  3. 把评测 JSONL（第六章格式）跑一遍，量化收益")
 
 
 if __name__ == "__main__":
