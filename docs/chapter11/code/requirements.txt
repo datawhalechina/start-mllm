@@ -1,0 +1,5 @@
+# 第十一章：从零搭建 MiniViT / MiniCLIP / MiniLLaVA 依赖
+torch>=2.5.0
+# 可选（仅运行 CIFAR-10 外部数据集加载时需要；仓库内置合成数据集不依赖 torchvision）
+torchvision>=0.20.0
+pillow>=10.0.0
