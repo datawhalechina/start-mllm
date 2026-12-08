@@ -1,0 +1,6 @@
+{"request_id": 0, "status": "ok", "elapsed_ms": 394.35, "queue_ms": 0.0, "infer_ms": 382.59, "peak_vram_mb": 4154.7, "output_chars": 6, "answer_preview": "388.80", "error": null}
+{"request_id": 1, "status": "ok", "elapsed_ms": 373.71, "queue_ms": 0.0, "infer_ms": 371.74, "peak_vram_mb": 4154.7, "output_chars": 6, "answer_preview": "388.80", "error": null}
+{"request_id": 2, "status": "ok", "elapsed_ms": 407.32, "queue_ms": 0.0, "infer_ms": 405.18, "peak_vram_mb": 4154.7, "output_chars": 6, "answer_preview": "388.80", "error": null}
+{"request_id": 3, "status": "ok", "elapsed_ms": 379.85, "queue_ms": 0.0, "infer_ms": 378.0, "peak_vram_mb": 4154.7, "output_chars": 6, "answer_preview": "388.80", "error": null}
+{"request_id": 4, "status": "ok", "elapsed_ms": 400.22, "queue_ms": 0.0, "infer_ms": 397.95, "peak_vram_mb": 4154.7, "output_chars": 6, "answer_preview": "388.80", "error": null}
+{"request_id": 5, "status": "ok", "elapsed_ms": 394.22, "queue_ms": 0.0, "infer_ms": 392.23, "peak_vram_mb": 4154.7, "output_chars": 6, "answer_preview": "388.80", "error": null}

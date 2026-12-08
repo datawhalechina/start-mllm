@@ -43,7 +43,10 @@ def summarize_load(records: list[dict], wall_seconds: float, concurrency: int) -
     latencies = [float(r["elapsed_ms"]) for r in ok]
     qps = (len(ok) / wall_seconds) if wall_seconds > 0 else 0.0
     err_rate = ((total - len(ok)) / total) if total else 0.0
-    return {
+    queue_vals = [float(r["queue_ms"]) for r in ok if r.get("queue_ms") is not None]
+    infer_vals = [float(r["infer_ms"]) for r in ok if r.get("infer_ms") is not None]
+    vram_vals = [float(r["peak_vram_mb"]) for r in ok if r.get("peak_vram_mb") is not None]
+    out = {
         "concurrency": concurrency,
         "requests": total,
         "ok": len(ok),
@@ -54,6 +57,15 @@ def summarize_load(records: list[dict], wall_seconds: float, concurrency: int) -
         "p50_ms": round(percentile(latencies, 0.50), 1),
         "p95_ms": round(percentile(latencies, 0.95), 1),
     }
+    if queue_vals:
+        out["queue_p50_ms"] = round(percentile(queue_vals, 0.50), 1)
+        out["queue_p95_ms"] = round(percentile(queue_vals, 0.95), 1)
+    if infer_vals:
+        out["infer_p50_ms"] = round(percentile(infer_vals, 0.50), 1)
+        out["infer_p95_ms"] = round(percentile(infer_vals, 0.95), 1)
+    if vram_vals:
+        out["peak_vram_mb"] = round(max(vram_vals), 1)
+    return out
 
 
 def run_load_test(
@@ -62,6 +74,7 @@ def run_load_test(
     *,
     num_requests: int = 12,
     concurrency: int = 4,
+    warmup_requests: int = 0,
     base_url: str | None = None,
     api_key: str | None = None,
     model_id: str | None = None,
@@ -71,46 +84,64 @@ def run_load_test(
 ) -> dict:
     if num_requests <= 0 or concurrency <= 0:
         raise ValueError("num_requests 与 concurrency 必须为正整数")
+    if warmup_requests < 0:
+        raise ValueError("warmup_requests 必须 >= 0")
+
+    import urllib.request
 
     data_url = None
+    endpoint = ""
+    hdrs: dict[str, str] = {"Content-Type": "application/json"}
     if not mock:
         if image_path is None:
             raise ValueError("非 mock 模式下必须提供 --image")
         data_url = to_data_url(image_path)
-        from openai import OpenAI
-        client = OpenAI(
-            base_url=base_url or os.getenv("OPENAI_BASE_URL", "http://127.0.0.1:8000/v1"),
-            api_key=api_key or os.getenv("OPENAI_API_KEY", "EMPTY"),
-        )
+        root_url = (base_url or os.getenv("OPENAI_BASE_URL", "http://127.0.0.1:8000/v1")).rstrip("/")
+        endpoint = root_url + "/chat/completions"
+        key = api_key or os.getenv("OPENAI_API_KEY", "EMPTY")
+        if key:
+            hdrs["Authorization"] = f"Bearer {key}"
         model_id = model_id or os.getenv("MODEL_ID", "Qwen/Qwen3-VL-4B-Instruct")
-    else:
-        client = None
 
     def worker(req_idx: int) -> dict:
         t0 = time.perf_counter()
         try:
+            queue_ms = None
+            infer_ms = None
+            peak_vram_mb = None
             if mock:
                 time.sleep(0.005)
                 text = f"mock-ok-{req_idx}"
             else:
-                resp = client.chat.completions.create(
-                    model=model_id,
-                    messages=[{
+                body = json.dumps({
+                    "model": model_id,
+                    "messages": [{
                         "role": "user",
                         "content": [
                             {"type": "text", "text": question},
                             {"type": "image_url", "image_url": {"url": data_url}},
                         ],
                     }],
-                    temperature=0.0,
-                    max_tokens=max_tokens,
-                )
-                text = (resp.choices[0].message.content or "").strip()
+                    "temperature": 0.0,
+                    "max_tokens": max_tokens,
+                }).encode("utf-8")
+                req = urllib.request.Request(endpoint, data=body, headers=hdrs, method="POST")
+                with urllib.request.urlopen(req, timeout=180) as resp:
+                    data = json.loads(resp.read().decode("utf-8"))
+                text = (data["choices"][0]["message"].get("content") or "").strip()
+                xt = data.get("x_timing") or {}
+                queue_ms = xt.get("queue_ms")
+                infer_ms = xt.get("infer_ms")
+                peak_vram_mb = xt.get("peak_vram_mb")
             return {
                 "request_id": req_idx,
                 "status": "ok",
                 "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
+                "queue_ms": queue_ms,
+                "infer_ms": infer_ms,
+                "peak_vram_mb": peak_vram_mb,
                 "output_chars": len(text),
+                "answer_preview": text[:80],
                 "error": None,
             }
         except Exception as exc:
@@ -122,10 +153,19 @@ def run_load_test(
                 "error": str(exc),
             }
 
+    for w_idx in range(warmup_requests):
+        worker(-(w_idx + 1))
+
     wall_t0 = time.perf_counter()
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
         records = list(pool.map(worker, range(num_requests)))
     wall_s = time.perf_counter() - wall_t0
+
+    summary = summarize_load(records, wall_s, concurrency)
+    summary["warmup_requests"] = warmup_requests
+    summary["model"] = model_id or ("mock" if mock else "")
+    summary["image"] = str(image_path.as_posix()) if image_path is not None else None
+    summary["max_tokens"] = max_tokens
 
     if output_path is not None:
         output_path.parent.mkdir(parents=True, exist_ok=True)
@@ -133,7 +173,9 @@ def run_load_test(
             "\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n",
             encoding="utf-8",
         )
-    return summarize_load(records, wall_s, concurrency)
+        summary_path = output_path.with_suffix(".summary.json")
+        summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return summary
 
 
 def main() -> int:
@@ -142,6 +184,7 @@ def main() -> int:
     parser.add_argument("--question", default="请提取图中总金额，只返回数字。")
     parser.add_argument("--num-requests", type=int, default=12)
     parser.add_argument("--concurrency", type=int, default=4)
+    parser.add_argument("--warmup", type=int, default=0, help="正式计时前运行的预热请求数（不计入压测统计）")
     parser.add_argument("--base-url", default=None)
     parser.add_argument("--api-key", default=None)
     parser.add_argument("--model", default=None)
@@ -155,6 +198,7 @@ def main() -> int:
         args.question,
         num_requests=args.num_requests,
         concurrency=args.concurrency,
+        warmup_requests=args.warmup,
         base_url=args.base_url,
         api_key=args.api_key,
         model_id=args.model,
