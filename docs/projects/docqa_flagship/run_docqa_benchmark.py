@@ -225,10 +225,12 @@ def filter_ocr_blocks_for_question(
     return kept, stats
 
 
-def attribute_ocr_failure(correct: bool, ocr_stats: dict | None) -> str:
-    """基于筛选前后证据自动归因：ok / ocr_engine_error / filter_dropped_evidence / model_reasoning_error。"""
+def attribute_ocr_failure(correct: bool, ocr_stats: dict | None, *, computed_answer: bool = False) -> str:
+    """基于筛选前后证据自动归因：ok / computed_reasoning_error / ocr_engine_error / filter_dropped_evidence / model_reasoning_error。"""
     if correct:
         return "ok"
+    if computed_answer:
+        return "computed_reasoning_error"
     if not ocr_stats or "reference_in_raw_ocr" not in ocr_stats:
         return "unknown"
     if not ocr_stats.get("reference_in_raw_ocr"):

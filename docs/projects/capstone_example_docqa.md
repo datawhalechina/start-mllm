@@ -59,7 +59,7 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare \
 ## 6. 局限性与下一步
 
 - 本次 `ocr_assist` 与 `crop_zoom` 测的是**上界能力**（使用标注 OCR 文本与标注裁剪框），尚未计入真实 OCR 引擎误识率与模型自主定位裁剪框的失败率。
-- 在 8GB 显卡上，高分图叠加长 OCR 上下文会导致显存略微溢出（`8245 MiB`）并拖慢尾延迟（P95 `49.9s`）；生产部署建议先按分辨率/清晰度路由，仅对低置信度页面触发局部裁剪或 OCR。
+- 在 8GB 显卡上，高分图叠加长 OCR 上下文会导致显存略微溢出（`8245 MiB`）或 OOM（未限预算的 `real_ocr` 达 `12067 MiB`）；开启 `--max-image-side 1280` 与逐页 `--max-ocr-chars 900` 后可稳定控制在 `5.0～6.9 GiB` 内且 0 报错（完整 8GB 复现步骤与最新 12 题 PDF 扩展集、8 题冻结留出集对照见 [QUICKSTART_8GB.md](./docqa_flagship/QUICKSTART_8GB.md) 与 [旗舰项目 README](./docqa_flagship/README.md)）。
 
 ## 导航
 
