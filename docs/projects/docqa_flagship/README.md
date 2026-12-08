@@ -1,0 +1,171 @@
+# 旗舰项目：可复现的多模态文档问答系统（三路线对照 + vLLM 压测）
+
+本项目把 [第五章（推理）](../../chapter5/第五章%20动手跑通你的第一个%20VLM.md)、[第六章（评测）](../../chapter6/第六章%20评测体系与工程选型.md)、[第七章（Demo）](../../chapter7/第七章%20构建一个图像问答%20Demo.md)、[第九章（Serving）](../../chapter9/第九章%20推理部署与%20Serving.md) 与 [Extra01（OCR 与文档理解）](../../Extra-Chapter/Extra01-OCR与文档理解专题.md) 串成一条端到端可复现路线，围绕同一个核心工程问题给出可验证的答案：
+
+> **使用同一个模型（默认 `Qwen/Qwen3-VL-4B-Instruct`），在普通文本、密集表格、模拟扫描件和跨页问答四类文档上，直接喂整页图像、加 OCR 辅助、按需裁剪放大三条路线，准确率和 P95 延迟各变了多少？**
+
+---
+
+## 一、固定版本评测集（`DocQA-Flagship v1.1.0`）
+
+为确保可自由再分发且无版权纠纷，仓库提供纯标准库生成器 `build_docqa_dataset.py`（CC-BY-NC-SA 4.0），一键生成 **10 张确定性文档页 + 16 道标注题**（4 类基础题 × 3 + 4 道高分极小字难例）：
+
+| 题型类别 | 题数 | 代表难点 | 匹配规则 |
+| --- | ---: | --- | --- |
+| `plain_text` | 3 | 通知与条款中的编号/数值定位 | `substring` / `numeric` |
+| `dense_table` | 3 | 多列对齐、区分小计/税额/总额、结构化 JSON 输出 | `numeric` / `json_fields` |
+| `scanned_doc` | 3 | 灰底噪点扫描件、底部小字授权码/质检章识别 | `numeric` / `substring` |
+| `cross_page` | 3 | 跨 2 页汇总计算、跨页数值差值、页码+字段联合定位 | `numeric` / `json_fields` |
+| `fine_print_hard` | 4 | `1800×2400` 高分密集账表/合同附录中的 `7px` 低对比度微缩编号与脚注 | `substring` / `numeric` |
+
+### 第 1 步：生成固定评测集并跑离线冒烟（无需 GPU/API）
+
+> **交互式体验**：习惯在 Jupyter / Colab / AutoDL 里边看图边跑评测的读者，可直接打开 [docqa_flagship.ipynb](./docqa_flagship.ipynb) 逐格完成数据集生成、样例预览、离线 dry-run 与结果汇总。
+
+```bash
+python docs/projects/docqa_flagship/build_docqa_dataset.py
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --route full_page --dry-run
+python -m unittest discover -s docs/projects/docqa_flagship/tests -v
+```
+
+---
+
+## 二、双入口运行：同一套脚本支持 API 与本地 GPU
+
+### 入口 A：无本地 GPU（云端 OpenAI 兼容 API）
+
+```bash
+export OPENAI_BASE_URL="你的真实接口"
+export OPENAI_API_KEY="你的真实密钥"
+export MODEL_ID="Qwen/Qwen3-VL-4B-Instruct"
+```
+
+### 入口 B：本地单卡 8GB～24GB GPU（`Transformers` 直跑，无需 `vLLM`，Windows / Linux 通用）
+
+8GB 显存单卡可直接用 `Qwen/Qwen3-VL-2B-Instruct`（BF16 实测峰值显存约 `4.3 GiB`）；24GB 单卡可将 `--model` 替换为 `Qwen/Qwen3-VL-4B-Instruct`：
+
+```bash
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --route full_page  --output output/docqa_full.jsonl
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --route ocr_assist --output output/docqa_ocr.jsonl
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --route crop_zoom  --output output/docqa_crop.jsonl
+```
+
+### 入口 C：本地单卡 24GB Linux GPU（`vLLM` 服务化）
+
+```bash
+vllm serve Qwen/Qwen3-VL-4B-Instruct \
+  --dtype bfloat16 \
+  --max-model-len 8192 \
+  --gpu-memory-utilization 0.85 \
+  --limit-mm-per-prompt '{"image": 3}' \
+  --port 8000
+
+export OPENAI_BASE_URL="http://127.0.0.1:8000/v1"
+export OPENAI_API_KEY="EMPTY"
+export MODEL_ID="Qwen/Qwen3-VL-4B-Instruct"
+```
+
+---
+
+## 三、同模型三路线对照实验与汇总
+
+固定 `temperature=0.0`、`max_tokens=256`，依次运行三条路线并自动输出 Markdown 对比表：
+
+```bash
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --route full_page  --output docs/projects/docqa_flagship/results_full.jsonl
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --route ocr_assist --output docs/projects/docqa_flagship/results_ocr.jsonl
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --route crop_zoom  --output docs/projects/docqa_flagship/results_crop.jsonl
+
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare \
+  docs/projects/docqa_flagship/results_full.jsonl \
+  docs/projects/docqa_flagship/results_ocr.jsonl \
+  docs/projects/docqa_flagship/results_crop.jsonl
+```
+
+### 实测结果记录表
+
+#### 1）8GB 单卡实测基线（`Qwen/Qwen3-VL-2B-Instruct`，`Transformers` BF16，`do_sample=False`，2026-12-08）
+
+- **实测环境**：`NVIDIA GeForce RTX 4060 Laptop GPU (8 GB)` · Driver `560.94` · CUDA `12.6` · Python `3.10.20` · `torch 2.6.0+cu124` · `transformers 4.57.6`
+- **评测集与原始结果**：`DocQA-Flagship v1.1.0`（16 题 × 5 条路线 = 80 次确定性推理）；逐题原始 JSONL 已全部归档供公开复核：[results_full_page.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_full_page.jsonl) · [results_auto_crop.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_auto_crop.jsonl) · [results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl) · [results_crop_zoom.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_crop_zoom.jsonl) · [results_ocr_assist.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_ocr_assist.jsonl)
+- **实验边界说明**：
+  1. `auto_crop` 为**真正的两阶段模型自主定位裁剪**（先由模型输出 `{"page", "bbox"}` 再原生分辨率裁剪后二阶段作答，不使用任何人工标注框）。
+  2. `real_ocr` 调用本地开源 **RapidOCR (ONNX)** 引擎对整页实时识字并拼接进 Prompt，衡量**无裁剪过滤时的真实端到端 OCR 注入表现**。
+  3. `ocr_assist` 读取题目预提取的 `ocr_blocks`，衡量的是**无 OCR 引擎漏识且文本精简时的上界**；`crop_zoom` 使用标注框衡量**准确定位后的裁剪上界**（自主定位 Agent 另见[第八章 `agent_workflow_v2.py`](../../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md)）。
+  4. 每条路线共 `16` 题，按向上取整分位数公式，`P95` 等价于该组 16 题中的最大单题耗时（受 1800×2400 高分图主导）。
+
+| 路线 | 总准确率 | 错误数 | `plain_text` | `dense_table` | `scanned_doc` | `cross_page` | `fine_print_hard` | P50 (ms) | P95 (ms) | 峰值显存 (CUDA) |
+| --- | --- | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: |
+| `full_page`（整页图像） | **87.5%** (14/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **2/4** | `8521.9` | `34939.5` | `7541.7 MiB` |
+| `auto_crop`（模型自主定位裁剪） | **93.8%** (15/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **3/4** | `12521.7` | `85154.8` | `7885.0 MiB` |
+| `real_ocr`（未加预算：整页 RapidOCR 直塞） | **75.0%** (12/16) | 2 (OOM) | 3/3 | 3/3 | **2/3** | 3/3 | **1/4** | `16639.2` | `94807.5` | `12067.1 MiB` |
+| `real_ocr`（**8GB 预算版**：`900` 字符筛选 + `1280px` 上限） | **75.0%** (12/16) | **0** | 3/3 | 3/3 | **1/3** | 3/3 | **2/4** | `12414.0` | `35982.3` | **`5056.0 MiB`** |
+| `crop_zoom`（标注框裁剪上界） | **93.8%** (15/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **3/4** | `7409.4` | `25125.8` | `7652.8 MiB` |
+| `ocr_assist`（模拟 OCR 上界） | **100.0%** (16/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **4/4** | `3086.1` | `49906.8` | `8245.0 MiB` |
+
+> **8GB 显存预算改造前后对照（[results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl) vs [results_real_ocr_budgeted.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr_budgeted.jsonl)）**：
+> - 引入问题关键词筛选（`--max-ocr-chars 900`，**逐页**字符预算）+ 图像最长边上限（`--max-image-side 1280`）+ 逐题 `empty_cache()` 后，**2 例 CUDA OOM（`docqa-013` / `docqa-014`）彻底清零**，峰值显存从 **`12067.1 MiB` 骤降至 `5056.0 MiB`（-58.1%）**，P95 延迟从 `94.8s` 降至 `36.0s`（-62.0%）。
+> - 筛选统计口径说明：归档 JSONL 的 `ocr_stats` 记录了每题筛选前后的块数与字符数（可确认 `docqa-013` 从 221 块筛至 28 块后正确答出 `CHK-7391`，且 `docqa-007`/`009` 保留了全部 OCR 块，错答源自 RapidOCR 对噪点扫描图本身的字符误识）；由于未把筛选后的整段 OCR 原文落盘，若需逐字审计每一题的筛选保留率，可单独打印 `filter_ocr_blocks_for_question` 输出核对。
+
+### 启动端到端 PDF 拆页与路线对比 Web Demo（12 题 PDF 扩展集 + OCR 证据追踪实测）
+
+仓库自带 **4 份可再分发样例 PDF（6 页 / 12 题，4 类 × 3 题）**（由 [build_pdf_ext_dataset.py](./build_pdf_ext_dataset.py) 确定性生成，保留原 16 题 PNG 为回归集）：
+- 单页密集账单：[sample_single_table.pdf](./samples/sample_single_table.pdf)（1 页，微缩行与双尾注码）
+- 两页扫描审计：[sample_multipage_audit.pdf](./samples/sample_multipage_audit.pdf)（2 页，跨页汇总与第 2 页低对比度审计员码）
+- 单页低清扫描：[sample_low_contrast_scan.pdf](./samples/sample_low_contrast_scan.pdf)（1 页，灰底噪点关税与微缩徽章/令牌）
+- 两页硬件采购：[sample_procurement_2p.pdf](./samples/sample_procurement_2p.pdf)（2 页，微缩行、跨页合计与第 2 页归档码）
+
+启动命令（界面清晰标明最多 4 页、150 DPI、`1280px` 图像上限与逐页 `900` 字符 OCR 预算）：
+
+```bash
+pip install gradio pymupdf rapidocr-onnxruntime
+python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --max-pages 4 --max-image-side 1280 --max-ocr-chars 900
+```
+
+**RTX 4060 8GB 端到端 PDF 拆页（PyMuPDF 150 DPI）+ 12 题三路线实测结果**（0 报错；逐题答案、分路线显存与 OCR 筛选证据块 `kept_block_ids / kept_texts / ocr_attribution` 已全部归档：[results_full_page.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_ext/results_full_page.jsonl) · [results_auto_crop.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_ext/results_auto_crop.jsonl) · [results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_ext/results_real_ocr.jsonl)）：
+
+| 路线 | 总准确率 | 错误数 | `pdf_tiny_table` | `pdf_fine_footer` | `pdf_low_contrast_scan` | `pdf_cross_page` | P50 (ms) | P95 (ms) | 峰值显存 (CUDA) |
+| --- | --- | ---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: |
+| `full_page`（`1280px`） | **25.0%** (3/12) | 0 | 2/3 | 0/3 | 0/3 | 1/3 | `1320.5` | `2799.2` | `5459.5 MiB` |
+| `auto_crop`（两阶段自主裁剪） | **33.3%** (4/12) | 0 | 2/3 | 0/3 | **1/3** | 1/3 | `8004.9` | `13052.6` | `6665.5 MiB` |
+| `real_ocr`（逐页 900 字符筛选） | **58.3%** (7/12) | 0 | 2/3 | **1/3** | **1/3** | **3/3** | `14563.4` | `33648.7` | `6791.9 MiB` |
+
+> **OCR 证据自动归因与按题型选路线建议**：
+> - **跨页汇总与跨页微缩定位（`pdf_cross_page`）**：预算 `real_ocr` 将准确率从 `1/3` 提升至 **`3/3`**（成功救回 `pdf-ext-011` `AUD-7104-Q9` 与 `pdf-ext-012` `5266.00+734.00=6000.00`），是跨页 PDF 的首选路线。
+> - **低清扫描与极小尾注（`pdf_low_contrast_scan` / `pdf_fine_footer`）**：`auto_crop` 与 `real_ocr` 互补——`auto_crop` 救回了 `pdf-ext-008`（`QCB-5271-R4`，RapidOCR 误识为 `OCD-5271-84`），`real_ocr` 救回了 `pdf-ext-006`（`PRC-2947-Z5`）与 `pdf-ext-007`（`138.40`）。
+> - **5 例 `real_ocr` 错题自动归因**：`ocr_engine_error` 3 例（`004/005/008`，引擎本身误识）、`filter_dropped_evidence` 1 例（`002`，逐页 900 字符预算裁掉了 `SKU-026` 行）、`model_reasoning_error` 1 例（`009`，OCR 已保留 `GRT-8392-W6` 但 2B 模型仍受原图视觉模糊干扰答成 `GRT-8392-46`）。
+
+#### 2）24GB 单卡 `Qwen/Qwen3-VL-4B-Instruct`（`vLLM` 路线，🚧 待 24GB Linux 单卡实跑回填）
+
+| 路线 | 总准确率 | `plain_text` | `dense_table` | `scanned_doc` | `cross_page` | P50 (ms) | P95 (ms) | 峰值显存 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `full_page`（整页图像） | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
+| `ocr_assist`（OCR 文本辅助） | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
+| `crop_zoom`（按需裁剪放大） | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
+
+---
+
+## 四、vLLM 固定负载压测脚本
+
+服务启动后，在固定图片与固定并发度下采集 QPS、错误率与 P50/P95 延迟（先用 `--mock` 离线自检，再连真实服务）：
+
+```bash
+# 离线自检
+python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests 8 --concurrency 4
+
+# 真实单卡压测（并发 1 / 4 / 8 各跑一组并保留原始 JSONL）
+python docs/projects/docqa_flagship/benchmark_vllm_load.py \
+  --image docs/projects/docqa_flagship/images/invoice_table_p1.png \
+  --num-requests 20 --concurrency 4 \
+  --output docs/projects/docqa_flagship/vllm_load_c4.jsonl
+```
+
+| 硬件 / 驱动 / CUDA / vLLM 版本 | 并发数 | 请求数 | 错误率 | QPS | P50 (ms) | P95 (ms) |
+| --- | ---: | ---: | --- | --- | --- | --- |
+| _待实测回填_ | 1 / 4 / 8 | 20 | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
+
+---
+
+## 导航
+
+- 返回：[前言](../../前言.md)

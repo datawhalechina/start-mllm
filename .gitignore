@@ -14,8 +14,15 @@ dist/
 build/
 .env
 
-# 学习者本地生成的占位图与评测输出（仓库提供脚本，不提交二进制）
+# 学习者本地生成的示例图、评测输出与实验权重（仓库提供脚本，不提交二进制）
 docs/chapter4/code/images/*.png
 docs/chapter5/code/images/*.png
 docs/chapter5/code/eval_results.jsonl
+docs/chapter6/code/images/*.png
+docs/chapter6/code/eval_results.jsonl
+docs/projects/docqa_flagship/images/*.png
+docs/projects/docqa_flagship/dataset_v1.jsonl
+docs/projects/docqa_flagship/results_*.jsonl
+docs/projects/docqa_flagship/vllm_load_*.jsonl
+output/
 

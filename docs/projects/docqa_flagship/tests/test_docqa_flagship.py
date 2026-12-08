@@ -1,0 +1,167 @@
+"""P0 旗舰文档问答项目离线单元测试（纯标准库，无 Pillow/GPU/网络依赖）。"""
+
+from __future__ import annotations
+
+import json
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+
+_PROJ = Path(__file__).resolve().parents[1]
+if str(_PROJ) not in sys.path:
+    sys.path.insert(0, str(_PROJ))
+
+import app_docqa_demo as demo_mod
+import benchmark_vllm_load as load_mod
+import build_docqa_dataset as ds_mod
+import run_docqa_benchmark as bench_mod
+
+
+class DocQAFlagshipTests(unittest.TestCase):
+    def test_dataset_generation_and_three_route_benchmark(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            jsonl_path = ds_mod.build_dataset(tmp_dir)
+            records = [json.loads(line) for line in jsonl_path.read_text(encoding="utf-8").splitlines() if line.strip()]
+            self.assertEqual(len(records), 16)
+            cats = {r["category"] for r in records}
+            self.assertEqual(cats, {"plain_text", "dense_table", "scanned_doc", "cross_page", "fine_print_hard"})
+            for r in records:
+                self.assertEqual(r["dataset_version"], ds_mod.DATASET_VERSION)
+                for p in r["pages"]:
+                    self.assertTrue((tmp_dir / p).is_file())
+
+            summaries = []
+            for route in bench_mod.ROUTES:
+                out_jsonl = tmp_dir / f"res_{route}.jsonl"
+                summary = bench_mod.run_benchmark(jsonl_path, route, out_jsonl, dry_run=True)
+                self.assertEqual(summary["total"], 16)
+                self.assertEqual(summary["errors"], 0)
+                self.assertEqual(summary["accuracy"], 1.0)
+                summaries.append(summary)
+
+            md = bench_mod.format_compare_markdown(summaries)
+            self.assertIn("full_page", md)
+            self.assertIn("ocr_assist", md)
+            self.assertIn("crop_zoom", md)
+            self.assertIn("cross_page", md)
+            self.assertIn("fine_print_hard", md)
+
+    def test_scoring_modes(self):
+        self.assertTrue(bench_mod.score_prediction("编号为 REL-2026-04。", "REL-2026-04", "substring"))
+        self.assertFalse(bench_mod.score_prediction("不是 REL-2026-04，实际是 REL-2026-05。", "REL-2026-04", "substring"))
+        self.assertTrue(bench_mod.score_prediction("总金额是 388.80 美元", "388.80", "numeric"))
+        self.assertFalse(bench_mod.score_prediction("总金额是 360.00 美元", "388.80", "numeric"))
+        # 防止否定句或前文铺垫把错误答案判对，同时兼容末尾无数字解释句
+        self.assertFalse(bench_mod.score_prediction("不是 42，答案是 999", "42", "numeric"))
+        self.assertTrue(bench_mod.score_prediction("实付金额是 **70.00**。\n\n该数字在小票底部清晰标示。", "70.00", "numeric"))
+        self.assertTrue(bench_mod.score_prediction("155.5 + 114.5 = 270.0 K USD", "270.0", "numeric"))
+        self.assertTrue(
+            bench_mod.score_prediction(
+                '```json\n{"page": 2, "approver": "FIN-DIR-09"}\n```',
+                '{"page": 2, "approver": "FIN-DIR-09"}',
+                "json_fields",
+            )
+        )
+
+    def test_vllm_load_benchmark_mock(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            out_log = Path(tmp) / "load.jsonl"
+            summary = load_mod.run_load_test(
+                None,
+                "提取总金额",
+                num_requests=6,
+                concurrency=3,
+                mock=True,
+                output_path=out_log,
+            )
+            self.assertEqual(summary["requests"], 6)
+            self.assertEqual(summary["ok"], 6)
+            self.assertEqual(summary["errors"], 0)
+            self.assertTrue(out_log.is_file())
+
+    def test_auto_crop_parser_and_demo_pipeline(self):
+        # 兼容 0..1 与 0..1000 归一化坐标
+        page, bbox, ok = bench_mod.parse_predicted_crop('{"page": 2, "bbox": [100, 200, 500, 600]}', num_pages=2)
+        self.assertTrue(ok)
+        self.assertEqual(page, 2)
+        self.assertEqual(bbox, [0.1, 0.2, 0.5, 0.6])
+
+        # 解析失败时安全回退整页
+        page_fb, bbox_fb, ok_fb = bench_mod.parse_predicted_crop("无法定位", num_pages=1)
+        self.assertFalse(ok_fb)
+        self.assertEqual(page_fb, 1)
+        self.assertEqual(bbox_fb, [0.0, 0.0, 1.0, 1.0])
+
+        # 端到端 Demo auto_crop 两阶段回调（纯标准库，无需 Gradio/PyMuPDF）
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            ds_mod.build_dataset(tmp_dir)
+            img = tmp_dir / "images" / "notice_p1.png"
+            pages = demo_mod.prepare_document_pages(img, tmp_dir)
+            calls = []
+
+            def fake_invoke(msgs, _rec):
+                calls.append(msgs)
+                if len(calls) == 1:
+                    return '{"page": 1, "bbox": [0.02, 0.18, 0.65, 0.30]}'
+                return "REL-2026-04"
+
+            res = demo_mod.answer_document_question(pages, "发布编号是什么？", "auto_crop", fake_invoke)
+            self.assertEqual(len(calls), 2)
+            self.assertTrue(res["crop_parsed"])
+            self.assertEqual(res["answer"], "REL-2026-04")
+
+            # 验证 OCR 关键词筛选与字符预算不会丢掉命中问题的关键行
+            many_blocks = [{"bbox": [0, i * 10, 100, i * 10 + 8], "text": f"FILLER ROW {i:03d} DATA 12345"} for i in range(40)]
+            many_blocks[23] = {"bbox": [0, 230, 200, 240], "text": "NODE-024 CHECK-CODE CHK-7391"}
+            kept, st = bench_mod.filter_ocr_blocks_for_question(
+                many_blocks,
+                "NODE-024 的 CHECK-CODE 是什么？",
+                max_chars=240,
+                reference="CHK-7391",
+            )
+            self.assertLess(st["kept_blocks"], st["raw_blocks"])
+            self.assertTrue(any("CHK-7391" in b["text"] for b in kept))
+            self.assertIn(23, st["kept_block_ids"])
+            self.assertTrue(st["reference_in_raw_ocr"])
+            self.assertTrue(st["reference_in_kept_ocr"])
+            self.assertEqual(bench_mod.attribute_ocr_failure(False, st), "model_reasoning_error")
+            self.assertEqual(
+                bench_mod.attribute_ocr_failure(False, {"reference_in_raw_ocr": True, "reference_in_kept_ocr": False}),
+                "filter_dropped_evidence",
+            )
+            self.assertEqual(
+                bench_mod.attribute_ocr_failure(False, {"reference_in_raw_ocr": False, "reference_in_kept_ocr": False}),
+                "ocr_engine_error",
+            )
+
+    def test_dry_run_fails_with_nonzero_exit_on_missing_image(self):
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp_dir = Path(tmp)
+            jsonl_path = ds_mod.build_dataset(tmp_dir)
+            (tmp_dir / "images" / "notice_p1.png").unlink()
+            out_jsonl = tmp_dir / "res_missing.jsonl"
+            proc = subprocess.run(
+                [
+                    sys.executable,
+                    str(_PROJ / "run_docqa_benchmark.py"),
+                    "--dataset",
+                    str(jsonl_path),
+                    "--route",
+                    "full_page",
+                    "--dry-run",
+                    "--output",
+                    str(out_jsonl),
+                ],
+                capture_output=True,
+                text=True,
+            )
+            self.assertNotEqual(proc.returncode, 0, "Missing image in dry-run must return non-zero exit code")
+
+
+if __name__ == "__main__":
+    unittest.main()
