@@ -166,6 +166,10 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py \
 
 ---
 
+## 五、如何提交你的独立复现报告
+
+欢迎走通 API 路线或本地单卡 GPU 路线的同学，在 GitHub 提交 **「复现报告」Issue**（使用仓库内置模板），附上你的环境版本、三路线对比表与原始 JSONL 摘要，我们会把验证通过的记录同步进 [全书验证状态与兼容矩阵](../../VERIFICATION_MATRIX.md)。
+
 ## 导航
 
-- 返回：[前言](../../前言.md)
+- 返回：[前言](../../前言.md) | [毕业项目模板](../CAPSTONE_TEMPLATE.md) | [验证状态矩阵](../../VERIFICATION_MATRIX.md)

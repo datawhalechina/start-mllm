@@ -147,10 +147,19 @@ class ArxivCitationAndDocTests(unittest.TestCase):
                 self.assertTrue(arxiv_abs_re.search(body), f"{path.name} missing inline https://arxiv.org/abs/... citation in body")
                 self.assertTrue(arxiv_abs_re.search(bib), f"{path.name} missing https://arxiv.org/abs/... citation in bibliography")
 
+    @staticmethod
+    def repo_markdown_files() -> list[Path]:
+        excluded = {"output", ".git", ".venv", "venv", "node_modules", "__pycache__"}
+        return [
+            p
+            for p in sorted(ROOT.rglob("*.md"))
+            if not any(part in excluded for part in p.relative_to(ROOT).parts)
+        ]
+
     def test_all_arxiv_urls_use_verified_ids(self):
         url_re = re.compile(r"https?://arxiv\.org/([^\s)>\"]+)")
         id_re = re.compile(r"^(?:abs|html)/(\d{4}\.\d{4,5})(?:v\d+)?(?:#.*)?$")
-        for path in sorted(ROOT.rglob("*.md")):
+        for path in self.repo_markdown_files():
             text = path.read_text(encoding="utf-8")
             for m in url_re.finditer(text):
                 raw_tail = m.group(1)
@@ -161,7 +170,7 @@ class ArxivCitationAndDocTests(unittest.TestCase):
 
     def test_all_markdown_files_pass_local_link_and_fence_checks(self):
         all_errors = []
-        for path in sorted(ROOT.rglob("*.md")):
+        for path in self.repo_markdown_files():
             _, errors = CHECKER.check_file(path, ROOT)
             all_errors.extend(errors)
         self.assertEqual(all_errors, [], "\n".join(all_errors))

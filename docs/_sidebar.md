@@ -42,3 +42,8 @@
   - [Extra02 多图输入与比较](/Extra-Chapter/Extra02-多图输入与比较专题.md)
   - [Extra03 长图处理与切块策略](/Extra-Chapter/Extra03-长图处理与切块策略专题.md)
   - [Extra04 主流开源 VLM 单卡配方](/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md)
+
+- <strong>旗舰项目与社区验收</strong>
+  - [旗舰项目：多模态文档问答三路线](/projects/docqa_flagship/README.md)
+  - [毕业项目模板与三条验收路线](/projects/CAPSTONE_TEMPLATE.md)
+  - [全书验证状态与配方兼容矩阵](/VERIFICATION_MATRIX.md)

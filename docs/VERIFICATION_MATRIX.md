@@ -1,0 +1,57 @@
+# 全书验证状态矩阵与配方兼容表
+
+本页如实追踪 `Start-MLLM` 每一章及旗舰项目的验证进度，明确区分 **正文完成**、**离线单测通过**、**真实 API 已跑**、**单卡 GPU 已跑** 与 **多卡 GPU 已跑**，绝不把离线通过冒充真实硬件实测。
+
+> 最近核对日期：2026-12-07（离线 CI：Ubuntu Python 3.10 & Windows Python 3.13；单卡 GPU 实测：RTX 4060 Laptop 8GB / Driver 560.94 / CUDA 12.6 / Python 3.10.20 / `torch 2.6.0+cu124` / `transformers 4.57.6`）
+
+---
+
+## 一、分章验证状态矩阵
+
+图例：`✅` 已验证通过 · `🚧` 待真实硬件/API 补跑 · `—` 本章不涉及该项
+
+| 章节 / 模块 | 正文完成 | 离线/CPU 测试 | 真实 API 已跑 | 单卡 GPU 已跑 | 多卡 GPU 已跑 | 说明与验收入口 |
+| --- | :---: | :---: | :---: | :---: | :---: | --- |
+| **基础篇 00～09** | ✅ | ✅ | — | — | — | 全部 10 个纯标准库/CPU 脚本纳入 `test_foundation_labs.py` |
+| **第一章 概览** | ✅ | ✅ | — | — | — | 理论导读与概念地图 |
+| **第二章 视觉编码与对齐** | ✅ | ✅ | — | 🚧 | — | `clip_contrastive_toy.py` 已验；选做 `clip_similarity_demo.py` 待实跑 |
+| **第三章 多模态生成架构** | ✅ | ✅ | — | — | — | 原理推导与主流架构速查 |
+| **第四章 数据、训练与微调** | ✅ | ✅ | — | 🚧 | — | SFT 校验、collator、DPO/GRPO 离线实验（24 项单测）已验；`lora_finetune_minimal.py` 待单卡实跑 |
+| **第五章 跑通第一个 VLM** | ✅ | ✅ | 🚧 | ✅ | — | RTX 4060 8GB 已跑通 `transformers_chat.py`（`Qwen3-VL-2B-Instruct`，51.2s）；云端 API 路线待补 |
+| **第六章 评测与工程选型** | ✅ | ✅ | 🚧 | 🚧 | — | 汇总与协议单测已验；在线批量评测与 `VLMEvalKit` 待实跑 |
+| **第七章 图像问答 Demo** | ✅ | ✅ | 🚧 | 🚧 | — | 配置校验与边界单测已验；Gradio 联调截图待补 |
+| **第八章 多模态 Agent** | ✅ | ✅ | 🚧 | 🚧 | — | v1/v2 与 `crop_image` 多轮单测（16 项）已验；真实 `tool_calls` 联调待补 |
+| **第九章 推理部署与 Serving** | ✅ | ✅ | — | 🚧 | — | `vLLM` 启动与压测脚本已就绪，待 Linux 24GB 单卡压测回填 |
+| **第十章 开源生态与项目路线** | ✅ | ✅ | — | — | — | 五大方向生态地图与三档实战选题 |
+| **第十一章 手写 ViT/CLIP/MiniLLaVA** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通合成集（训练前后对照 `0% → 100%`）+ **真实 CIFAR-10 自然图像**（`124.1s`，`acc=27.7%`，自动导出 Model Card）+ **HF `PreTrainedModel` 标准导出重载（`max_diff=0`）** |
+| **第十二章 复现与多卡分布式** | ✅ | ✅ | — | ✅ | 🚧 | 已通过 `ddp_minillava_train.py` 复用第 11 章 `MiniLLaVA` 跑通单卡分桶训练（`2.1s`, `100%`）；多卡 DeepSpeed/FSDP 实训待多卡机器实跑 |
+| **Extra01～03（OCR/多图/长图）** | ✅ | ✅ | — | — | — | 策略拆解、Prompt 与切块代码已补齐 |
+| **Extra04（单卡 24GB 配方）** | ✅ | ✅ | — | 🚧 | — | `ms-swift` + `vLLM` 配方待单卡 24GB 实测 |
+| **[旗舰项目：文档问答多路线](./projects/docqa_flagship/README.md)** | ✅ | ✅ | 🚧 | ✅ | — | RTX 4060 8GB 已跑通 `DocQA-Flagship v1.1.0`（16 题）**五路线**对照（`full_page 87.5%` / `auto_crop 93.8%` / `real_ocr 75.0%` / `crop_zoom 93.8%` / `ocr_assist 100.0%`）并归档全部 80 条原始 JSONL；附 PDF 拆页 Web Demo；24GB `vLLM` 与真实 API 待补 |
+
+---
+
+## 二、发版前复测入口
+
+发版前运行统一复测脚本，自动执行文档链接、全量离线单测、格式校验及可选单卡 GPU 冒烟：
+
+```bash
+python scripts/release_preflight.py --gpu-smoke --report output/release_preflight.json
+```
+
+---
+
+## 二、主流配方兼容矩阵（维护主线）
+
+| 模型主线 | 推荐后端 | 目标硬件 | 核心依赖基线 | 验证状态 | 备注 |
+| --- | --- | --- | --- | --- | --- |
+| `Qwen/Qwen3-VL-2B-Instruct` | `Transformers`（BF16） | 单卡 8GB+（Windows / Linux） | `torch 2.6.0+cu124`, `transformers 4.57.6` | ✅ 2026-12-07 RTX 4060 实测通过 | 第 5 章推理与 P0 三路线已跑通（峰值显存 4.3 GiB） |
+| `Qwen/Qwen3-VL-4B-Instruct` | `Transformers` / `vLLM` / `ms-swift` | 单卡 24GB（BF16） | `torch>=2.5.0`, `transformers>=4.57.0` | 🚧 待 24GB 单卡实跑回填 | 2026 主线默认推荐（Apache 2.0） |
+| `OpenGVLab/InternVL3_5-4B-HF` | `Transformers` / `LMDeploy` / `vLLM` | 单卡 24GB（BF16） | `transformers>=4.57.0` | 🚧 待实跑回填 | 密集 OCR 与表格备选主线 |
+| `google/gemma-3-4b-it` | `Transformers` / `vLLM` | 单卡 24GB（BF16） | `transformers>=4.57.0` | 🚧 待实跑回填 | 128K 长上下文备选 |
+
+欢迎通过 GitHub **「复现报告」Issue 模板**提交你的单卡/多卡或 API 实测结果，审核后同步更新本矩阵并署名致谢。
+
+## 导航
+
+- [前言](./前言.md) | [旗舰文档问答项目](./projects/docqa_flagship/README.md) | [毕业项目模板](./projects/CAPSTONE_TEMPLATE.md)

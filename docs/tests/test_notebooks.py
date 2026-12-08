@@ -1,0 +1,55 @@
+"""Pure-stdlib validation tests for repository Jupyter notebooks."""
+
+from __future__ import annotations
+
+import ast
+import json
+import unittest
+from pathlib import Path
+
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DOCS_ROOT = REPO_ROOT / "docs"
+
+
+class NotebookIntegrityTests(unittest.TestCase):
+    def test_notebooks_are_valid_nbformat_v4_with_valid_python_syntax(self) -> None:
+        notebooks = sorted(DOCS_ROOT.rglob("*.ipynb"))
+        self.assertGreaterEqual(
+            len(notebooks),
+            4,
+            f"Expected at least 4 notebooks under docs/, found {len(notebooks)}",
+        )
+
+        for nb_path in notebooks:
+            with self.subTest(notebook=str(nb_path.relative_to(REPO_ROOT))):
+                data = json.loads(nb_path.read_text(encoding="utf-8"))
+                self.assertEqual(data.get("nbformat"), 4)
+                self.assertIn("cells", data)
+                cells = data["cells"]
+                self.assertIsInstance(cells, list)
+                self.assertGreater(len(cells), 0)
+
+                code_cells = [c for c in cells if c.get("cell_type") == "code"]
+                self.assertGreater(len(code_cells), 0, "Notebook should contain at least one code cell")
+
+                for idx, cell in enumerate(cells):
+                    self.assertIn(cell.get("cell_type"), {"markdown", "code", "raw"})
+                    source = cell.get("source", [])
+                    text = "".join(source) if isinstance(source, list) else str(source)
+                    self.assertTrue(text.strip(), f"Cell {idx} in {nb_path.name} is empty")
+
+                    if cell.get("cell_type") == "code":
+                        # Strip IPython line magics / shell escapes before AST parsing.
+                        cleaned_lines = [
+                            "" if line.lstrip().startswith(("!", "%")) else line
+                            for line in text.splitlines()
+                        ]
+                        cleaned_code = "\n".join(cleaned_lines)
+                        try:
+                            ast.parse(cleaned_code, filename=f"{nb_path.name}#cell{idx}")
+                        except SyntaxError as exc:
+                            self.fail(f"Syntax error in {nb_path.name} cell {idx}: {exc}")
+
+
+if __name__ == "__main__":
+    unittest.main()
