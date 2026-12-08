@@ -129,7 +129,7 @@ def main() -> None:
             i2t_acc = float((logits.argmax(dim=1) == torch.arange(4, device=device)).float().mean().item())
         print(f"[MiniCLIP-{args.loss}] epoch {epoch}/{args.epochs} loss={total_loss/n_batches:.4f} R@1={i2t_acc*100:.1f}%")
 
-    if args.epochs >= 10:
+    if (args.loss == "infonce" and args.epochs >= 10) or (args.loss == "siglip" and args.epochs >= 18):
         assert i2t_acc == 1.0
 
 

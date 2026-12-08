@@ -17,6 +17,7 @@
 - [`mini_clip.py`](https://github.com/datawhalechina/start-mllm/blob/main/docs/chapter11/code/mini_clip.py)
 - [`mini_llava.py`](https://github.com/datawhalechina/start-mllm/blob/main/docs/chapter11/code/mini_llava.py)
 - [`requirements.txt`](https://github.com/datawhalechina/start-mllm/blob/main/docs/chapter11/code/requirements.txt)
+- 交互式 Notebook（CPU 即可逐格跑通 ViT/CLIP/MiniLLaVA 训练、权重保存与重载验收）：[minillava_walkthrough.ipynb](./code/minillava_walkthrough.ipynb)
 
 安装依赖（CPU 即可跑通全部合成数据实验）：
 
@@ -186,7 +187,11 @@ def prepare_multimodal_embeds(self, images, input_ids, labels):
 ### 运行与预期输出（CPU 实测）
 
 ```bash
-python docs/chapter11/code/mini_llava.py --stage1-epochs 6 --stage2-epochs 12
+# 训练并保存 config.json + model.pt + train_metrics.jsonl，同时自动校验重载一致性
+python docs/chapter11/code/mini_llava.py --stage1-epochs 6 --stage2-epochs 12 --save-dir output/mini_llava_ckpt
+
+# 从已保存目录恢复权重继续训练或推理验证
+python docs/chapter11/code/mini_llava.py --resume-from output/mini_llava_ckpt --stage1-epochs 0 --stage2-epochs 2
 ```
 
 典型输出：
@@ -226,6 +231,22 @@ python -m unittest discover -s docs/chapter11/code/tests -v
 3. 对比损失会持续推高 `logit_scale` 让温度趋近于 0，导致 `logits` 数值急剧放大、softmax 饱和甚至梯度爆炸或 `NaN`。
 
 </details>
+
+### 单卡 GPU 实测参考记录（RTX 4060 Laptop 8GB，2026-12-07）
+
+环境：`NVIDIA GeForce RTX 4060 Laptop GPU` · Driver `560.94` · CUDA `12.6` · Python `3.10.20` · `torch 2.6.0+cu124`：
+
+| 实验脚本 | 关键参数 | 总耗时 | 最终指标 / 验收结果 |
+| --- | --- | ---: | --- |
+| `mini_vit.py` | `--epochs 6` | `8.50s` | `loss=0.0042`，`test_acc=100.0%` |
+| `mini_clip.py` | `--loss infonce --epochs 12` | `20.04s` | `loss=0.0001`，`R@1=100.0%` |
+| `mini_clip.py` | `--loss siglip --epochs 20` | `28.33s` | `loss=0.0168`，`R@1=100.0%` |
+| `mini_llava.py` | `--stage1-epochs 15 --stage2-epochs 20 --save-dir ...` | `16.79s` | `normal loss=0.0296 (acc=97.5%)`，`swapped=3.1478`，`zero=2.3659`，重载 `max_diff=0.00e+00` |
+| `mini_llava.py` | `--resume-from ... --stage1-epochs 1 --stage2-epochs 2` | `8.30s` | `normal loss=0.0145 (acc=100.0%)`，`swapped=3.1791`，`zero=2.5627`（完整优化器状态恢复） |
+| `mini_llava.py` | `--cifar10-dir ... --max-train 5000 --max-test 1000 --stage1-epochs 3 --stage2-epochs 18 --unfreeze-vision-stage2 --save-dir ...` | `124.1s` | 真实 10 类自然图像（随机基线 10%）：留出集 `acc=27.7%`，`normal=0.9454 < swapped=1.4101 < zero=1.6261`，重载 `max_diff=0.00e+00`，自动生成 Hugging Face 风格 Model Card `README.md` |
+| `hf_export_minillava.py` | `--ckpt output/minillava_cifar10_clean_pkg --cifar10-dir output/cifar10_data --export-dir output/minillava_cifar10_hf_export` | `< 3s` | 用**真实 CIFAR-10 权重**从干净目录导出标准 `Transformers PreTrainedModel` 并重载验收 `max_diff=0.00e+00`，固定样本预测 `[15, 19, 10, 10]` 与 `infer_minillava.py` 完全一致 |
+| `infer_minillava.py` | `--ckpt output/minillava_cifar10_clean_pkg --cifar10-dir output/cifar10_data --num-samples 5` | `< 2s` | 从仅含 `config.json / model.pt / README.md` 的干净目录加载权重完成预处理与固定样例推理 |
+| `../chapter12/code/ddp_minillava_train.py` | `--epochs 8 --batch-size 32`（含奇数分批等长对齐修复与断点续训） | `2.1s` | 第 12 章统一多卡/单卡脚本复用 `MiniLLaVA` + 分桶采样，留出集 `acc=100.0%` |
 
 ## 参考文献
 

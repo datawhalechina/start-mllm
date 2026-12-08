@@ -68,6 +68,19 @@ class MiniVlmTorchTests(unittest.TestCase):
         self.assertTrue(all(p.grad is None for p in llava.llm.parameters()))
         self.assertTrue(any(p.grad is not None for p in llava.connector.parameters()))
 
+        # 验证 save_pretrained / from_pretrained 导出重载前后 logits 数值一致
+        import tempfile
+        with tempfile.TemporaryDirectory() as tmp:
+            ckpt_dir = llava.save_pretrained(tmp)
+            self.assertTrue((ckpt_dir / "config.json").is_file())
+            self.assertTrue((ckpt_dir / "model.pt").is_file())
+            reloaded = mini_llava.MiniLLaVA.from_pretrained(ckpt_dir).eval()
+            llava.eval()
+            with torch.no_grad():
+                logits_a, _ = llava(x, ids, lbls)
+                logits_b, _ = reloaded(x, ids, lbls)
+            self.assertLess(float((logits_a - logits_b).abs().max().item()), 1e-6)
+
 
 if __name__ == "__main__":
     unittest.main()
