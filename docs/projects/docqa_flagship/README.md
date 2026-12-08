@@ -4,6 +4,8 @@
 
 > **使用同一个模型（默认 `Qwen/Qwen3-VL-4B-Instruct`），在普通文本、密集表格、模拟扫描件和跨页问答四类文档上，直接喂整页图像、加 OCR 辅助、按需裁剪放大三条路线，准确率和 P95 延迟各变了多少？**
 
+> **8GB 单卡统一启动入口**：如果你使用 Windows + 8GB NVIDIA 显卡（如 RTX 4060），直接看一页式实操与干净目录复跑记录：[QUICKSTART_8GB.md](./QUICKSTART_8GB.md)。
+
 ---
 
 ## 一、固定版本评测集（`DocQA-Flagship v1.1.0`）
@@ -134,6 +136,20 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 > - **跨页汇总与跨页微缩定位（`pdf_cross_page`）**：预算 `real_ocr` 将准确率从 `1/3` 提升至 **`3/3`**（成功救回 `pdf-ext-011` `AUD-7104-Q9` 与 `pdf-ext-012` `5266.00+734.00=6000.00`），是跨页 PDF 的首选路线。
 > - **低清扫描与极小尾注（`pdf_low_contrast_scan` / `pdf_fine_footer`）**：`auto_crop` 与 `real_ocr` 互补——`auto_crop` 救回了 `pdf-ext-008`（`QCB-5271-R4`，RapidOCR 误识为 `OCD-5271-84`），`real_ocr` 救回了 `pdf-ext-006`（`PRC-2947-Z5`）与 `pdf-ext-007`（`138.40`）。
 > - **5 例 `real_ocr` 错题自动归因**：`ocr_engine_error` 3 例（`004/005/008`，引擎本身误识）、`filter_dropped_evidence` 1 例（`002`，逐页 900 字符预算裁掉了 `SKU-026` 行）、`model_reasoning_error` 1 例（`009`，OCR 已保留 `GRT-8392-W6` 但 2B 模型仍受原图视觉模糊干扰答成 `GRT-8392-46`）。
+
+#### 冻结新留出集独立验证（`DocQA-PDF-Holdout v1.0.0`，3 份全新 PDF / 4 页 / 8 题，2026-12-08）
+
+为避免在既有样例上过拟合，仓库通过 [build_pdf_holdout.py](./build_pdf_holdout.py) 冻结了 3 份全新未见过 PDF（[holdout_inventory_1p.pdf](./holdout/holdout_inventory_1p.pdf)、[holdout_calibration_scan_1p.pdf](./holdout/holdout_calibration_scan_1p.pdf)、[holdout_energy_audit_2p.pdf](./holdout/holdout_energy_audit_2p.pdf)）及先定规则的 8 道题（[dataset_pdf_holdout_v1.jsonl](./holdout/dataset_pdf_holdout_v1.jsonl)），同配 `Qwen/Qwen3-VL-2B-Instruct`（`do_sample=False`，`1280px` + 逐页 `900` 字符）实测并人工复核全部 14 条错题（原始归档：[results_full_page.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_holdout/results_full_page.jsonl) · [results_auto_crop.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_holdout/results_auto_crop.jsonl) · [results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_holdout/results_real_ocr.jsonl)）：
+
+| 路线 | 总准确率 | 错误数 | `holdout_tiny_table` | `holdout_low_contrast_scan` | `holdout_cross_page` | P50 (ms) | P95 (ms) | 峰值显存 (CUDA) |
+| --- | --- | ---: | :---: | :---: | :---: | ---: | ---: | ---: |
+| `full_page`（`1280px`） | **25.0%** (2/8) | 0 | 0/2 | 1/3 | 1/3 | `1965.9` | `2709.9` | `5312.2 MiB` |
+| `auto_crop`（两阶段裁剪） | **50.0%** (4/8) | 0 | 0/2 | **2/3** | **2/3** | `5055.4` | `10157.0` | `6863.9 MiB` |
+| `real_ocr`（逐页 900 字符筛选） | **50.0%** (4/8) | 0 | 0/2 | **2/3** | **2/3** | `9646.9` | `18096.1` | `6645.9 MiB` |
+
+> **人工错题与评分/归因复核结论**：
+> - 全部 24 条输出经人工核对，评分器与归因器 **0 误判**：`holdout-006`（`550` 匹配 `550.0`）与 `holdout-007`（`75` 匹配 `75.0`）均正确判分；跨页计算错题 `holdout-007`（`real_ocr` 误算为 `17.5`）准确归因为 `computed_reasoning_error` 而非误怪 OCR 引擎。
+> - `real_ocr` 其余 3 错题归因：`holdout-001/002` 为 `filter_dropped_evidence`（逐页 900 字符预算裁掉 `AST-018` 行），`holdout-005` 为 `ocr_engine_error`（RapidOCR 误识 `SVT→SUT`）；同时 `auto_crop` 救回了跨页差值 `holdout-007`，`real_ocr` 救回了第 2 页微缩签批码 `holdout-008`（`ENR-6590-D3`），再次验证两者在 8GB 显卡上形成互补。
 
 #### 2）24GB 单卡 `Qwen/Qwen3-VL-4B-Instruct`（`vLLM` 路线，🚧 待 24GB Linux 单卡实跑回填）
 

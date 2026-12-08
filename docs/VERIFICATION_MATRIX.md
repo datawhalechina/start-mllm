@@ -27,7 +27,15 @@
 | **第十二章 复现与多卡分布式** | ✅ | ✅ | — | ✅ | 🚧 | 已通过 `ddp_minillava_train.py` 复用第 11 章 `MiniLLaVA` 跑通单卡分桶训练（`2.1s`, `100%`）；多卡 DeepSpeed/FSDP 实训待多卡机器实跑 |
 | **Extra01～03（OCR/多图/长图）** | ✅ | ✅ | — | — | — | 策略拆解、Prompt 与切块代码已补齐 |
 | **Extra04（单卡 24GB 配方）** | ✅ | ✅ | — | 🚧 | — | `ms-swift` + `vLLM` 配方待单卡 24GB 实测 |
-| **[旗舰项目：文档问答多路线](./projects/docqa_flagship/README.md)** | ✅ | ✅ | 🚧 | ✅ | — | RTX 4060 8GB 已跑通 `DocQA-Flagship v1.1.0`（16 题）**五路线**对照（`full_page 87.5%` / `auto_crop 93.8%` / `real_ocr 75.0%` / `crop_zoom 93.8%` / `ocr_assist 100.0%`）并归档全部 80 条原始 JSONL；附 PDF 拆页 Web Demo；24GB `vLLM` 与真实 API 待补 |
+| **[旗舰项目：文档问答多路线](./projects/docqa_flagship/README.md)** | ✅ | ✅ | 🚧 | ✅ | — | 见下表：已在 RTX 4060 8GB 独立完成 PNG 16 题回归集、PDF 12 题扩展集与 PDF 8 题冻结留出集实测（附 [8GB 统一启动指南](./projects/docqa_flagship/QUICKSTART_8GB.md)）；24GB `vLLM` 与真实 API 待补 |
+
+### 旗舰项目 8GB 单卡实验台账（`Qwen/Qwen3-VL-2B-Instruct`，RTX 4060 8GB，2026-12-08）
+
+| 实验集 | 规模 | 输入预算 | 实测结果（`full_page` / `auto_crop` / `real_ocr`） | 原始结果归档 |
+| --- | --- | --- | --- | --- |
+| PNG 回归集 `v1.1.0` | 16 题 / 10 页 | `real_ocr` 加 `1280px` + 逐页 `900` 字符（另含 `crop_zoom` 93.8% / `ocr_assist` 100%） | `87.5%` / `93.8%` / `75.0%`（OOM `2→0`，峰值显存 `5056 MiB`） | `docs/projects/docqa_flagship/results/rtx4060_qwen3_vl_2b_v1.1/` |
+| PDF 扩展集 `v1.0.0` | 12 题 / 4 PDF | 150 DPI · `1280px` · 逐页 `900` 字符 | `25.0%` / `33.3%` / `58.3%`（显存 `5460 / 6666 / 6792 MiB`） | `docs/projects/docqa_flagship/results/rtx4060_qwen3_vl_2b_pdf_ext/` |
+| PDF 冻结留出集 `v1.0.0` | 8 题 / 3 PDF | 150 DPI · `1280px` · 逐页 `900` 字符 | `25.0%` / `50.0%` / `50.0%`（显存 `5312 / 6864 / 6646 MiB`） | `docs/projects/docqa_flagship/results/rtx4060_qwen3_vl_2b_pdf_holdout/` |
 
 ---
 
