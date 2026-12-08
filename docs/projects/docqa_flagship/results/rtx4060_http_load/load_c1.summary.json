@@ -1,0 +1,20 @@
+{
+  "concurrency": 1,
+  "requests": 6,
+  "ok": 6,
+  "errors": 0,
+  "error_rate": 0.0,
+  "wall_seconds": 2.352,
+  "qps": 2.55,
+  "p50_ms": 394.2,
+  "p95_ms": 407.3,
+  "queue_p50_ms": 0.0,
+  "queue_p95_ms": 0.0,
+  "infer_p50_ms": 382.6,
+  "infer_p95_ms": 405.2,
+  "peak_vram_mb": 4154.7,
+  "warmup_requests": 1,
+  "model": "Qwen/Qwen3-VL-2B-Instruct",
+  "image": "docs/projects/docqa_flagship/images/invoice_table_p1.png",
+  "max_tokens": 128
+}
