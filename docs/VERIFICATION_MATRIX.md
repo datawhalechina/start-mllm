@@ -20,7 +20,7 @@
 | **第五章 跑通第一个 VLM** | ✅ | ✅ | 🚧 | ✅ | — | RTX 4060 8GB 已跑通 `transformers_chat.py`（`Qwen3-VL-2B-Instruct`，51.2s）；云端 API 路线待补 |
 | **第六章 评测与工程选型** | ✅ | ✅ | 🚧 | 🚧 | — | 汇总与协议单测已验；在线批量评测与 `VLMEvalKit` 待实跑 |
 | **第七章 图像问答 Demo** | ✅ | ✅ | 🚧 | 🚧 | — | 配置校验与边界单测已验；Gradio 联调截图待补 |
-| **第八章 多模态 Agent** | ✅ | ✅ | 🚧 | 🚧 | — | v1/v2 与 `crop_image` 多轮单测（16 项）已验；真实 `tool_calls` 联调待补 |
+| **第八章 多模态 Agent** | ✅ | ✅ | 🚧 | ✅ | — | v1/v2 单测（16 项）已验；RTX 4060 已跑通 `visual_agent_reference.py` 三路径对照（直答 `0/4` vs 定位裁剪 `2/4` vs 失败降级 OCR `2/4`）并归档轨迹 |
 | **第九章 推理部署与 Serving** | ✅ | ✅ | — | 🚧 | — | `vLLM` 启动与压测脚本已就绪，待 Linux 24GB 单卡压测回填 |
 | **第十章 开源生态与项目路线** | ✅ | ✅ | — | — | — | 五大方向生态地图与三档实战选题 |
 | **第十一章 手写 ViT/CLIP/MiniLLaVA** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通合成集（训练前后对照 `0% → 100%`）+ **真实 CIFAR-10 自然图像**（`124.1s`，`acc=27.7%`，自动导出 Model Card）+ **HF `PreTrainedModel` 标准导出重载（`max_diff=0`）** |
@@ -62,4 +62,4 @@ python scripts/release_preflight.py --gpu-smoke --report output/release_prefligh
 
 ## 导航
 
-- [前言](./前言.md) | [旗舰文档问答项目](./projects/docqa_flagship/README.md) | [毕业项目模板](./projects/CAPSTONE_TEMPLATE.md)
+- [前言](./前言.md) | [旗舰文档问答项目](./projects/docqa_flagship/README.md) | [可离线本地实验讲义](./projects/OFFLINE_LAB_MANUAL.md) | [毕业项目模板](./projects/CAPSTONE_TEMPLATE.md)
