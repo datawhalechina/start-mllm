@@ -33,11 +33,14 @@ def main() -> int:
         return 1
     image_path = str(resolve_image_path(IMAGE_PATH or None, script_file=__file__))
 
-    model = AutoModelForImageTextToText.from_pretrained(
-        MODEL_ID,
-        dtype="auto",
-        device_map="auto",
-    )
+    import importlib.util
+
+    load_kwargs = {"dtype": torch.bfloat16 if torch.cuda.is_available() else "auto"}
+    if importlib.util.find_spec("accelerate") is not None:
+        load_kwargs["device_map"] = "auto"
+    model = AutoModelForImageTextToText.from_pretrained(MODEL_ID, **load_kwargs)
+    if "device_map" not in load_kwargs:
+        model = model.to("cuda" if torch.cuda.is_available() else "cpu")
     if adapter_path:
         from peft import PeftModel
 
