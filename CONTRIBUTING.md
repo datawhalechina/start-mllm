@@ -1,0 +1,29 @@
+# 参与贡献指南（Contributing to Start-MLLM）
+
+感谢你愿意参与共建 `Start-MLLM`！无论你是修正一个错别字、提交一份单卡 GPU 复现报告，还是接手一个独立专题，每一份贡献都会让这份中文多模态大模型教程更扎实。
+
+## 一、最适合社区直接接手的 4 类贡献
+
+| 贡献类型 | 对应目录 | 独立验收命令与预期输出 |
+| --- | --- | --- |
+| **1. OCR 与文档理解专题** | `docs/projects/docqa_flagship/`、`docs/Extra-Chapter/Extra01-*` | `python -m unittest discover -s docs/projects/docqa_flagship/tests -v`（预期：`Ran 4 tests ... OK`） |
+| **2. 长图切块与多模态 Agent** | `docs/chapter8/app/`、`docs/Extra-Chapter/Extra03-*` | `python -m unittest discover -s docs/chapter8/app -v`（预期：`Ran 16 tests ... OK`，无 Pillow 亦通过） |
+| **3. Serving 配方与并发压测** | `docs/chapter9/`、`docs/projects/docqa_flagship/benchmark_vllm_load.py` | `python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests 6 --concurrency 3`（预期：`errors: 0` 并输出 P50/P95/QPS） |
+| **4. 模型训练、多卡与新配方复现** | `docs/chapter11~12/`、`docs/VERIFICATION_MATRIX.md` | `python scripts/release_preflight.py --docqa-smoke`（预期：全部 `PASS`）；提交「复现报告」或「毕业项目投稿」Issue |
+
+## 二、提交 PR 前的本地必跑检查
+
+所有 PR 都会自动触发 GitHub Actions（覆盖 Ubuntu Python 3.10 与 Windows Python 3.13）。提交前请在仓库根目录运行：
+
+```bash
+python scripts/run_tests.py
+python scripts/check_docs.py
+git diff --check
+```
+
+## 三、编写与测试约定
+
+1. **绝不伪造实测数据**：未在真实硬件或真实 API 上跑出的显存、速度、准确率必须标为 `_待实测_` 或 `🚧 建设中`，实测记录须附日期、硬件/驱动/库版本与对应 Commit。
+2. **离线测试保持零外网依赖**：`docs/**/test_*.py` 在纯 Python 标准库环境（无 Pillow、无 PyTorch、无网络）下也应能正常通过或显式 `skipUnless`。
+3. **跨页锚点使用显式 HTML `id`**：如 `<a id="section-anchor"></a>`，以同时兼容 GitHub 与 Docsify 渲染。
+4. **所有 arXiv 论文链接保持可追溯**：新增论文引用时，同步将其 arXiv ID 登记到 `docs/tests/test_arxiv_citations.py` 的 `VERIFIED_ARXIV_IDS` 中。

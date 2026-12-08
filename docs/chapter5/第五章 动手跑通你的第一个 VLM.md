@@ -17,6 +17,7 @@
 - `docs/chapter5/code/transformers_chat.py`
 - `docs/chapter5/code/openai_compatible_client.py`
 - `docs/chapter5/code/requirements.txt`
+- 交互式 Notebook（适合 Jupyter / AutoDL / Colab 逐格运行）：[first_vlm_quickstart.ipynb](./code/first_vlm_quickstart.ipynb)
 
 ## 二、方式一：用 Transformers 本地推理
 
@@ -221,6 +222,17 @@ vllm serve Qwen/Qwen3-VL-4B-Instruct --dtype bfloat16 --port 8000
 - 两组比较改变了什么、保持了什么？结论是否超出了当前样本支持的范围？
 
 希望练习代码扩展时，可增加输出保存逻辑，将 `image_path / question / answer` 写入 JSONL，并关联模型与调用配置。之后再扩展到固定图片列表；第六章已有批量评测脚本，可先阅读再决定是否自己实现。
+
+<details>
+<summary>参考答案、常见报错与进阶改动</summary>
+
+- **关键代码定位**：图片通过 `messages` 中的 `{"type": "image", "image": image_path}`（本地）或 `{"type": "image_url", ...}`（API）传入；`apply_chat_template` 负责插入模型专用 `<image>` 占位符与角色边界；生成后裁掉 `inputs.input_ids` 长度是为了只保留模型新增回复而不重复打印 prompt。
+- **常见报错排查**：
+  1. `OSError: [WinError 1314]`（Windows 无开发者模式建软链失败）：用 `huggingface_hub.snapshot_download(model_id, local_dir="output/models/...")` 落盘后再指向本地目录。
+  2. `CUDA out of memory`：8GB 显卡改用 `Qwen/Qwen3-VL-2B-Instruct`（BF16 实测约 4.3 GiB）并调小 `MAX_NEW_TOKENS`。
+- **进阶改动**：把环境变量 `MODEL_ID` 切换到 2B / 4B 或不同云端模型，对同一张 `sample_ui.png` 固定 `MAX_NEW_TOKENS=128` 对比回答准确率与耗时。
+
+</details>
 
 ## 八、本章小结
 

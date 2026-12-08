@@ -195,6 +195,17 @@ def parse_and_validate_receipt(raw_text: str) -> tuple[dict | None, str]:
 
 1. 选择一个场景，把 Demo 改成更像产品的原型（含最少一条用户可见的“失败时该怎么做”提示）。
 
+<details>
+<summary>参考答案、常见报错与进阶改动</summary>
+
+- **`ask_vlm()` 分支梳理**：① 未上传图片直接返回前端提示（不发请求）；② 成功返回后展示模型文本与端到端耗时（含图片编码与网络往返）；③ 接口超时或空 `choices` 走异常捕获分支，保留错误信息方便排障。
+- **常见报错排查**：
+  1. Gradio 上传大 PDF/高分 PNG 超时：限制上传大小或先转成单页 150 DPI PNG（参考旗舰 Demo [app_docqa_demo.py](../projects/docqa_flagship/app_docqa_demo.py)）。
+  2. JSON 输出解析失败：用正则先剥离 Markdown 代码块围栏再 `json.loads`，解析失败时向用户展示原文并提示重试。
+- **进阶改动**：在界面增加“整页 vs 自动裁剪”路线单选框，把耗时与裁剪框坐标同步显示在元信息栏里。
+
+</details>
+
 ## 九、本章小结
 
 本章把上传、编码、图文请求和结果展示连接起来，并区分了现有模板与结构化校验扩展。界面能够返回答案后，仍需用评测样本检查内容，并保留失败信息供排查。

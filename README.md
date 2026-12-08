@@ -266,6 +266,35 @@
 </tbody>
 </table>
 
+### 旗舰项目、毕业验收与验证矩阵
+
+<table>
+<thead>
+  <tr>
+    <th width="300" align="left">模块名</th>
+    <th width="480" align="left">简介</th>
+    <th width="100" align="center">状态</th>
+  </tr>
+</thead>
+<tbody>
+  <tr>
+    <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：多模态文档问答三路线</a></td>
+    <td valign="top">固定版本评测集 v1.0.0、整页/OCR/裁剪三路线评测与 vLLM 压测脚本</td>
+    <td align="center" valign="top">🚧 建设中</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/projects/CAPSTONE_TEMPLATE.md">毕业项目模板与三条验收路线</a></td>
+    <td valign="top">无 GPU / 单卡 / 模型实现三条验收路线与标准项目提交模板</td>
+    <td align="center" valign="top">✅ 已完成</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/VERIFICATION_MATRIX.md">全书验证状态与配方兼容矩阵</a></td>
+    <td valign="top">如实区分正文、离线单测、真实 API、单卡与多卡五级验证进度</td>
+    <td align="center" valign="top">✅ 已完成</td>
+  </tr>
+</tbody>
+</table>
+
 ## 贡献者名单
 
 | 姓名 | 职责 | 简介 |
@@ -274,7 +303,7 @@
 
 ## 开发检查
 
-提交修改前运行离线测试与文档检查，命令见 [开发检查说明](./TESTING.md)。
+提交修改前运行离线测试与文档检查，命令见 [开发检查说明](./TESTING.md)；社区分工、复现报告与投稿规范见 [贡献指南](./CONTRIBUTING.md)。
 
 ## 参与贡献
 

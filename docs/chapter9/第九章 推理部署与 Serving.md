@@ -187,6 +187,17 @@ python docs/chapter5/code/openai_compatible_client.py
 
 1. 为你准备做的 Demo 画一个简单服务链路图，并标出“最可能放大第六章离线结论偏差的两个环节”（常见是预处理与协议）。
 
+<details>
+<summary>参考答案、常见报错与进阶改动</summary>
+
+- **本地 `Transformers` vs OpenAI 兼容接口**：`Transformers` 适合单卡调试、挂载 LoRA 与自定义前向，但缺连续批处理与高并发 KV 管理；`vLLM` / OpenAI 兼容服务适合多并发、统一协议与吞吐优化，但对显存规划和 Linux 环境有要求。
+- **常见报错排查**：
+  1. 8GB 显卡高分图叠加长上下文出现显存溢出与尾延迟飙升：按分辨率路由，仅对低置信度或极小字区域触发局部裁剪。
+  2. 线上准确率低于离线评测：优先核查两边的图片缩放上限、JPEG 压缩质量与 `temperature` 采样设置是否一致。
+- **进阶改动**：用 [benchmark_vllm_load.py](../projects/docqa_flagship/benchmark_vllm_load.py) 分别在并发 `1 / 4 / 8` 下采集 QPS、错误率与 P95，画出吞吐-延迟拐点。
+
+</details>
+
 ## 参考文献与部署文档
 
 - Kwon 等，2023，[Efficient Memory Management for Large Language Model Serving with PagedAttention](https://arxiv.org/abs/2309.06180)（vLLM 分页 KV cache 管理）。
