@@ -182,7 +182,7 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py \
 | RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=1`) | 2（并发 2） | 6 | `0.0%` | `2.51` | `383.4 / 422.4` | `390.3 / 424.7` | `776.4 / 833.2` | `4154.7 MiB` |
 | 24GB Linux 单卡 · `vLLM`（`Qwen3-VL-4B`） | 1 / 4 / 8 | 20 | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
 
-> 本机 HTTP 压测逐请求日志与整轮汇总 JSON（含 `wall_seconds`、`warmup_requests` 与配置，可直接复算 QPS）已完整归档：[load_c1.jsonl](./results/rtx4060_http_load/load_c1.jsonl) · [load_c1.summary.json](./results/rtx4060_http_load/load_c1.summary.json) · [load_c2.jsonl](./results/rtx4060_http_load/load_c2.jsonl) · [load_c2.summary.json](./results/rtx4060_http_load/load_c2.summary.json)。
+> 本机 HTTP 压测逐请求日志与整轮汇总 JSON（含 `wall_seconds`、`warmup_requests` 与配置，可直接复算 QPS）已完整归档：[load_c1.jsonl](./results/rtx4060_http_load/load_c1.jsonl) · [load_c1.summary.json](./results/rtx4060_http_load/load_c1.summary.json) · [load_c2.jsonl](./results/rtx4060_http_load/load_c2.jsonl) · [load_c2.summary.json](./results/rtx4060_http_load/load_c2.summary.json)；完整离线实操步骤见 [可离线本地实验讲义](../OFFLINE_LAB_MANUAL.md)。
 
 ---
 
