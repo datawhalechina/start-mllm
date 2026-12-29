@@ -113,6 +113,19 @@ class DocQAFlagshipTests(unittest.TestCase):
             saved = json.loads(summary_json.read_text(encoding="utf-8"))
             self.assertIn("wall_seconds", saved)
             self.assertIn("qps", saved)
+            records = [json.loads(line) for line in out_log.read_text(encoding="utf-8").splitlines()]
+            replay = load_mod.summarize_load(records, saved["wall_seconds"], saved["concurrency"])
+            self.assertEqual(replay, {key: saved[key] for key in replay})
+
+    def test_load_qps_can_be_recomputed_from_saved_duration(self):
+        records = [{"status": "ok", "elapsed_ms": 5.0}] * 8
+        for elapsed in (0.01049, 0.00042):
+            with self.subTest(elapsed=elapsed):
+                summary = load_mod.summarize_load(records, elapsed, concurrency=4)
+                saved = json.loads(json.dumps(summary))
+                replay = load_mod.summarize_load(records, saved["wall_seconds"], saved["concurrency"])
+                self.assertEqual(saved["qps"], round(8 / elapsed, 2))
+                self.assertEqual(replay, saved)
 
     def test_auto_crop_parser_and_demo_pipeline(self):
         # 兼容 0..1 与 0..1000 归一化坐标
