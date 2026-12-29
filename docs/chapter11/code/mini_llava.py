@@ -400,7 +400,14 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
         parser.add_argument("--unfreeze-vision-stage2", action="store_true", help="Stage 2 同步解冻视觉塔（真实图像推荐开启）")
         parser.add_argument("--save-dir", type=str, default="", help="可选：保存 config.json、model.pt、training_state.pt、train_metrics.jsonl 与 Model Card README.md")
         parser.add_argument("--resume-from", type=str, default="", help="可选：从已保存目录恢复 MiniLLaVA 权重与优化器状态继续训练")
+        parser.add_argument("--overwrite", action="store_true", help="允许覆盖 --save-dir 中已存在的 checkpoint")
         args = parser.parse_args()
+
+        if args.save_dir and not args.overwrite:
+            sd = Path(args.save_dir)
+            same_as_resume = bool(args.resume_from) and Path(args.resume_from).resolve() == sd.resolve()
+            if not same_as_resume and any((sd / f).exists() for f in ("model.pt", "training_state.pt")):
+                parser.error(f"checkpoint already exists in {sd}; pass --overwrite or use --resume-from")
 
         torch.manual_seed(42)
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

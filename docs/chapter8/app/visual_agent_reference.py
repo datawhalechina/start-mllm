@@ -115,8 +115,13 @@ def main() -> int:
     parser.add_argument("--model", default="output/models/Qwen3-VL-2B-Instruct")
     parser.add_argument("--max-image-side", type=int, default=1280)
     parser.add_argument("--mock", action="store_true")
-    parser.add_argument("--output", type=Path, default=Path("output/visual_agent_traces.jsonl"))
+    parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--overwrite", action="store_true", help="允许覆盖已存在的输出轨迹文件")
     args = parser.parse_args()
+
+    out_path = args.output if args.output is not None else (None if args.mock else Path("output/visual_agent_traces.jsonl"))
+    if out_path is not None and out_path.exists() and not args.overwrite:
+        parser.error(f"output exists: {out_path}; pass --overwrite or choose a fresh --output")
 
     # 选取最具对照价值的 4 题（含小字表格回归难例 + 扫描证号 + 两道跨页题）
     target_ids = {"holdout-001", "holdout-004", "holdout-007", "holdout-008"}
@@ -154,16 +159,18 @@ def main() -> int:
                     fallback_route="real_ocr",
                     ocr_extractor=ocr_ext,
                 )
+                row["mock"] = args.mock
+                row["model"] = "mock" if args.mock else Path(args.model).name
                 results.append(row)
                 print(
                     f"[{mode:20s}] {row['id']} ok={row['correct']} ms={row['elapsed_ms']:7.1f} "
                     f"steps={len(row['trace'])} pred={row['prediction'][:60]!r}"
                 )
 
-    if not args.mock:
-        args.output.parent.mkdir(parents=True, exist_ok=True)
-        args.output.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n", encoding="utf-8")
-        print(f"Saved agent traces to {args.output}")
+    if out_path is not None:
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        out_path.write_text("\n".join(json.dumps(r, ensure_ascii=False) for r in results) + "\n", encoding="utf-8")
+        print(f"Saved agent traces to {out_path}")
     return 0
 
 

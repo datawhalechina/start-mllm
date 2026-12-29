@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import argparse
+from decimal import Decimal, InvalidOperation
 import json
+import math
 import re
 import statistics
 import sys
@@ -33,17 +35,36 @@ def _load_rows(path: Path) -> list[dict]:
     return rows
 
 
-_NUM_RE = re.compile(r"-?\d[\d,]*(?:\.\d+)?")
+_NEGATION_PREFIX = (
+    r"(?:不是|不为|不等于|(?<![东南西北中])非|(?<![a-z])not|!=)"
+    r"""[\s"'`*（(“‘「『]*"""
+)
+_NUMBER_RE = re.compile(
+    rf"(?P<negated>{_NEGATION_PREFIX}(?:[$¥￥]\s*)?)?"
+    r"(?P<value>[+-]?\d+(?:,\d{3})*(?:\.\d+)?)",
+    flags=re.IGNORECASE,
+)
 
 
-def _extract_numbers(text: str) -> list[float]:
-    nums: list[float] = []
-    for raw in _NUM_RE.findall(text):
-        try:
-            nums.append(float(raw.replace(",", "")))
-        except ValueError:
-            continue
-    return nums
+def _extract_final_segment(text: str) -> str:
+    """提取回答的最终结论片段，降低前文铺垫或否定项造成的误判。"""
+    markers = (
+        "最终答案：", "最终答案:", "答案是：", "答案是:", "答案为：", "答案为:",
+        "答案：", "答案:", "因此，", "因此", "所以，", "所以", "结论：", "结论:",
+    )
+    best_pos = -1
+    best_len = 0
+    for marker in markers:
+        pos = text.rfind(marker)
+        if pos > best_pos:
+            best_pos = pos
+            best_len = len(marker)
+    if best_pos != -1:
+        tail = text[best_pos + best_len :].strip()
+        if tail:
+            return tail
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+    return lines[-1] if lines else text.strip()
 
 
 def _extract_json_object(text: str) -> dict | None:
@@ -65,28 +86,66 @@ def _extract_json_object(text: str) -> dict | None:
     return None
 
 
+def _is_dry_run_rows(rows: list[dict]) -> bool:
+    """区分自检（dry_run / mock）与真实评测，禁止单文件内混杂，兼容无标记旧日志。"""
+    flags = {bool(r.get("dry_run") or r.get("mock")) for r in rows}
+    if len(flags) > 1:
+        raise ValueError("cannot mix dry-run/mock and model evaluation rows in one summary")
+    return flags == {True}
+
+
+def _json_values_match(pred_val: object, ref_val: object) -> bool:
+    ps = str(pred_val).strip().lower()
+    rs = str(ref_val).strip().lower()
+    if ps == rs:
+        return True
+    try:
+        return abs(Decimal(ps.replace(",", "")) - Decimal(rs.replace(",", ""))) <= Decimal("0.01")
+    except InvalidOperation:
+        return False
+
+
 def _rough_ref_hit(row: dict, match_mode: str = "substring") -> bool:
-    """按指定规则核验 reference 与 prediction：substring / numeric / json_fields。"""
+    """按指定规则核验 reference 与 prediction：substring / numeric / json_fields（含格式否定防护）。"""
     ref = (row.get("reference") or "").strip()
     if not ref or row.get("status") != "ok":
         return False
     pred = (row.get("prediction") or "").strip()
+    if not pred:
+        return False
     if match_mode == "numeric":
-        ref_nums = _extract_numbers(ref)
-        pred_nums = _extract_numbers(pred)
-        if not ref_nums or not pred_nums:
+        ref_clean = ref.replace(",", "")
+        try:
+            ref_float = float(ref_clean)
+            target = Decimal(ref_clean)
+        except (ValueError, InvalidOperation):
             return False
-        return all(any(abs(pn - rn) <= 1e-4 for pn in pred_nums) for rn in ref_nums)
+        if not math.isfinite(ref_float):
+            return False
+        for segment in [_extract_final_segment(pred), *reversed(pred.splitlines())]:
+            for match in reversed(list(_NUMBER_RE.finditer(segment))):
+                value = Decimal(match["value"].replace(",", ""))
+                if match["negated"]:
+                    if value == target:
+                        return False
+                    continue
+                return abs(value - target) <= Decimal("0.01")
+        return False
     if match_mode == "json_fields":
         ref_obj = _extract_json_object(ref)
         pred_obj = _extract_json_object(pred)
         if ref_obj is None or pred_obj is None:
             return False
-        return all(k in pred_obj and str(pred_obj[k]).strip().lower() == str(v).strip().lower() for k, v in ref_obj.items())
-    return ref.lower() in pred.lower()
+        return all(k in pred_obj and _json_values_match(pred_obj[k], v) for k, v in ref_obj.items())
+    final_seg = _extract_final_segment(pred)
+    escaped = re.escape(ref)
+    neg_pattern = re.compile(_NEGATION_PREFIX + escaped, flags=re.IGNORECASE)
+    cleaned = neg_pattern.sub(" ", final_seg)
+    return re.search(rf"(?<![A-Za-z0-9_-]){escaped}(?![A-Za-z0-9_-])", cleaned, flags=re.IGNORECASE) is not None
 
 
 def summarize(rows: list[dict], *, match_mode: str = "substring") -> dict:
+    dry_run = _is_dry_run_rows(rows)
     n = len(rows)
     ok = sum(1 for r in rows if r.get("status") == "ok")
     err = n - ok
@@ -122,6 +181,7 @@ def summarize(rows: list[dict], *, match_mode: str = "substring") -> dict:
                     bucket["hit"] += 1
 
     return {
+        "dry_run": dry_run,
         "n": n,
         "ok": ok,
         "err": err,
@@ -137,8 +197,9 @@ def summarize(rows: list[dict], *, match_mode: str = "substring") -> dict:
 
 
 def _format_text_section(label: str, s: dict) -> str:
+    title = f"{label} [dry-run 自检]" if s.get("dry_run") else label
     lines = [
-        f"=== {label} ===",
+        f"=== {title} ===",
         f"样本数: {s['n']}, status=ok: {s['ok']}, status=error: {s['err']}",
     ]
     if s["ref_den"]:
@@ -169,7 +230,11 @@ def _format_text_section(label: str, s: dict) -> str:
 
 
 def _format_markdown_table(names: list[str], stats: list[dict]) -> str:
-    headers = ["指标", *names]
+    modes = {bool(s.get("dry_run")) for s in stats}
+    if len(modes) > 1:
+        raise ValueError("cannot mix dry-run/mock and model evaluation files in --compare")
+    dry_run = modes == {True}
+    headers = ["指标（dry-run 自检）" if dry_run else "指标", *names]
     rows_out: list[list[str]] = []
 
     def row(metric: str, cells: list[str]) -> None:
@@ -179,22 +244,26 @@ def _format_markdown_table(names: list[str], stats: list[dict]) -> str:
     row("status=ok", [str(s["ok"]) for s in stats])
     row("status=error", [str(s["err"]) for s in stats])
     row("错误率", [f"{s['err'] / s['n']:.1%}" if s["n"] else "n/a" for s in stats])
-    row(
-        "粗粒度参考命中率（仅含 reference 的 ok 行）",
-        [
-            f"{s['rough_hit_rate']:.1%}" if s["rough_hit_rate"] is not None else "n/a"
-            for s in stats
-        ],
-    )
-    row("成功参考样本 / 全部参考样本", [f"{s['ref_den']}/{s['ref_total']}" for s in stats])
-    row(
-        "端到端参考命中率（失败计未命中）",
-        [f"{s['end_to_end_hit_rate']:.1%}" if s["end_to_end_hit_rate"] is not None else "n/a" for s in stats],
-    )
-    row(
-        "平均耗时(s)",
-        [f"{s['latency_mean']:.3f}" if s["latency_mean"] is not None else "n/a" for s in stats],
-    )
+    if dry_run:
+        row("自检判分通过（含 reference 的 ok 行）", [f"{s['rough_hits']}/{s['ref_den']}" for s in stats])
+        row("成功参考样本 / 全部参考样本", [f"{s['ref_den']}/{s['ref_total']}" for s in stats])
+    else:
+        row(
+            "粗粒度参考命中率（仅含 reference 的 ok 行）",
+            [
+                f"{s['rough_hit_rate']:.1%}" if s["rough_hit_rate"] is not None else "n/a"
+                for s in stats
+            ],
+        )
+        row("成功参考样本 / 全部参考样本", [f"{s['ref_den']}/{s['ref_total']}" for s in stats])
+        row(
+            "端到端参考命中率（失败计未命中）",
+            [f"{s['end_to_end_hit_rate']:.1%}" if s["end_to_end_hit_rate"] is not None else "n/a" for s in stats],
+        )
+        row(
+            "平均耗时(s)",
+            [f"{s['latency_mean']:.3f}" if s["latency_mean"] is not None else "n/a" for s in stats],
+        )
 
     out = [
         "| " + " | ".join(headers) + " |",

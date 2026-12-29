@@ -107,8 +107,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--output",
         "-o",
-        default=env.get("OUTPUT_PATH", "eval_results.jsonl"),
-        help="输出结果路径（默认环境变量 OUTPUT_PATH 或 eval_results.jsonl）",
+        default=None,
+        help="输出结果路径（默认环境变量 OUTPUT_PATH，或 eval_results.jsonl / dry-run 时为 eval_results_dry_run.jsonl）",
     )
     parser.add_argument(
         "--base-url",
@@ -132,13 +132,37 @@ def parse_args() -> argparse.Namespace:
         default=env.get("EVAL_MAX_TOKENS", "256"),
         help="每条请求 max_tokens（默认 256 或环境变量 EVAL_MAX_TOKENS）",
     )
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="离线自检：校验数据集、图片编码与写入流程，回放 reference（默认写 eval_results_dry_run.jsonl）",
+    )
+    parser.add_argument(
+        "--overwrite",
+        action="store_true",
+        help="允许覆盖已存在的输出文件",
+    )
+    parser.add_argument(
+        "--fail-on-error",
+        action="store_true",
+        help="任一样本请求失败时以退出码 1 结束（--dry-run 默认开启）",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    dry_run = bool(getattr(args, "dry_run", False))
+    overwrite = bool(getattr(args, "overwrite", False))
+    fail_on_error = bool(getattr(args, "fail_on_error", False))
+    model_name = getattr(args, "model", "your-vlm")
+
+    raw_output = args.output
+    if raw_output is None:
+        raw_output = os.environ.get("OUTPUT_PATH") or ("eval_results_dry_run.jsonl" if dry_run else "eval_results.jsonl")
+
     dataset_path = _resolve_path_arg(args.dataset)
-    output_path = _resolve_path_arg(args.output)
+    output_path = _resolve_path_arg(raw_output)
 
     if not dataset_path.exists():
         raise FileNotFoundError(f"Dataset not found: {dataset_path}")
@@ -146,10 +170,14 @@ def main() -> None:
     _validate_output_path(dataset_path, output_path)
     _ensure_dataset_images_exist(dataset_path)
     _validate_image_output_path(dataset_path, output_path)
+    if output_path.exists() and not overwrite:
+        raise FileExistsError(f"输出文件已存在：{output_path}；请换一个 --output 或显式传入 --overwrite")
 
-    from openai import OpenAI
+    client = None
+    if not dry_run:
+        from openai import OpenAI
 
-    client = OpenAI(base_url=args.base_url, api_key=args.api_key)
+        client = OpenAI(base_url=args.base_url, api_key=args.api_key)
     results = []
 
     with dataset_path.open("r", encoding="utf-8") as f:
@@ -161,30 +189,36 @@ def main() -> None:
             start = time.perf_counter()
             result = {
                 "id": sample.get("id", ""),
+                "dry_run": dry_run,
+                "model": "dry_run" if dry_run else model_name,
                 "question": sample.get("question", ""),
                 "reference": sample.get("reference", ""),
                 "tags": sample.get("tags", []),
             }
             try:
                 data_url = to_data_url(str(_resolve_image_path(sample["image"], dataset_path=dataset_path)))
-                response = client.chat.completions.create(
-                    model=args.model,
-                    messages=[
-                        {
-                            "role": "user",
-                            "content": [
-                                {"type": "text", "text": sample["question"]},
-                                {"type": "image_url", "image_url": {"url": data_url}},
-                            ],
-                        }
-                    ],
-                    max_tokens=args.max_tokens,
-                )
-                if not response.choices:
-                    raise ValueError("Model returned no choices.")
-                answer = response.choices[0].message.content
-                if not isinstance(answer, str) or not answer.strip():
-                    raise ValueError("Model returned no text answer.")
+                if dry_run:
+                    _ = data_url
+                    answer = sample.get("reference") or "DRY_RUN_OK"
+                else:
+                    response = client.chat.completions.create(
+                        model=model_name,
+                        messages=[
+                            {
+                                "role": "user",
+                                "content": [
+                                    {"type": "text", "text": sample["question"]},
+                                    {"type": "image_url", "image_url": {"url": data_url}},
+                                ],
+                            }
+                        ],
+                        max_tokens=args.max_tokens,
+                    )
+                    if not response.choices:
+                        raise ValueError("Model returned no choices.")
+                    answer = response.choices[0].message.content
+                    if not isinstance(answer, str) or not answer.strip():
+                        raise ValueError("Model returned no text answer.")
                 result["prediction"] = answer
                 result["status"] = "ok"
             except Exception as exc:
@@ -199,6 +233,8 @@ def main() -> None:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
     print(f"Saved {len(results)} results to {output_path}")
+    if (fail_on_error or dry_run) and any(r.get("status") != "ok" for r in results):
+        raise SystemExit(1)
 
 
 if __name__ == "__main__":
