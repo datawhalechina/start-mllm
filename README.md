@@ -13,25 +13,25 @@
 
 ## 项目介绍
 
-`Start-MLLM` 是面向具备 Python 基础的中文学习者的多模态大模型教程，主线为**图像与文本输入、文本输出的生成式视觉语言模型（VLM）**。全书按顺号组织为四大板块：
+`Start-MLLM` 是面向具备 Python 基础的中文学习者的多模态大模型（MLLM）实战教程：以**图文 VLM 为主线**，贯穿底层原理、工程部署与手写复现，并在扩展专题中延伸至**视频、音频全模态、统一生成、多模态推理（RLVR）、多模态 RAG、量化剪枝、安全与 GUI/VLA**。
 
-- **基础篇（00～09）**：零基础 0→1 完整地基——环境与显存估算、张量与 NumPy/PyTorch 代码实操、自动求导与手写 MLP、BPE 与 Chat Template、QKV/采样/KV Cache/移位损失完整手算、ViT、CLIP/SigLIP 与多模态入口（每章均配零依赖 CPU 自测脚本）。
-- **理论篇（第 1～4 章）**：任务版图、视觉编码与高分辨率压缩、跨模态连接架构、SFT / LoRA / DPO / mDPO / GRPO 与分布式显存优化。
-- **实战篇（第 5～10 章）**：本地（含 LoRA 挂载与 `vLLM` 服务速通）与 API 推理、场景与学术标准评测、Gradio Demo、支持局部裁剪放大的多轮多模态 Agent、Serving 观测，以及五大细分方向开源生态地图与项目实战路线。
-- **手写模型与复现篇（第 11～12 章）**：逐段拆解并用 PyTorch `nn.Module` 从零实现 `MiniViT` / `MiniCLIP` / `MiniLLaVA`，以及 LLaVA-1.5 / TinyLLaVA 配方对齐、7B ZeRO 显存账本与多卡变长分桶训练；另附 `Extra01～12`，涵盖文档、多图、部署、视频、音频、生成、推理、检索、安全与具身智能，按需选读。
+- **基础篇（00～09）**：零基础 0→1 地基（数学、PyTorch、Transformer、ViT、CLIP 与连接器），均配纯 CPU 自测脚本与交互式 Notebook。
+- **理论篇（第 1～4 章）**：视觉编码、跨模态连接、SFT / LoRA / DPO / GRPO 与显存优化。
+- **实战篇（第 5～10 章）**：API 与本地单卡推理、评测、Gradio Demo、多模态 Agent、Serving 与开源项目路线。
+- **手写与复现（第 11～12 章）**：从零实现 `MiniViT` / `MiniCLIP` / `MiniLLaVA`（含 CIFAR-10 训练与 HF 导出）、LLaVA-1.5 配方与 ZeRO/DDP。
+- **前沿专题与旗舰项目**：12 篇场景/前沿专题（`Extra01～12`）、RTX 4060 8GB 实测 [DocQA 五路线旗舰项目](./docs/projects/docqa_flagship/README.md) 与 12 个离线可跑 Notebook。
 
-概念学习从基础篇开始；API 实践需要支持图像输入的接口、密钥和调用额度；本地推理与选学微调还需满足相应设备和环境要求。具体准备见[基础篇 00 环境、命令行与 Python 项目基础](./docs/foundation/00-环境命令行与Python项目基础.md)。
+## 快速开始
 
-## 快速开始：3 秒选对你的入口
+详细学习路线见 [前言](./docs/前言.md)（[在线阅读](https://datawhalechina.github.io/start-mllm/)默认首页）：
 
-不知道先点哪个文件？按背景直接进入对应起点，详细路线与跳读规则见 [前言](./docs/前言.md)（也是[在线教程](https://datawhalechina.github.io/start-mllm/)默认首页）：
-
-| 你的背景与目标 | 第一步入口 | 后续主线顺序 |
+| 你的目标 | 起点入口 | 推荐顺序 |
 | --- | --- | --- |
-| 只有 Python 基础，系统学透 | [基础篇总览](./docs/foundation/README.md) | `基础篇 00～09` → `第 1～4 章` → `第 5～10 章`（全程顺号） |
-| 没本地 GPU，想先跑通一次图文问答 | [基础篇 00（API 配置）](./docs/foundation/00-环境命令行与Python项目基础.md) | `基础篇 00` → `第 5 章` → `第 6～8 章`（按需回补第 1～4 章） |
-| 已有 PyTorch / LLM 基础，快速转多模态 | [第二章 视觉编码器与跨模态对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | `第 2～6 章` → 按需选 `第 7～10 章` 或直接进 `第 11～12 章`（忘概念查 [06 Transformer 与自回归 LLM 基础](./docs/foundation/06-Transformer基础.md)） |
-| 想从零手写模型与掌握多卡训练复现 | [前言 · 底层实现与复现路线](./docs/前言.md#advanced-build-route) | `基础篇 01～09` → `第 1～6 章` → 联动 `happy-llm` → `第 11～12 章` |
+| 零基础系统学透 | [基础篇总览](./docs/foundation/README.md) | `基础篇 00～09` → `第 1～10 章`（进阶接 `第 11～12 章`） |
+| 无 GPU，30 分钟跑通 API | [基础篇 00（API 配置）](./docs/foundation/00-环境命令行与Python项目基础.md) | `基础篇 00` → `第 5～8 章`（按需回补 `第 1～4 章`） |
+| 已有 PyTorch / LLM 基础 | [第二章 视觉编码与对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | `第 2～6 章` → 按需选 `第 7～12 章` 与 `Extra01～12` |
+| 手写模型与多卡复现 | [底层实现路线](./docs/前言.md#advanced-build-route) | `第 1～6 章` → 联动 `happy-llm` → `第 11～12 章` |
+| 8GB 单卡直跑旗舰项目 | [DocQA 8GB 启动指南](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) | PDF 问答五路线对照 → Web Demo → 本地 HTTP 压测 |
 
 ## 目录
 
@@ -265,8 +265,8 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra05-视频理解大模型专题.md">Extra05 视频理解大模型专题</a></td>
-    <td valign="top">抽帧策略、M-RoPE / 绝对时间编码、时空 Token 压缩与显存账本</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">抽帧策略、M-RoPE / 绝对时间编码、时空 Token 压缩与 8GB 实测</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md">Extra06 音频、语音与全模态大模型专题</a></td>
@@ -280,28 +280,28 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md">Extra08 多模态推理与 RLVR 强化学习专题</a></td>
-    <td valign="top">Visual CoT、GRPO 可验证奖励设计（数学/IoU）与边看边想范式</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">Visual CoT、GRPO 可验证奖励（数学/IoU）、离线 Notebook 与 8GB 实测</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra09-多模态RAG与视觉文档检索专题.md">Extra09 多模态 RAG 与视觉文档检索专题</a></td>
-    <td valign="top">传统文本 RAG 痛点、ColPali 延迟交互（MaxSim）与混合检索选型</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">ColPali 延迟交互（MaxSim）、混合检索、离线 Notebook 与 8GB 实测</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra10-推理量化与视觉Token剪枝专题.md">Extra10 推理量化与视觉 Token 剪枝专题</a></td>
-    <td valign="top">VLM 量化禁区（保护视觉塔）、AWQ/FP8/GGUF 与 ToMe/FastV 剪枝</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">保护视觉塔量化铁律、ToMe/FastV 剪枝、离线 Notebook 与 8GB 实测</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md">Extra11 多模态安全、幻觉机理与防注入专题</a></td>
-    <td valign="top">多模态幻觉成因、视觉对比解码 VCD、图像越狱与间接提示词注入防线</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">幻觉成因、VCD 对比解码、图像间接注入防线与 8GB 实测</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md">Extra12 GUI Agent 与具身智能 VLA 专题</a></td>
-    <td valign="top">屏幕视觉定位（GUI Grounding）、RT-2/OpenVLA 离散动作与 π0 流匹配</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">屏幕视觉定位（GUI Grounding）、RT-2/OpenVLA/π0 与 8GB 实测</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
 </tbody>
 </table>
@@ -318,7 +318,7 @@
 </thead>
 <tbody>
   <tr>
-    <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：多模态文档问答三路线</a></td>
+    <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：多模态文档问答五路线</a></td>
     <td valign="top">v1.1.0 + PDF 扩展/冻结留出集、五路线对照、8GB 启动指南与本地 HTTP 压测</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
