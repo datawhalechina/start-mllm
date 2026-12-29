@@ -416,13 +416,29 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
             te_imgs, te_cls = test_ds.tensors[0].to(device), test_ds.tensors[1].to(device)
             dataset_name = "synthetic-shapes-4class"
 
+        if min(args.stage1_epochs, args.stage2_epochs) < 0:
+            parser.error("epochs cannot be negative")
+        completed1 = completed2 = 0
         resumed_state: dict | None = None
         if args.resume_from:
             resume_dir = Path(args.resume_from)
             model = MiniLLaVA.from_pretrained(resume_dir, map_location=device).to(device)
             state_path = resume_dir / "training_state.pt"
-            if state_path.is_file():
-                resumed_state = torch.load(state_path, map_location=device, weights_only=True)
+            resumed_state = torch.load(state_path, map_location=device, weights_only=True)
+            completed1 = resumed_state["stage1_epochs"]
+            completed2 = resumed_state["stage2_epochs"]
+            if resumed_state.get("dataset", dataset_name) != dataset_name:
+                parser.error("checkpoint dataset mismatch")
+            if completed2:
+                if args.stage1_epochs:
+                    print("Stage 2 checkpoint: skipping Stage 1")
+                args.stage1_epochs = 0
+                if resumed_state.get("unfreeze_vision", args.unfreeze_vision_stage2) != args.unfreeze_vision_stage2:
+                    parser.error("checkpoint vision freeze policy mismatch")
+            if "rng" in resumed_state:
+                torch.set_rng_state(resumed_state["rng"].cpu())
+                if device.type == "cuda" and "cuda_rng" in resumed_state:
+                    torch.cuda.set_rng_state(resumed_state["cuda_rng"].cpu())
             print(
                 f"[MiniLLaVA] Resumed checkpoint from {resume_dir} "
                 f"(optimizer_state={'loaded' if resumed_state is not None else 'fresh'})"
@@ -442,6 +458,10 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
             model = MiniLLaVA(image_token_id=1, vocab_size=20, d_vis=64, d_lm=64).to(device)
 
         metrics_log: list[dict] = []
+        if args.resume_from:
+            history = resume_dir / "train_metrics.jsonl"
+            if history.exists():
+                metrics_log = [json.loads(row) for row in history.read_text(encoding="utf-8").splitlines() if row]
         bs = max(1, min(args.batch_size, len(tr_imgs)))
         pred_pos = 1 + model.vision_encoder.num_patches
 
@@ -487,23 +507,23 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
         # Stage 1: 冻结 Vision + LLM，只训练 Connector
         model.set_training_stage(stage=1)
         opt1 = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=4e-3 if not use_cifar else 2e-3)
-        if resumed_state is not None and "opt1_state_dict" in resumed_state:
+        if resumed_state is not None:
             opt1.load_state_dict(resumed_state["opt1_state_dict"])
-        for epoch in range(1, args.stage1_epochs + 1):
+        for epoch in range(completed1 + 1, completed1 + args.stage1_epochs + 1):
             avg_loss = _run_epoch(opt1, check_stage1_grad=True)
             metrics_log.append({"stage": 1, "epoch": epoch, "loss": round(avg_loss, 6)})
-            print(f"[MiniLLaVA Stage 1] epoch {epoch}/{args.stage1_epochs} loss={avg_loss:.4f}")
+            print(f"[MiniLLaVA Stage 1] epoch {epoch}/{completed1 + args.stage1_epochs} loss={avg_loss:.4f}")
 
         # Stage 2: 联合训练 Connector + LLM（真实图像可开启 --unfreeze-vision-stage2）
         model.set_training_stage(stage=2, unfreeze_vision_in_stage2=args.unfreeze_vision_stage2)
         opt2 = torch.optim.AdamW([p for p in model.parameters() if p.requires_grad], lr=3e-3 if not use_cifar else 1e-3)
-        if resumed_state is not None and "opt2_state_dict" in resumed_state:
+        if completed2:
             opt2.load_state_dict(resumed_state["opt2_state_dict"])
-        for epoch in range(1, args.stage2_epochs + 1):
+        for epoch in range(completed2 + 1, completed2 + args.stage2_epochs + 1):
             avg_loss = _run_epoch(opt2, check_stage1_grad=False)
             metrics_log.append({"stage": 2, "epoch": epoch, "loss": round(avg_loss, 6)})
-            if epoch % 3 == 0 or epoch == args.stage2_epochs:
-                print(f"[MiniLLaVA Stage 2] epoch {epoch}/{args.stage2_epochs} loss={avg_loss:.4f}")
+            if epoch % 3 == 0 or epoch == completed2 + args.stage2_epochs:
+                print(f"[MiniLLaVA Stage 2] epoch {epoch}/{completed2 + args.stage2_epochs} loss={avg_loss:.4f}")
 
         # 阶段 3 视觉证据敏感度对照：原图 vs 换图 vs 遮图（分批评测避免大 batch 占显存）
         swapped_imgs = torch.roll(te_imgs, shifts=1, dims=0)
@@ -518,8 +538,12 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
             saved = model.save_pretrained(args.save_dir)
             torch.save(
                 {
-                    "stage1_epochs": args.stage1_epochs,
-                    "stage2_epochs": args.stage2_epochs,
+                    "dataset": dataset_name,
+                    "rng": torch.get_rng_state(),
+                    **({"cuda_rng": torch.cuda.get_rng_state()} if device.type == "cuda" else {}),
+                    "unfreeze_vision": args.unfreeze_vision_stage2,
+                    "stage1_epochs": completed1 + args.stage1_epochs,
+                    "stage2_epochs": completed2 + args.stage2_epochs,
                     "opt1_state_dict": opt1.state_dict(),
                     "opt2_state_dict": opt2.state_dict(),
                 },
@@ -540,8 +564,8 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
                 saved,
                 dataset_name=dataset_name,
                 config=model.config,
-                stage1_epochs=args.stage1_epochs,
-                stage2_epochs=args.stage2_epochs,
+                stage1_epochs=completed1 + args.stage1_epochs,
+                stage2_epochs=completed2 + args.stage2_epochs,
                 unfreeze_vision=args.unfreeze_vision_stage2,
                 acc_before=acc_before,
                 loss_before=loss_before,

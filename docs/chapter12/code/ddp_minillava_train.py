@@ -46,6 +46,8 @@ def shard_batches_for_rank(batches: list[list[int]], rank: int, world_size: int)
     if not (0 <= rank < world_size):
         raise ValueError(f"rank 须满足 0 <= rank < {world_size}")
     usable = (len(batches) // world_size) * world_size
+    if not usable:
+        raise ValueError("批次数不足，请减小 batch-size 或 world_size")
     return batches[:usable][rank::world_size]
 
 
@@ -71,7 +73,7 @@ def main() -> int:
     use_ddp = world_size > 1
 
     if use_ddp:
-        backend = "nccl" if torch.cuda.is_available() else "gloo"
+        backend = "nccl" if torch.cuda.is_available() and dist.is_nccl_available() else "gloo"
         dist.init_process_group(backend=backend)
         device = torch.device(f"cuda:{local_rank}" if torch.cuda.is_available() else "cpu")
         if torch.cuda.is_available():
@@ -85,11 +87,18 @@ def main() -> int:
     te_imgs, te_cls = test_ds.tensors[0].to(device), test_ds.tensors[1].to(device)
 
     resumed_opt = None
-    if args.resume_from and Path(args.resume_from).is_dir():
+    if args.epochs < 1:
+        parser.error("epochs must be positive")
+    start_epoch = 0
+    if args.resume_from:
         base_model = MiniLLaVA.from_pretrained(args.resume_from, map_location=device).to(device)
         st_path = Path(args.resume_from) / "training_state.pt"
-        if st_path.is_file():
-            resumed_opt = torch.load(st_path, map_location=device, weights_only=True).get("opt_state_dict")
+        state = torch.load(st_path, map_location=device, weights_only=True)
+        resumed_opt = state["opt_state_dict"]
+        start_epoch = state.get("epoch")
+        if start_epoch is None:
+            history = (st_path.parent / "ddp_metrics.jsonl").read_text(encoding="utf-8")
+            start_epoch = json.loads(history.strip().splitlines()[-1])["epoch"]
     else:
         base_model = MiniLLaVA(image_token_id=1, vocab_size=20, d_vis=64, d_lm=64).to(device)
 
@@ -108,27 +117,37 @@ def main() -> int:
     metrics_rows: list[dict] = []
 
     t0 = time.perf_counter()
-    for epoch in range(1, args.epochs + 1):
+    for epoch in range(start_epoch + 1, start_epoch + args.epochs + 1):
         model.train()
         opt.zero_grad()
         total_loss = 0.0
         batches = build_length_grouped_batches(pseudo_lengths, batch_size=args.batch_size, seed=42 + epoch)
         my_batches = shard_batches_for_rank(batches, rank=rank, world_size=world_size)
+        usable = len(my_batches) * world_size
+        dropped = sum(map(len, batches[usable:]))
         for step, idxs in enumerate(my_batches, start=1):
             idx_t = torch.tensor(idxs, dtype=torch.long, device=device)
             xb, yb = tr_imgs[idx_t], tr_cls[idx_t]
             ids_b, lbls_b = build_vqa_batch(xb, yb)
             _, loss = model(xb, ids_b, lbls_b)
-            (loss / args.grad_accum).backward()
+            # DDP 对 rank 取平均。按窗口内全局样本数加权，兼容短尾批次。
+            if (step - 1) % args.grad_accum == 0:
+                begin = (step - 1) * world_size
+                end = min(usable, begin + args.grad_accum * world_size)
+                window_size = sum(map(len, batches[begin:end]))
+            (loss * (len(idxs) * world_size / window_size)).backward()
             if step % args.grad_accum == 0 or step == len(my_batches):
                 opt.step()
                 opt.zero_grad()
-            total_loss += float(loss.item())
-        avg_loss = total_loss / max(1, len(my_batches))
+            total_loss += float(loss.item()) * len(idxs)
+        summed = torch.tensor(total_loss, device=device)
+        if use_ddp:
+            dist.all_reduce(summed)
+        avg_loss = summed.item() / sum(map(len, batches[:usable]))
         if rank == 0:
-            metrics_rows.append({"epoch": epoch, "loss": round(avg_loss, 6), "world_size": world_size})
-            if epoch % 2 == 0 or epoch == args.epochs:
-                print(f"[Ch12 MiniLLaVA DDP world={world_size}] epoch {epoch}/{args.epochs} loss={avg_loss:.4f}")
+            metrics_rows.append({"epoch": epoch, "loss": round(avg_loss, 6), "dropped_samples": dropped, "world_size": world_size})
+            if epoch % 2 == 0 or epoch == start_epoch + args.epochs:
+                print(f"[Ch12 MiniLLaVA DDP world={world_size}] epoch {epoch}/{start_epoch + args.epochs} dropped={dropped} loss={avg_loss:.4f}")
 
     if rank == 0:
         (save_dir / "ddp_metrics.jsonl").write_text(
@@ -142,7 +161,7 @@ def main() -> int:
             pred_pos = 1 + base_model.vision_encoder.num_patches
             acc = float((logits[:, pred_pos, :].argmax(dim=-1) == (10 + te_cls)).float().mean().item())
         saved = base_model.save_pretrained(save_dir)
-        torch.save({"opt_state_dict": opt.state_dict(), "plan": plan}, saved / "training_state.pt")
+        torch.save({"epoch": epoch, "opt_state_dict": opt.state_dict(), "plan": plan}, saved / "training_state.pt")
         elapsed = round(time.perf_counter() - t0, 2)
         print(
             f"[Ch12 MiniLLaVA] done in {elapsed}s | global_bs={plan['global_batch_size']} "

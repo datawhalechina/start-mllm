@@ -25,6 +25,7 @@
 - `docs/chapter7/code/app.py`
 - `docs/chapter7/code/requirements.txt`
 - `docs/chapter7/code/.env.example`
+- [vlm_demo_lab.ipynb](./code/vlm_demo_lab.ipynb)（离线交互式 Notebook：无 GPU/无 Gradio 即可测试 4 种任务 Prompt、Data URL 编码与端口校验）
 
 这个 Demo 的思路是：
 

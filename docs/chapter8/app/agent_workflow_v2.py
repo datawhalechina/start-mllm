@@ -22,8 +22,15 @@ import os
 import sys
 from pathlib import Path
 
-from dotenv import load_dotenv
-from openai import OpenAI
+try:
+    from openai import OpenAI
+except ImportError:
+    OpenAI = None
+
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    load_dotenv = None  # Offline crop exercises do not need a configured API.
 
 _DOCS = Path(__file__).resolve().parents[2]
 if str(_DOCS) not in sys.path:
@@ -34,7 +41,8 @@ from learner_runtime import first_message
 from learner_tools import knowledge_lookup as lookup_local_error
 
 
-load_dotenv()
+if load_dotenv:
+    load_dotenv()
 
 
 
@@ -100,6 +108,8 @@ TOOLS = [
 
 class MultimodalAgentV2:
     def __init__(self) -> None:
+        if OpenAI is None:
+            raise RuntimeError("Install openai to use the API agent.")
         self.client = OpenAI(
             base_url=os.getenv("OPENAI_BASE_URL", "http://127.0.0.1:8000/v1"),
             api_key=os.getenv("OPENAI_API_KEY", "EMPTY"),
@@ -256,7 +266,8 @@ class MultimodalAgentV2:
         png_bytes = b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", ihdr) + chunk(b"IDAT", zlib.compress(bytes(rows))) + chunk(b"IEND", b"")
         return png_bytes, cw, ch
 
-    def crop_image(self, image_path: str | None, bbox: object) -> tuple[str, str | None]:
+    @classmethod
+    def crop_image(cls, image_path: str | None, bbox: object) -> tuple[str, str | None]:
         """按归一化坐标 [x1, y1, x2, y2] 裁剪原图并编码为 PNG data URL（主动感知 / 以图思考）。"""
         import base64
         import io
@@ -273,7 +284,7 @@ class MultimodalAgentV2:
         try:
             from PIL import Image
         except ImportError:
-            png_bytes, cw, ch = self._crop_png_stdlib(image_path, x1, y1, x2, y2)
+            png_bytes, cw, ch = cls._crop_png_stdlib(image_path, x1, y1, x2, y2)
         else:
             with Image.open(image_path) as img:
                 w, h = img.size
