@@ -75,7 +75,7 @@ class MiniLLaVAForConditionalGeneration(PreTrainedModel):
 
 def export_and_verify(ckpt_dir: Path | None, export_dir: Path, *, cifar10_dir: str = "") -> tuple[float, list[int]]:
     torch.manual_seed(42)
-    if ckpt_dir is not None and (ckpt_dir / "config.json").is_file():
+    if ckpt_dir is not None:
         raw_model = MiniLLaVA.from_pretrained(ckpt_dir, map_location="cpu").eval()
     else:
         raw_model = MiniLLaVA(image_token_id=1, vocab_size=20, d_vis=64, d_lm=64).eval()
@@ -112,7 +112,8 @@ def export_and_verify(ckpt_dir: Path | None, export_dir: Path, *, cifar10_dir: s
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--ckpt", type=Path, default=None, help="可选：MiniLLaVA 已保存目录")
+    parser.add_argument("--ckpt", type=Path, default=None,
+                        help="MiniLLaVA 目录（含 config.json 和 model.pt），省略时用随机初始化的模型演示导出")
     parser.add_argument("--cifar10-dir", type=str, default="", help="可选：使用真实 CIFAR-10 留出样本核对导出一致性")
     parser.add_argument("--export-dir", type=Path, default=Path("output/minillava_hf_export"))
     args = parser.parse_args()

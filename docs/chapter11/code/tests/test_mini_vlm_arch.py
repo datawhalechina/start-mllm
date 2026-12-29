@@ -81,6 +81,27 @@ class MiniVlmTorchTests(unittest.TestCase):
                 logits_b, _ = reloaded(x, ids, lbls)
             self.assertLess(float((logits_a - logits_b).abs().max().item()), 1e-6)
 
+    @unittest.skipUnless(importlib.util.find_spec("transformers"), "Transformers not installed")
+    def test_hf_export_rejects_missing_checkpoint_before_writing(self):
+        import sys
+        import tempfile
+        from unittest.mock import patch
+
+        with patch.object(sys, "path", [str(CODE_DIR), *sys.path]):
+            from hf_export_minillava import export_and_verify
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            partial = root / "partial"
+            partial.mkdir()
+            (partial / "model.pt").touch()
+            output = root / "export"
+            for ckpt in (root / "typo", partial):
+                with self.subTest(ckpt=ckpt.name):
+                    with self.assertRaises(FileNotFoundError):
+                        export_and_verify(ckpt, output)
+                    self.assertFalse(output.exists())
+
 
 if __name__ == "__main__":
     unittest.main()
