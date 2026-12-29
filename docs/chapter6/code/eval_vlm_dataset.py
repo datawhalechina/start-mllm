@@ -10,9 +10,14 @@ if str(_DOCS) not in sys.path:
     sys.path.insert(0, str(_DOCS))
 from learner_io import to_data_url
 
-from dotenv import load_dotenv
-
-load_dotenv()
+try:
+    from dotenv import load_dotenv
+except ModuleNotFoundError as exc:
+    # 纯标准库环境也能执行 --dry-run，已安装的包若缺少内部依赖则保留原错误。
+    if exc.name != "dotenv":
+        raise
+else:
+    load_dotenv()
 
 
 def _positive_int(raw: str) -> int:
