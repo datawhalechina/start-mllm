@@ -52,7 +52,8 @@ def summarize_load(records: list[dict], wall_seconds: float, concurrency: int) -
         "ok": len(ok),
         "errors": total - len(ok),
         "error_rate": round(err_rate, 4),
-        "wall_seconds": round(wall_seconds, 3),
+        # 归档保留计算 QPS 时的原始耗时，避免短压测回放时放大舍入误差。
+        "wall_seconds": wall_seconds,
         "qps": round(qps, 2),
         "p50_ms": round(percentile(latencies, 0.50), 1),
         "p95_ms": round(percentile(latencies, 0.95), 1),
