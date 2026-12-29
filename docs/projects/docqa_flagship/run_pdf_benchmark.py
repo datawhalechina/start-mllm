@@ -1,8 +1,14 @@
 """Replay both PDF datasets with the local Transformers model."""
 import argparse
 import json
+import sys
 import tempfile
 from pathlib import Path
+
+_DOCS = Path(__file__).resolve().parents[2]
+if str(_DOCS) not in sys.path:
+    sys.path.insert(0, str(_DOCS))
+from learner_io import validate_output_paths
 
 from app_docqa_demo import answer_document_question, prepare_document_pages
 from run_docqa_benchmark import (
@@ -24,12 +30,22 @@ def main():
 
     out_dir = args.output_dir or Path("output/pdf_replay_dry_run" if args.dry_run else "output/pdf_replay")
     prefix = "results_dry_run" if args.dry_run else "results"
-    if not args.overwrite:
-        for name in DATASETS:
-            for route in ("full_page", "auto_crop", "real_ocr"):
-                dest = out_dir / name / f"{prefix}_{route}.jsonl"
-                if dest.exists():
-                    parser.error(f"output exists: {dest}; pass --overwrite or choose a fresh --output-dir")
+    input_paths: set[Path] = set()
+    output_paths: list[Path] = []
+    for name, source in DATASETS.items():
+        ds_path = ROOT / source
+        input_paths.add(ds_path)
+        for line in ds_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                rec = json.loads(line)
+                if isinstance(rec.get("pdf"), str):
+                    input_paths.add(ROOT / rec["pdf"])
+        for route in ("full_page", "auto_crop", "real_ocr"):
+            output_paths.append(out_dir / name / f"{prefix}_{route}.jsonl")
+    try:
+        validate_output_paths(input_paths, *output_paths, overwrite=args.overwrite, flag_name="--output-dir")
+    except (ValueError, FileExistsError) as exc:
+        parser.error(str(exc))
 
     torch = None
     if args.dry_run:

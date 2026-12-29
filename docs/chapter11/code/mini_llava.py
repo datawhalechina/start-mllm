@@ -403,11 +403,20 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
         parser.add_argument("--overwrite", action="store_true", help="允许覆盖 --save-dir 中已存在的 checkpoint")
         args = parser.parse_args()
 
-        if args.save_dir and not args.overwrite:
-            sd = Path(args.save_dir)
-            same_as_resume = bool(args.resume_from) and Path(args.resume_from).resolve() == sd.resolve()
-            if not same_as_resume and any((sd / f).exists() for f in ("model.pt", "training_state.pt")):
-                parser.error(f"checkpoint already exists in {sd}; pass --overwrite or use --resume-from")
+        if args.save_dir:
+            _docs_dir = Path(__file__).resolve().parents[2]
+            if str(_docs_dir) not in sys.path:
+                sys.path.insert(0, str(_docs_dir))
+            from learner_io import validate_checkpoint_dir
+
+            try:
+                validate_checkpoint_dir(
+                    Path(args.save_dir),
+                    resume_from=Path(args.resume_from) if args.resume_from else None,
+                    overwrite=args.overwrite,
+                )
+            except (ValueError, FileExistsError) as exc:
+                parser.error(str(exc))
 
         torch.manual_seed(42)
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")

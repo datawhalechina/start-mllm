@@ -8,9 +8,13 @@ from pathlib import Path
 _DOCS = Path(__file__).resolve().parents[2]
 if str(_DOCS) not in sys.path:
     sys.path.insert(0, str(_DOCS))
-from learner_io import to_data_url
+from learner_io import to_data_url, validate_output_paths
 
-from dotenv import load_dotenv
+try:
+    from dotenv import load_dotenv
+except ImportError:
+    def load_dotenv() -> bool:
+        return False
 
 load_dotenv()
 
@@ -36,18 +40,15 @@ def _resolve_image_path(raw: str, *, dataset_path: Path) -> Path:
 
 def _validate_image_output_path(dataset_path: Path, output_path: Path) -> None:
     """输出也不能覆盖 JSONL 引用的源图片，包含符号链接与硬链接别名。"""
+    images: list[Path] = []
     with dataset_path.open("r", encoding="utf-8") as f:
-        for lineno, line in enumerate(f, 1):
+        for line in f:
             if not line.strip():
                 continue
             raw = json.loads(line).get("image", "")
-            if not raw:
-                continue
-            image_path = _resolve_image_path(raw, dataset_path=dataset_path)
-            if (image_path.resolve() == output_path.resolve()
-                    or (output_path.exists() and image_path.samefile(output_path))):
-                raise ValueError(f"line {lineno}: 输出文件不能覆盖输入图片 {image_path}；"
-                                 "请为 --output 指定另一个文件")
+            if raw:
+                images.append(_resolve_image_path(raw, dataset_path=dataset_path))
+    validate_output_paths(images, output_path, overwrite=True, flag_name="--output", input_label="输入图片")
 
 
 def _ensure_dataset_images_exist(dataset_path: Path) -> None:
@@ -79,13 +80,7 @@ def _resolve_path_arg(raw: str) -> Path:
 
 def _validate_output_path(dataset_path: Path, output_path: Path) -> None:
     """在任何 API 请求或写入之前拒绝覆盖输入，包括符号链接和硬链接。"""
-    if (dataset_path.resolve() == output_path.resolve()
-            or (output_path.exists() and dataset_path.samefile(output_path))):
-        raise ValueError("输出文件不能与评测数据集相同；请为 --output 指定另一个文件")
-    if not output_path.parent.is_dir():
-        raise NotADirectoryError(f"Output directory does not exist: {output_path.parent}")
-    if output_path.exists() and not output_path.is_file():
-        raise ValueError(f"Output path is not a file: {output_path}")
+    validate_output_paths([dataset_path], output_path, overwrite=True, flag_name="--output", require_parent_dir=True)
 
 
 def parse_args() -> argparse.Namespace:
