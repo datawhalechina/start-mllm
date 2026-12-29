@@ -61,16 +61,25 @@ def main() -> int:
     parser.add_argument("--report", type=Path, default=None, help="可选：保存 JSON 复测报告路径")
     args = parser.parse_args()
 
+    try:
+        root = subprocess.check_output(["git", "rev-parse", "--show-toplevel"], cwd=ROOT, text=True).strip()
+        if Path(root).resolve() != ROOT:
+            raise ValueError("not the repository root")
+        revision = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        dirty = bool(subprocess.check_output(["git", "status", "--porcelain"], cwd=ROOT))
+    except (OSError, ValueError, subprocess.CalledProcessError):
+        revision = dirty = None
     py = sys.executable
     rt = _detect_runtime_device()
     gpu_or_cpu = rt["device"]
+    source = {"revision": revision, "dirty": dirty}
 
     if args.gpu_smoke and not rt["cuda_available"]:
         err_msg = f"--gpu-smoke requires an available CUDA GPU, but detected device={rt['device']}"
         payload = {
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "python": sys.version.split()[0],
-            "runtime": rt,
+            "runtime": rt, **source,
             "docqa_routes_executed": [],
             "overall": "fail",
             "error": err_msg,
@@ -85,7 +94,7 @@ def main() -> int:
     steps: list[tuple[str, list[str], str]] = [
         ("docs_links_and_fences", [py, "scripts/check_docs.py"], "cpu"),
         ("offline_unit_tests", [py, "scripts/run_tests.py"], "cpu"),
-        ("git_whitespace_check", ["git", "diff", "--check"], "cpu"),
+        ("git_whitespace_check", ["git", "diff", "--check", "HEAD"], "cpu"),
     ]
     executed_routes: list[str] = []
     if args.docqa_smoke:
@@ -154,7 +163,7 @@ def main() -> int:
     payload = {
         "timestamp_utc": datetime.now(timezone.utc).isoformat(),
         "python": sys.version.split()[0],
-        "runtime": rt,
+        "runtime": rt, **source,
         "docqa_routes_executed": executed_routes,
         "overall": "pass" if not failed else "fail",
         "steps": results,

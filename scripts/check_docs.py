@@ -28,8 +28,10 @@ def check_file(path, root):
         errors.append(f"{path}: unclosed code fence")
     count = 0
     for number, line in prose:
-        for match in re.finditer(r"\]\(([^)]+)\)", line):
-            target = match.group(1).strip().split(' "', 1)[0].strip("<>")
+        targets = re.findall(r"\]\(([^)]+)\)", line)
+        targets.extend(re.findall(r"""<(?:a|img)\s+[^>]*?(?:href|src)=["']([^"']+)["']""", line, re.I))
+        for value in targets:
+            target = value.strip().split(' "', 1)[0].strip("<>")
             url = urlsplit(target)
             if url.scheme or url.netloc:
                 continue
@@ -52,7 +54,7 @@ def check_file(path, root):
 
 
 def main() -> int:
-    md_files = sorted(p for p in ROOT.rglob("*.md") if ".git" not in p.parts)
+    md_files = sorted(p for p in ROOT.rglob("*.md") if not {".git", "output"}.intersection(p.relative_to(ROOT).parts))
     errors, count = [], 0
     for path in md_files:
         checked, problems = check_file(path, ROOT)

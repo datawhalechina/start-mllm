@@ -57,4 +57,14 @@
 | 类型 | 入口 |
 | --- | --- |
 | 扩展阅读 | [按场景选专题与查阅来源](./扩展阅读.md) |
-| Extra-Chapter | [专题目录](./Extra-Chapter/README.md) |
+| Extra-Chapter | [专题目录（Extra01～Extra12）](./Extra-Chapter/README.md) |
+
+## 旗舰项目、实验讲义与验证矩阵
+
+| 模块 | 入口 | 说明 |
+| --- | --- | --- |
+| 旗舰项目总览 | [多模态文档问答五路线评测](./projects/docqa_flagship/README.md) | v1.1.0 + PDF 扩展/冻结留出集、五路线对照与本地 HTTP 压测 |
+| 8GB 一页启动 | [DocQA 8GB 单卡快速启动指南](./projects/docqa_flagship/QUICKSTART_8GB.md) | RTX 4060 8GB 环境、预算参数与 Web Demo 一站式复现 |
+| 离线实验讲义 | [离线实验讲义（DocQA + MiniLLaVA）](./projects/OFFLINE_LAB_MANUAL.md) | 前置条件、执行步骤、预期输出与验收清单 |
+| 毕业验收模板 | [毕业项目模板与三条验收路线](./projects/CAPSTONE_TEMPLATE.md) | 无 GPU / 单卡 / 模型实现三条路线与项目提交模板 |
+| 验证与兼容矩阵 | [全书验证状态与配方兼容矩阵](./VERIFICATION_MATRIX.md) | 正文 / 离线 / API / 单卡 / 多卡五级验证状态与实测口径 |

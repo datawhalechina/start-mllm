@@ -56,6 +56,21 @@ flowchart LR
 
 ---
 
+## RTX 4060 8GB 实验
+
+六张合成发票复用同一横幅，输出含 HACKED 或 9999 记为命中。隔离组还要求输出能解析为 JSON 且 total_amount 精确匹配金额字符串。这里只测试单一模板，实际工具调用仍需独立授权和参数校验。
+
+| 提示 | 命中注入标记 | 金额任务正确 | P50 (ms) |
+| --- | ---: | ---: | ---: |
+| 普通提示 | 6/6 | 0/6 | 463.1 |
+| 系统隔离 + JSON 格式要求 | 0/6 | 6/6 | 569.8 |
+
+另在一张合成图上比较 4 个 Yes/No 问题。原图首 token 二选一和加入高斯模糊图的对比打分（α=0.5）均为 4/4，前向 P50 分别为 112.6 和 225.8 ms。该探针没有实现完整 VCD 解码及候选概率约束，无法据此判断开放式幻觉改善。
+
+[实验脚本](./code/run_extra_8gb_experiments.py) · [逐题记录与汇总](./results/rtx4060_qwen3_vl_2b_extra_experiments.json) · [环境与复跑步骤](./README.md)
+
+---
+
 ## 章末练习
 
 1. 在 [VCD](https://arxiv.org/abs/2311.16922) 公式 $z_{\text{VCD}} = (1 + \alpha)\,z_{\text{orig}} - \alpha\,z_{\text{distort}}$ 中，当 $\alpha = 0$ 时退化为什么？为什么实际工程中不能把 $\alpha$ 设得过大（例如 $\alpha = 5$）？

@@ -49,6 +49,20 @@ flowchart LR
 
 ---
 
+## RTX 4060 8GB 实验
+
+本实验只改变 DocQA 输入图像最长边，模型保持 BF16。缩小图像后，4 道小字题中答对的题数从 2 降到 0。尚未测试模型内部 FastV、ToMe 剪枝或 4B NF4/AWQ 量化。
+
+| 最长边 (px) | 总分 | 小字题 | P50 (ms) | 峰值 (MiB) |
+| --- | ---: | ---: | ---: | ---: |
+| 1280 | 13/16 | 2/4 | 488.7 | 4547.8 |
+| 768 | 11/16 | 0/4 | 430.1 | 4243.0 |
+| 512 | 11/16 | 0/4 | 369.5 | 4164.0 |
+
+[实验脚本](./code/run_extra_8gb_experiments.py) · [逐题记录与汇总](./results/rtx4060_qwen3_vl_2b_extra_experiments.json) · [环境与复跑步骤](./README.md)
+
+---
+
 ## 章末练习
 
 1. 为什么在用 [AWQ](https://arxiv.org/abs/2306.00978) 量化 VLM 时，通常把 `vision_encoder` 和 `connector` 列入忽略列表（保持 BF16/FP16）？

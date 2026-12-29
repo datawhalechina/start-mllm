@@ -61,6 +61,20 @@ $$\text{Score}(q, d) = \sum_{i=1}^{N_q} \max_{j=1}^{N_d} \left\langle E_q^{(i)},
 
 ---
 
+## RTX 4060 8GB 实验
+
+用 DocQA 的 10 张 PNG 和 12 条单页查询。视觉检索直接使用 Qwen3-VL 的图像特征和文本嵌入，未训练 ColPali。BM25 行只算 UTF-8 文本，视觉行只算 FP32 张量，两者均未计入索引结构开销。两种视觉方法共享同一次特征构建。
+
+| 方案 | 预处理 (s) | 数据量 (MiB) | Recall@1 | Recall@3 |
+| --- | ---: | ---: | ---: | ---: |
+| RapidOCR + BM25 | 36.61 | 0.004 | 11/12 | 11/12 |
+| 单向量池化 | 0.92 | 0.078 | 1/12 | 6/12 |
+| 多向量 MaxSim | 0.92 | 20.938 | 4/12 | 7/12 |
+
+[实验脚本](./code/run_extra_8gb_experiments.py) · [逐题记录与汇总](./results/rtx4060_qwen3_vl_2b_extra_experiments.json) · [环境与复跑步骤](./README.md)
+
+---
+
 ## 章末练习
 
 1. 写出 [ColPali](https://arxiv.org/abs/2407.01449) 的 `MaxSim` 计算步骤：若问题有 $N_q = 12$ 个 token，某页文档有 $N_d = 1024$ 个 patch 向量，计算单页相关性分数需要做多少次向量点积？
