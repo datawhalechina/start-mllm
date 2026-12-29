@@ -143,6 +143,8 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 > - **低清扫描与极小尾注（`pdf_low_contrast_scan` / `pdf_fine_footer`）**：`auto_crop` 与 `real_ocr` 互补——`auto_crop` 救回了 `pdf-ext-008`（`QCB-5271-R4`，RapidOCR 误识为 `OCD-5271-84`），`real_ocr` 救回了 `pdf-ext-006`（`PRC-2947-Z5`）与 `pdf-ext-007`（`138.40`）。
 > - **5 例 `real_ocr` 错题启发式归因**：`ocr_engine_error` 3 例（`004/005/008`，原始 OCR 未匹配参考串）、`filter_dropped_evidence` 1 例（`002`，逐页 900 字符预算裁掉了 `SKU-026` 行）、`model_reasoning_error` 1 例（`009`，OCR 已保留 `GRT-8392-W6` 但模型答成 `GRT-8392-46`）。
 
+> **复跑说明**：上表和下方留出集均为历史实测。当前筛选器在问题含 `SKU-026` 这类完整编号时，优先保留编号及同页、同一行的 OCR 块，再按原关键词规则填充剩余预算。参考答案仅用于事后核对。保留单元格不保证模型答对，原表分数未重新测量。
+
 #### 冻结新留出集独立验证（`DocQA-PDF-Holdout v1.0.0`，3 份全新 PDF / 4 页 / 8 题，2026-12-08）
 
 为避免在既有样例上过拟合，仓库通过 [build_pdf_holdout.py](./build_pdf_holdout.py) 冻结了 3 份全新未见过 PDF（[holdout_inventory_1p.pdf](./holdout/holdout_inventory_1p.pdf)、[holdout_calibration_scan_1p.pdf](./holdout/holdout_calibration_scan_1p.pdf)、[holdout_energy_audit_2p.pdf](./holdout/holdout_energy_audit_2p.pdf)）及先定规则的 8 道题（[dataset_pdf_holdout_v1.jsonl](./holdout/dataset_pdf_holdout_v1.jsonl)），同配 `Qwen/Qwen3-VL-2B-Instruct`（`do_sample=False`，`1280px` + 逐页 `900` 字符）实测并人工复核全部 14 条错题（原始归档：[results_full_page.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_holdout/results_full_page.jsonl) · [results_auto_crop.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_holdout/results_auto_crop.jsonl) · [results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_holdout/results_real_ocr.jsonl)）：

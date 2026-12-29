@@ -19,6 +19,44 @@ import run_docqa_benchmark as bench_mod
 
 
 class DocQAFlagshipTests(unittest.TestCase):
+    def test_ocr_budget_keeps_split_cells_of_the_requested_row(self):
+        # 行号和数值分成不同框，OCR 返回顺序也未必是阅读顺序。
+        blocks = [
+            {"bbox": [0, 0, 60, 12], "text": "RATE-USD"},
+            {"bbox": [0, 20, 60, 34], "text": "SKU-0260"},
+            {"bbox": [100, 21, 150, 35], "text": "0.50"},
+            {"bbox": [100, 41, 150, 57], "text": "4.10"},
+            {"bbox": [0, 40, 60, 54], "text": "SKU-026"},
+            {"bbox": [100, 54, 150, 68], "text": "9.90"},
+            {"bbox": [170, 39, 240, 56], "text": "TAG-419"},
+        ]
+        for reference in (None, "4.10", "0.50"):
+            kept, stats = bench_mod.filter_ocr_blocks_for_question(
+                blocks, "sku-026 这一行的 RATE-USD 是多少？", max_chars=90, reference=reference,
+            )
+            self.assertEqual(stats["kept_block_ids"], [3, 4, 6])
+            self.assertEqual([b["text"] for b in kept], ["4.10", "SKU-026", "TAG-419"])
+            self.assertEqual(stats["kept_chars"] + 24 * len(kept), 90)
+            if reference:
+                self.assertEqual(stats["reference_in_kept_ocr"], reference == "4.10")
+
+    def test_ocr_budget_falls_back_without_row_geometry(self):
+        blocks = [{"text": "ITEM-42"}, {"text": "PRICE"}, {"text": "3.50"}]
+        kept, _ = bench_mod.filter_ocr_blocks_for_question(blocks, "ITEM-42 PRICE", max_chars=60)
+        self.assertEqual(kept, blocks[:2])
+        self.assertEqual(bench_mod.filter_ocr_blocks_for_question(blocks, "ITEM-42", max_chars=0)[0], blocks)
+
+    def test_ocr_row_budget_includes_box_coordinates_and_line_breaks(self):
+        blocks = [
+            {"bbox": [1000, 1000, 1100, 1020], "text": "CODE"},
+            {"bbox": [1000, 1100, 1100, 1120], "text": "AS042"},
+            {"bbox": [1200, 1100, 1300, 1120], "text": "87"},
+        ]
+        expected = "\n".join(f"- {b['bbox']} {b['text']}" for b in blocks[1:])
+        for limit, ids in ((len(expected), [1, 2]), (len(expected) - 1, [1])):
+            _, stats = bench_mod.filter_ocr_blocks_for_question(blocks, "AS042 CODE", max_chars=limit)
+            self.assertEqual(stats["kept_block_ids"], ids)
+
     def test_dataset_generation_and_three_route_benchmark(self):
         with tempfile.TemporaryDirectory() as tmp:
             tmp_dir = Path(tmp)
