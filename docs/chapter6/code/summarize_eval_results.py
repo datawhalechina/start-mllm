@@ -11,6 +11,11 @@ import statistics
 import sys
 from pathlib import Path
 
+_DOCS = Path(__file__).resolve().parents[2]
+if str(_DOCS) not in sys.path:
+    sys.path.insert(0, str(_DOCS))
+from learner_io import validate_output_paths
+
 
 def _try_utf8_stdio() -> None:
     """尽量在 Windows 等环境下用 UTF-8 输出，避免中文表头在终端乱码。"""
@@ -316,10 +321,7 @@ def parse_args() -> argparse.Namespace:
 
 def _validate_output_path(input_paths: list[Path], output_path: Path) -> None:
     """拒绝覆盖任一输入结果，包括符号链接与硬链接别名。"""
-    for input_path in input_paths:
-        if (input_path.resolve() == output_path.resolve()
-                or (output_path.exists() and input_path.samefile(output_path))):
-            raise ValueError("报告输出不能与任一输入结果文件相同；请为 --write 指定另一个文件")
+    validate_output_paths(input_paths, output_path, overwrite=True, flag_name="--write")
 
 
 def main() -> None:

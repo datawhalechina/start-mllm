@@ -69,10 +69,18 @@ def main() -> int:
     args = parser.parse_args()
 
     save_dir = Path(args.save_dir)
-    if not args.overwrite:
-        same_as_resume = bool(args.resume_from) and Path(args.resume_from).resolve() == save_dir.resolve()
-        if not same_as_resume and any((save_dir / f).exists() for f in ("model.pt", "training_state.pt")):
-            parser.error(f"checkpoint already exists in {save_dir}; pass --overwrite or use --resume-from")
+    if str(_DOCS) not in sys.path:
+        sys.path.insert(0, str(_DOCS))
+    from learner_io import validate_checkpoint_dir
+
+    try:
+        validate_checkpoint_dir(
+            save_dir,
+            resume_from=Path(args.resume_from) if args.resume_from else None,
+            overwrite=args.overwrite,
+        )
+    except (ValueError, FileExistsError) as exc:
+        parser.error(str(exc))
 
     world_size = int(os.environ.get("WORLD_SIZE", "1"))
     rank = int(os.environ.get("RANK", "0"))

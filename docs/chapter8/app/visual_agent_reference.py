@@ -23,9 +23,11 @@ from pathlib import Path
 
 _DOCS = Path(__file__).resolve().parents[2]
 _DOCQA = _DOCS / "projects" / "docqa_flagship"
-if str(_DOCQA) not in sys.path:
-    sys.path.insert(0, str(_DOCQA))
+for p in (_DOCS, _DOCQA):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
 
+from learner_io import validate_output_paths
 import app_docqa_demo as demo_mod
 import run_docqa_benchmark as bench_mod
 
@@ -120,8 +122,6 @@ def main() -> int:
     args = parser.parse_args()
 
     out_path = args.output if args.output is not None else (None if args.mock else Path("output/visual_agent_traces.jsonl"))
-    if out_path is not None and out_path.exists() and not args.overwrite:
-        parser.error(f"output exists: {out_path}; pass --overwrite or choose a fresh --output")
 
     # 选取最具对照价值的 4 题（含小字表格回归难例 + 扫描证号 + 两道跨页题）
     target_ids = {"holdout-001", "holdout-004", "holdout-007", "holdout-008"}
@@ -131,6 +131,12 @@ def main() -> int:
         if line.strip()
     ]
     selected = [r for r in records if r["id"] in target_ids]
+    if out_path is not None:
+        protected = {args.dataset, *(_DOCQA / r["pdf"] for r in records if isinstance(r.get("pdf"), str))}
+        try:
+            validate_output_paths(protected, out_path, overwrite=args.overwrite, flag_name="--output")
+        except (ValueError, FileExistsError) as exc:
+            parser.error(str(exc))
 
     if len(selected) != 4 or {r["id"] for r in selected} != target_ids:
         parser.error("expected four distinct holdout cases")

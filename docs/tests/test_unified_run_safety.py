@@ -174,6 +174,60 @@ class UnifiedRunSafetyAndScoringTests(unittest.TestCase):
                 self.assertNotEqual(proc.returncode, 0)
                 self.assertEqual((ckpt_dir / "model.pt").read_bytes(), b"precious-weights")
 
+    def test_unified_learner_io_protects_inputs_and_derived_aliases_even_with_overwrite(self):
+        import os
+
+        sys.path.insert(0, str(ROOT / "docs"))
+        from learner_io import validate_checkpoint_dir, validate_output_paths
+
+        bench_mod = _load_module("docqa_bench_unified", DOCQA / "run_docqa_benchmark.py")
+        load_mod = _load_module("docqa_load_unified", DOCQA / "benchmark_vllm_load.py")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            img = root / "page.png"
+            img.write_bytes(b"png-bytes")
+            ds = root / "dataset.jsonl"
+            ds.write_text(json.dumps({
+                "id": "c1", "category": "plain_text", "evidence_page": 1,
+                "question": "Q?", "match_mode": "substring", "reference": "OK",
+                "pages": ["page.png"],
+            }) + "\n", encoding="utf-8")
+
+            # Even with overwrite=True, pointing output to dataset or input image must raise ValueError
+            for bad_out in (ds, img, root):
+                with self.assertRaises(ValueError):
+                    validate_output_paths({ds, img}, bad_out, overwrite=True)
+                with self.assertRaises(ValueError):
+                    bench_mod.run_benchmark(ds, "full_page", bad_out, dry_run=True)
+
+            with self.assertRaises(ValueError):
+                load_mod.run_load_test(img, "Q?", output_path=img, mock=True, overwrite=True)
+
+            # Hardlink alias between log and derived summary or input image must be rejected
+            log = root / "load.jsonl"
+            summary = log.with_suffix(".summary.json")
+            try:
+                os.link(img, summary)
+            except OSError:
+                pass
+            else:
+                with self.assertRaises(ValueError):
+                    load_mod.run_load_test(img, "Q?", output_path=log, mock=True, overwrite=True)
+                self.assertFalse(log.exists())
+                self.assertEqual(img.read_bytes(), b"png-bytes")
+
+            # Checkpoint dir guard rejects file-as-dir and existing weights unless overwrite/resume
+            with self.assertRaises(ValueError):
+                validate_checkpoint_dir(img)
+            ckpt = root / "ckpt"
+            ckpt.mkdir()
+            (ckpt / "model.pt").write_bytes(b"w")
+            with self.assertRaises(FileExistsError):
+                validate_checkpoint_dir(ckpt)
+            validate_checkpoint_dir(ckpt, resume_from=ckpt)
+            validate_checkpoint_dir(ckpt, overwrite=True)
+
 
 if __name__ == "__main__":
     unittest.main()

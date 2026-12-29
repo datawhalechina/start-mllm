@@ -29,7 +29,7 @@ _DOCS = Path(__file__).resolve().parents[2]
 if str(_DOCS) not in sys.path:
     sys.path.insert(0, str(_DOCS))
 
-from learner_io import to_data_url
+from learner_io import to_data_url, validate_output_paths
 
 ROUTES = ("full_page", "ocr_assist", "real_ocr", "crop_zoom", "auto_crop")
 
@@ -609,6 +609,13 @@ def run_benchmark(
 
     if not records:
         raise ValueError("empty dataset")
+    inputs: set[Path] = {dataset_path}
+    for rec in records:
+        pages = rec.get("pages")
+        if isinstance(pages, list):
+            inputs.update(dataset_dir / p for p in pages if isinstance(p, str))
+    validate_output_paths(inputs, output_path, overwrite=True, flag_name="--output")
+
     client = None
     peak_vram_fn = None
     if not dry_run and call_fn is None:
