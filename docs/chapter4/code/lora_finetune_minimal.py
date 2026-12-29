@@ -16,26 +16,12 @@
     3. 运行：python lora_finetune_minimal.py
 """
 
-import argparse
 import json
-import os
 from pathlib import Path
 
 import torch
-from datasets import Dataset
 from peft import LoraConfig, get_peft_model
 from PIL import Image
-from transformers import __version__ as transformers_version
-
-
-def _require_transformers_version(version):
-    if tuple(int(x) for x in version.split(".")[:2]) < (4, 57):
-        raise ImportError(f"Qwen3-VL 与通用多模态接口需要 transformers>=4.57.0，当前为 {version}；"
-                          "请运行 pip install -r requirements.txt")
-
-
-# 必须在导入较新版本才提供的模型类之前检查。
-_require_transformers_version(transformers_version)
 from transformers import AutoModelForImageTextToText, AutoProcessor, TrainingArguments, Trainer
 
 
@@ -183,28 +169,14 @@ class SimpleMultimodalDataset(torch.utils.data.Dataset):
         return self.samples[idx]
 
 
-def _require_training_device():
-    """保守限定单卡原生 BF16；不把可创建 BF16 tensor 当作硬件支持。"""
-    cuda_version = torch.version.cuda
-    if not torch.cuda.is_available() or cuda_version is None:
-        raise RuntimeError("本训练示例需要 NVIDIA CUDA GPU；不支持 CPU/其他后端训练")
-    if torch.cuda.device_count() != 1 or int(os.environ.get("WORLD_SIZE", "1")) != 1:
-        raise RuntimeError("本示例仅支持单进程、单张可见 GPU；请设置 CUDA_VISIBLE_DEVICES 后直接运行 Python")
-    if (int(cuda_version.split(".")[0]) < 11
-            or torch.cuda.get_device_capability(0)[0] < 8
-            or not torch.cuda.is_bf16_supported()):
-        raise RuntimeError("本示例需要原生 BF16 支持（CUDA>=11、GPU compute capability>=8）；"
-                           "T4 不受支持，请换兼容 GPU 或使用已验证的其他训练方案")
-
-
 def parse_args(argv=None):
     import argparse
     from pathlib import Path as _Path
 
     parser = argparse.ArgumentParser(description="多模态 LoRA 微调教学脚本（支持 --dry-run 离线数据预检）")
-    parser.add_argument("--model-id", default=globals().get("MODEL_ID", "Qwen/Qwen3-VL-4B-Instruct"), help="基座多模态模型 ID 或本地路径")
-    parser.add_argument("--data-path", type=_Path, default=globals().get("DATA_PATH"), help="训练 JSONL 路径")
-    parser.add_argument("--output-dir", type=_Path, default=globals().get("OUTPUT_DIR"), help="输出目录（默认相对脚本所在目录）")
+    parser.add_argument("--model-id", default=MODEL_ID, help="基座多模态模型 ID 或本地路径")
+    parser.add_argument("--data-path", type=_Path, default=DATA_PATH, help="训练 JSONL 路径")
+    parser.add_argument("--output-dir", type=_Path, default=OUTPUT_DIR, help="输出目录（默认相对脚本所在目录）")
     parser.add_argument("--dry-run", action="store_true", help="离线预检数据格式与图片读取，不加载模型也不需要 GPU")
     parser.add_argument("--overwrite", action="store_true", help="允许覆盖已有 lora_adapter 目录")
     return parser.parse_args(argv)
@@ -212,12 +184,10 @@ def parse_args(argv=None):
 
 def main(argv=None):
     global DATA_PATH, MODEL_ID, OUTPUT_DIR
-    args = parse_args([] if (argv is None and globals().get("DATA_PATH") is None) else argv)
+    args = parse_args(argv)
     MODEL_ID = args.model_id
-    if args.data_path is not None:
-        DATA_PATH = args.data_path.expanduser().resolve()
-    if args.output_dir is not None:
-        OUTPUT_DIR = args.output_dir.expanduser().resolve()
+    DATA_PATH = args.data_path.expanduser().resolve()
+    OUTPUT_DIR = args.output_dir.expanduser().resolve()
 
     if args.dry_run:
         raw_samples = load_jsonl(DATA_PATH)
@@ -227,15 +197,13 @@ def main(argv=None):
         print(f"[LoRA dry-run] validated {len(dataset)}/{len(raw_samples)} samples from {DATA_PATH}")
         return
 
-    if not args.overwrite and globals().get("OUTPUT_DIR") is not None and (OUTPUT_DIR / "lora_adapter").exists():
+    if not args.overwrite and (OUTPUT_DIR / "lora_adapter").exists():
         raise FileExistsError(f"LoRA adapter already exists: {OUTPUT_DIR / 'lora_adapter'}; pass --overwrite or use a fresh --output-dir")
 
-    _require_training_device()  # 先检查，再下载 processor/模型。
+    if not torch.cuda.is_available():
+        raise RuntimeError("本训练示例需要 NVIDIA CUDA GPU；请按基础篇 00 配置带 GPU 的独立 conda 环境")
     print(f"PyTorch version: {torch.__version__}")
-    print(f"CUDA available: {torch.cuda.is_available()}")
-    if torch.cuda.is_available():
-        print(f"GPU: {torch.cuda.get_device_name(0)}")
-        print(f"GPU Memory: {torch.cuda.get_device_properties(0).total_memory / 1024**3:.1f} GB")
+    print(f"GPU: {torch.cuda.get_device_name(0)} ({torch.cuda.get_device_properties(0).total_memory / 1024**3:.1f} GB)")
 
     device = "cuda"
 

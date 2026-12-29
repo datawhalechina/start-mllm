@@ -337,9 +337,19 @@
 
 ## 贡献者名单
 
+### 核心贡献者
+
 | 姓名 | 职责 | 简介 |
 | :---- | :---- | :---- |
-| [ZXJC-niusile](https://github.com/ZXJC-niusile) | 项目负责人 / 当前唯一贡献者 | 和大家一起学习多模态大模型，把复杂知识拆成能读懂、能跑通的教程 |
+| [ZXJC-niusile](https://github.com/ZXJC-niusile) | 项目负责人 / 核心作者 | 和大家一起学习多模态大模型，把复杂知识拆成能读懂、能跑通的教程 |
+
+### 社区贡献者
+
+感谢每一位为本项目提交 PR、反馈问题或补充实验的社区同学！
+
+<a href="https://github.com/datawhalechina/start-mllm/graphs/contributors">
+  <img src="https://contrib.rocks/image?repo=datawhalechina/start-mllm" alt="Start-MLLM contributors" />
+</a>
 
 ## 开发检查
 
