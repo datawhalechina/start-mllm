@@ -81,6 +81,7 @@ def run_load_test(
     max_tokens: int = 128,
     mock: bool = False,
     output_path: Path | None = None,
+    overwrite: bool = False,
 ) -> dict:
     if num_requests <= 0 or concurrency <= 0:
         raise ValueError("num_requests 与 concurrency 必须为正整数")
@@ -90,6 +91,8 @@ def run_load_test(
         summary_path = output_path.with_suffix(".summary.json")
         inputs = {image_path} if image_path is not None else set()
         validate_output_paths(inputs, output_path, summary_path)
+        if not overwrite and (output_path.exists() or summary_path.exists()):
+            raise FileExistsError(f"Output already exists: {output_path}; pass --overwrite to replace")
 
     import urllib.request
 
@@ -141,6 +144,7 @@ def run_load_test(
                 peak_vram_mb = xt.get("peak_vram_mb")
             return {
                 "request_id": req_idx,
+                "mock": mock,
                 "status": "ok",
                 "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 "queue_ms": queue_ms,
@@ -153,6 +157,7 @@ def run_load_test(
         except Exception as exc:
             return {
                 "request_id": req_idx,
+                "mock": mock,
                 "status": "error",
                 "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
                 "output_chars": 0,
@@ -170,6 +175,7 @@ def run_load_test(
     wall_s = time.perf_counter() - wall_t0
 
     summary = summarize_load(records, wall_s, concurrency)
+    summary["mock"] = mock
     summary["warmup_requests"] = warmup_requests
     summary["model"] = Path(model_id).name if model_id and Path(model_id).is_absolute() else model_id or "mock"
     summary["question"] = question
@@ -198,23 +204,30 @@ def main() -> int:
     parser.add_argument("--model", default=None)
     parser.add_argument("--max-tokens", type=int, default=128)
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--overwrite", action="store_true", help="允许覆盖已存在的输出文件")
+    parser.add_argument("--fail-on-error", action="store_true", help="任一请求失败时返回非零退出码")
     parser.add_argument("--mock", action="store_true", help="离线自检模式，不请求真实服务")
     args = parser.parse_args()
 
-    summary = run_load_test(
-        args.image,
-        args.question,
-        num_requests=args.num_requests,
-        concurrency=args.concurrency,
-        warmup_requests=args.warmup,
-        base_url=args.base_url,
-        api_key=args.api_key,
-        model_id=args.model,
-        max_tokens=args.max_tokens,
-        mock=args.mock,
-        output_path=args.output,
-    )
+    try:
+        summary = run_load_test(
+            args.image,
+            args.question,
+            num_requests=args.num_requests,
+            concurrency=args.concurrency,
+            warmup_requests=args.warmup,
+            base_url=args.base_url,
+            api_key=args.api_key,
+            model_id=args.model,
+            max_tokens=args.max_tokens,
+            mock=args.mock,
+            output_path=args.output,
+            overwrite=args.overwrite,
+        )
+    except (FileExistsError, ValueError) as exc:
+        parser.error(str(exc))
     print(json.dumps(summary, ensure_ascii=False, indent=2))
+    return int((args.fail_on_error or args.mock) and summary["errors"] > 0)
     return int(summary["errors"] > 0)
 
 

@@ -220,6 +220,32 @@ class DocQAFlagshipTests(unittest.TestCase):
             actual = load_mod.summarize_load(read(path), expected["wall_seconds"], c)
             self.assertEqual(actual, {k: expected[k] for k in actual})
 
+    def test_formatted_negations_are_not_answers(self):
+        score = bench_mod.score_prediction
+        for reference, mode in (("REL-2026-04", "substring"), ("388.80", "numeric")):
+            for left, right in (("**", "**"), ("`", "`"), ("“", "”"), ("（**", "**）")):
+                answer = f"{left}{reference}{right}"
+                with self.subTest(answer=answer, mode=mode):
+                    self.assertFalse(score(f"最终答案：不是 {answer}。", reference, mode))
+                    self.assertTrue(score(f"最终答案：{answer}。", reference, mode))
+        self.assertFalse(score("并非 **1,234.50** 美元。", "1234.50", "numeric"))
+        self.assertFalse(score("不是「￥1,234.50」。", "1234.50", "numeric"))
+        self.assertTrue(score("不是 -42，而是 +42。", "42", "numeric"))
+        self.assertTrue(score("不是 **42**，而是 **388.80**。", "388.80", "numeric"))
+        self.assertTrue(score("不是 **A-1**，而是 **A-2**。", "A-2", "substring"))
+        self.assertTrue(score("南非 **REL-2026-04**", "REL-2026-04", "substring"))
+        self.assertFalse(score("编号非 REL-2026-04。", "REL-2026-04", "substring"))
+        self.assertTrue(score("南非 388.80", "388.80", "numeric"))
+        self.assertFalse(score("编号为 A-2 而非 **A-1**。", "A-1", "substring"))
+
+    def test_numeric_fallback_stops_at_explicit_negation(self):
+        score = bench_mod.score_prediction
+        self.assertFalse(score("候选值 388.80\n最终答案：不是 388.80。", "388.80", "numeric"))
+        self.assertFalse(score("候选值 388.80\n并非 **388.80**。\n请重新核实。", "388.80", "numeric"))
+        self.assertTrue(score("金额为 **388.80**。\n见票据底部。", "388.80", "numeric"))
+        self.assertTrue(score("实付金额为 388.80。\n注：并非 360.00 元。", "388.80", "numeric"))
+        self.assertFalse(score("候选值 1234.5，实付金额并非 **1,234.50**。", "1234.5", "numeric"))
+
     def test_score_boundaries(self):
         for bbox in ("[1,1,0,0]", "[0,0,NaN,1]"):
             self.assertFalse(bench_mod.parse_predicted_crop('{"bbox":' + bbox + '}', 1)[2])

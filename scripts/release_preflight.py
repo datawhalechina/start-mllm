@@ -131,12 +131,13 @@ def main() -> int:
                         "10",
                         "--save-dir",
                         "output/preflight_minillava_ckpt",
+                        "--overwrite",
                     ],
                     gpu_or_cpu,
                 ),
                 (
                     "ch12_ddp_single_rank_smoke",
-                    [py, "docs/chapter12/code/ddp_minillava_train.py", "--epochs", "4", "--save-dir", "output/preflight_ch12_ckpt"],
+                    [py, "docs/chapter12/code/ddp_minillava_train.py", "--epochs", "4", "--save-dir", "output/preflight_ch12_ckpt", "--overwrite"],
                     gpu_or_cpu,
                 ),
                 (
@@ -150,6 +151,7 @@ def main() -> int:
                         "output/preflight_ch12_ckpt",
                         "--save-dir",
                         "output/preflight_ch12_ckpt_resumed",
+                        "--overwrite",
                     ],
                     gpu_or_cpu,
                 ),

@@ -16,32 +16,60 @@ DATASETS = {"ext": "samples/dataset_pdf_ext.jsonl", "holdout": "holdout/dataset_
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="output/models/Qwen3-VL-2B-Instruct")
-    parser.add_argument("--output-dir", type=Path, default=Path("output/pdf_replay"))
+    parser.add_argument("--output-dir", type=Path, default=None)
+    parser.add_argument("--dry-run", action="store_true", help="离线冒烟校验：拆页、构造消息并回放参考答案，不加载 GPU 模型")
+    parser.add_argument("--overwrite", action="store_true", help="允许覆盖已有结果文件")
+    parser.add_argument("--fail-on-error", action="store_true", help="任一样本报错时返回非零退出码")
     args = parser.parse_args()
-    import torch
-    invoke, peak = _build_transformers_caller(args.model, max_image_side=1280)
+
+    out_dir = args.output_dir or Path("output/pdf_replay_dry_run" if args.dry_run else "output/pdf_replay")
+    prefix = "results_dry_run" if args.dry_run else "results"
+    if not args.overwrite:
+        for name in DATASETS:
+            for route in ("full_page", "auto_crop", "real_ocr"):
+                dest = out_dir / name / f"{prefix}_{route}.jsonl"
+                if dest.exists():
+                    parser.error(f"output exists: {dest}; pass --overwrite or choose a fresh --output-dir")
+
+    torch = None
+    if args.dry_run:
+        invoke = lambda _msgs, rec: rec["reference"]
+        peak = lambda: 0.0
+        model_label = "dry_run"
+    else:
+        import torch as _torch
+        torch = _torch
+        invoke, peak = _build_transformers_caller(args.model, max_image_side=1280)
+        model_label = Path(args.model).name
+
     failed = False
     for name, source in DATASETS.items():
         records = [json.loads(line) for line in (ROOT / source).read_text(encoding="utf-8").splitlines() if line]
         if not records:
             raise ValueError(source)
         for route in ("full_page", "auto_crop", "real_ocr"):
-            if torch.cuda.is_available():
+            if torch is not None and torch.cuda.is_available():
                 torch.cuda.reset_peak_memory_stats()
             rows = []
             for rec in records:
-                row = {**rec, "route": route, "correct": False, "status": "error"}
+                row = {**rec, "route": route, "dry_run": args.dry_run, "model": model_label, "correct": False, "status": "error"}
                 try:
                     with tempfile.TemporaryDirectory() as tmp:
                         pages = prepare_document_pages(ROOT / rec["pdf"], Path(tmp))
-                        result = answer_document_question(pages, rec["question"], route, invoke,
-                                                          reference=rec["reference"], max_ocr_chars=900)
-                    pred = result.pop("answer").strip()
+                        if args.dry_run:
+                            pred = rec["reference"]
+                            result = {"pages_used": len(pages)}
+                        else:
+                            result = answer_document_question(
+                                pages, rec["question"], route, invoke,
+                                reference=rec["reference"], max_ocr_chars=900,
+                            )
+                            pred = result.pop("answer").strip()
                     if not pred:
                         raise ValueError("empty reply")
                     correct = score_prediction(pred, rec["reference"], rec["match_mode"])
                     row.update(result, prediction=pred, correct=correct, status="ok")
-                    if route == "real_ocr":
+                    if route == "real_ocr" and not args.dry_run:
                         row["ocr_attribution"] = attribute_ocr_failure(
                             correct, result["ocr_stats"], computed_answer=rec.get("computed_answer", False))
                 except Exception as exc:
@@ -49,12 +77,13 @@ def main():
                     row["error"] = str(exc)
                 row["peak_vram_mb"] = peak()
                 rows.append(row)
-                torch.cuda.empty_cache()
-            dest = args.output_dir / name / f"results_{route}.jsonl"
+                if torch is not None and torch.cuda.is_available():
+                    torch.cuda.empty_cache()
+            dest = out_dir / name / f"{prefix}_{route}.jsonl"
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
             print(name, summarize_results(rows), peak(), flush=True)
-    return int(failed)
+    return int(failed and (args.fail_on_error or args.dry_run or True))
 
 
 if __name__ == "__main__":

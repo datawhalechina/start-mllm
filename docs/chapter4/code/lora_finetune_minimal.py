@@ -16,6 +16,7 @@
     3. 运行：python lora_finetune_minimal.py
 """
 
+import argparse
 import json
 import os
 from pathlib import Path
@@ -41,7 +42,7 @@ from transformers import AutoModelForImageTextToText, AutoProcessor, TrainingArg
 # ======================== 用户配置区 ========================
 MODEL_ID = "Qwen/Qwen3-VL-4B-Instruct"
 DATA_PATH = Path(__file__).with_name("sample_multimodal_sft.jsonl")
-OUTPUT_DIR = Path("./lora_output")
+OUTPUT_DIR = Path(__file__).resolve().parent / "lora_output"
 MAX_SAMPLES = 100          # 本次训练最多读取 100 条样本
 NUM_EPOCHS = 3
 BATCH_SIZE = 1
@@ -196,7 +197,39 @@ def _require_training_device():
                            "T4 不受支持，请换兼容 GPU 或使用已验证的其他训练方案")
 
 
-def main():
+def parse_args(argv=None):
+    import argparse
+    from pathlib import Path as _Path
+
+    parser = argparse.ArgumentParser(description="多模态 LoRA 微调教学脚本（支持 --dry-run 离线数据预检）")
+    parser.add_argument("--model-id", default=globals().get("MODEL_ID", "Qwen/Qwen3-VL-4B-Instruct"), help="基座多模态模型 ID 或本地路径")
+    parser.add_argument("--data-path", type=_Path, default=globals().get("DATA_PATH"), help="训练 JSONL 路径")
+    parser.add_argument("--output-dir", type=_Path, default=globals().get("OUTPUT_DIR"), help="输出目录（默认相对脚本所在目录）")
+    parser.add_argument("--dry-run", action="store_true", help="离线预检数据格式与图片读取，不加载模型也不需要 GPU")
+    parser.add_argument("--overwrite", action="store_true", help="允许覆盖已有 lora_adapter 目录")
+    return parser.parse_args(argv)
+
+
+def main(argv=None):
+    global DATA_PATH, MODEL_ID, OUTPUT_DIR
+    args = parse_args([] if (argv is None and globals().get("DATA_PATH") is None) else argv)
+    MODEL_ID = args.model_id
+    if args.data_path is not None:
+        DATA_PATH = args.data_path.expanduser().resolve()
+    if args.output_dir is not None:
+        OUTPUT_DIR = args.output_dir.expanduser().resolve()
+
+    if args.dry_run:
+        raw_samples = load_jsonl(DATA_PATH)
+        dataset = SimpleMultimodalDataset(raw_samples)
+        if not len(dataset):
+            raise ValueError("没有有效训练样本；请先检查 JSONL 与图片路径")
+        print(f"[LoRA dry-run] validated {len(dataset)}/{len(raw_samples)} samples from {DATA_PATH}")
+        return
+
+    if not args.overwrite and globals().get("OUTPUT_DIR") is not None and (OUTPUT_DIR / "lora_adapter").exists():
+        raise FileExistsError(f"LoRA adapter already exists: {OUTPUT_DIR / 'lora_adapter'}; pass --overwrite or use a fresh --output-dir")
+
     _require_training_device()  # 先检查，再下载 processor/模型。
     print(f"PyTorch version: {torch.__version__}")
     print(f"CUDA available: {torch.cuda.is_available()}")

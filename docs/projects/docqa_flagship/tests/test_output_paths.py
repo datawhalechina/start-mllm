@@ -47,8 +47,12 @@ class OutputPathTests(unittest.TestCase):
         with patch("urllib.request.urlopen") as send:
             reply = b'{"choices":[{"message":{"content":"A-1"}}]}'
             send.return_value.__enter__.return_value.read.return_value = reply
-            with self.assertRaisesRegex(ValueError, "output"):
-                load_mod.run_load_test(self.page, "ID?", output_path=self.page, warmup_requests=1, num_requests=1)
+            for overwrite in (False, True):
+                with self.subTest(overwrite=overwrite), self.assertRaisesRegex(ValueError, "output"):
+                    load_mod.run_load_test(
+                        self.page, "ID?", output_path=self.page,
+                        warmup_requests=1, num_requests=1, overwrite=overwrite,
+                    )
             send.assert_not_called()
         self.assertEqual(self.page.read_bytes(), before)
 
@@ -63,7 +67,7 @@ class OutputPathTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "output"):
             bench_mod.run_benchmark(self.dataset, "full_page", summary, dry_run=True)
         with self.assertRaisesRegex(ValueError, "output"):
-            load_mod.run_load_test(self.page, "ID?", output_path=log, mock=True)
+            load_mod.run_load_test(self.page, "ID?", output_path=log, mock=True, overwrite=True)
         self.assertFalse(log.exists())
         self.assertEqual(self.page.read_bytes(), before)
 
@@ -75,7 +79,7 @@ class OutputPathTests(unittest.TestCase):
         except OSError as exc:
             self.skipTest(f"hard links unavailable: {exc}")
         with self.assertRaisesRegex(ValueError, "output"):
-            load_mod.run_load_test(None, "ID?", output_path=log, mock=True)
+            load_mod.run_load_test(None, "ID?", output_path=log, mock=True, overwrite=True)
         self.assertEqual(log.read_bytes(), b"original")
 
     def test_distinct_paths_can_create_a_new_directory(self):

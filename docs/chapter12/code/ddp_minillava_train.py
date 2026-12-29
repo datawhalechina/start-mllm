@@ -65,7 +65,14 @@ def main() -> int:
     parser.add_argument("--grad-accum", type=int, default=1)
     parser.add_argument("--save-dir", type=str, default="output/ch12_ddp_minillava")
     parser.add_argument("--resume-from", type=str, default="")
+    parser.add_argument("--overwrite", action="store_true", help="允许覆盖 --save-dir 中已存在的 checkpoint")
     args = parser.parse_args()
+
+    save_dir = Path(args.save_dir)
+    if not args.overwrite:
+        same_as_resume = bool(args.resume_from) and Path(args.resume_from).resolve() == save_dir.resolve()
+        if not same_as_resume and any((save_dir / f).exists() for f in ("model.pt", "training_state.pt")):
+            parser.error(f"checkpoint already exists in {save_dir}; pass --overwrite or use --resume-from")
 
     world_size = int(os.environ.get("WORLD_SIZE", "1"))
     rank = int(os.environ.get("RANK", "0"))
@@ -112,9 +119,12 @@ def main() -> int:
     pseudo_lengths = [16 + int(i % 8) for i in range(len(tr_imgs))]
     plan = build_ddp_plan(world_size, args.batch_size, args.grad_accum)
 
-    save_dir = Path(args.save_dir)
     save_dir.mkdir(parents=True, exist_ok=True)
     metrics_rows: list[dict] = []
+    if args.resume_from:
+        hist_path = Path(args.resume_from) / "ddp_metrics.jsonl"
+        if hist_path.is_file():
+            metrics_rows = [json.loads(ln) for ln in hist_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
 
     t0 = time.perf_counter()
     for epoch in range(start_epoch + 1, start_epoch + args.epochs + 1):
