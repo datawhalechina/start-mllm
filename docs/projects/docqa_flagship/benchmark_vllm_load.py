@@ -26,7 +26,7 @@ _DOCS = Path(__file__).resolve().parents[2]
 if str(_DOCS) not in sys.path:
     sys.path.insert(0, str(_DOCS))
 
-from learner_io import to_data_url
+from learner_io import to_data_url, validate_output_paths
 
 
 def percentile(values: list[float], p: float) -> float:
@@ -86,6 +86,10 @@ def run_load_test(
         raise ValueError("num_requests 与 concurrency 必须为正整数")
     if warmup_requests < 0:
         raise ValueError("warmup_requests 必须 >= 0")
+    if output_path is not None:
+        summary_path = output_path.with_suffix(".summary.json")
+        inputs = {image_path} if image_path is not None else set()
+        validate_output_paths(inputs, output_path, summary_path)
 
     import urllib.request
 
@@ -178,7 +182,6 @@ def run_load_test(
             "\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n",
             encoding="utf-8",
         )
-        summary_path = output_path.with_suffix(".summary.json")
         summary_path.write_text(json.dumps(summary, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return summary
 
