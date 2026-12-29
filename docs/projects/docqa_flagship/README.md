@@ -30,6 +30,10 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --route full_page --d
 python -m unittest discover -s docs/projects/docqa_flagship/tests -v
 ```
 
+`--dry-run` 用参考答案检查消息构造和判分流程，不调用模型。默认写入 `results_dry_run_<路线>.jsonl`，正式评测仍写入 `results_<路线>.jsonl`。如需显式指定 `--output`，请为两种模式选择不同的文件。
+
+`--compare` 只比较同一模式的结果。自检表按题型展示通过数，不报告模型准确率或延迟。旧日志没有 `dry_run` 字段，仍按原有评测格式读取。若旧文件的来源不确定，请先核实再引用。
+
 ---
 
 ## 二、双入口运行：同一套脚本支持 API 与本地 GPU

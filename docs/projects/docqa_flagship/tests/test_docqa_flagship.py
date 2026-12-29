@@ -47,6 +47,34 @@ class DocQAFlagshipTests(unittest.TestCase):
             self.assertIn("crop_zoom", md)
             self.assertIn("cross_page", md)
             self.assertIn("fine_print_hard", md)
+            self.assertIn("dry-run", md)
+            self.assertNotIn("总准确率", md)
+            self.assertNotIn("P95", md)
+
+    def test_dry_run_preserves_default_results_and_cannot_be_mixed(self):
+        import subprocess
+
+        with tempfile.TemporaryDirectory() as tmp:
+            directory = Path(tmp)
+            dataset = ds_mod.build_dataset(directory)
+            real = directory / "results_full_page.jsonl"
+            # Use an archived log without the new flag to cover backwards compatibility.
+            original = (_PROJ / "results/rtx4060_qwen3_vl_2b_v1.1" / real.name).read_bytes()
+            real.write_bytes(original)
+            cmd = [sys.executable, str(_PROJ / "run_docqa_benchmark.py")]
+            subprocess.run([*cmd, "--dataset", str(dataset), "--dry-run"], check=True, capture_output=True)
+            self.assertEqual(real.read_bytes(), original)
+            dry = directory / "results_dry_run_full_page.jsonl"
+            rows = [json.loads(line) for line in dry.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(len(rows), 16)
+            self.assertTrue(all(row.get("dry_run") is True for row in rows))
+            self.assertTrue(bench_mod.summarize_results(rows)["dry_run"])
+
+            mixed = subprocess.run([*cmd, "--compare", str(real), str(dry)], capture_output=True)
+            self.assertNotEqual(mixed.returncode, 0)
+            self.assertIn(b"dry-run", mixed.stderr)
+            with self.assertRaisesRegex(ValueError, "dry-run"):
+                bench_mod.summarize_results([rows[0], json.loads(original.splitlines()[0])])
 
     def test_scoring_modes(self):
         self.assertTrue(bench_mod.score_prediction("编号为 REL-2026-04。", "REL-2026-04", "substring"))
@@ -166,6 +194,9 @@ class DocQAFlagshipTests(unittest.TestCase):
                 text=True,
             )
             self.assertNotEqual(proc.returncode, 0, "Missing image in dry-run must return non-zero exit code")
+            rows = [json.loads(line) for line in out_jsonl.read_text(encoding="utf-8").splitlines()]
+            self.assertTrue(any(row["status"] == "error" for row in rows))
+            self.assertTrue(all(row.get("dry_run") is True for row in rows))
 
     def test_replay_archives(self):
         def read(path):
