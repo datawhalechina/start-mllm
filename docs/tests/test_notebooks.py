@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import ast
 import json
+import subprocess
+import sys
 import unittest
 from pathlib import Path
 
@@ -12,12 +14,22 @@ DOCS_ROOT = REPO_ROOT / "docs"
 
 
 class NotebookIntegrityTests(unittest.TestCase):
+    def test_offline_labs(self):
+        for name in ("eval_and_metrics_lab", "multimodal_agent_lab",
+                     "vlm_demo_lab", "serving_budget_lab", "distributed_repro_lab"):
+            path, = DOCS_ROOT.rglob(name + ".ipynb")
+            cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+            code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
+            with self.subTest(lab=name):
+                subprocess.run([sys.executable, "-S", "-X", "utf8", "-c", code],
+                               cwd=path.parent, check=True, timeout=60)
+
     def test_notebooks_are_valid_nbformat_v4_with_valid_python_syntax(self) -> None:
         notebooks = sorted(DOCS_ROOT.rglob("*.ipynb"))
         self.assertGreaterEqual(
             len(notebooks),
-            4,
-            f"Expected at least 4 notebooks under docs/, found {len(notebooks)}",
+            9,
+            f"Expected at least 9 notebooks under docs/, found {len(notebooks)}",
         )
 
         for nb_path in notebooks:

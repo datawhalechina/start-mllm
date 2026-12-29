@@ -208,6 +208,24 @@ UI 版本对比需要保留按钮文字、位置和状态等细节：
 3. 为一个商品多图任务设计输出 JSON 结构。
 4. 思考：如果图片数量从 2 张变成 12 张，你会怎样改工作流？
 
+<details>
+<summary>参考答案与排查提示</summary>
+
+1. **前后版本截图对比 Prompt 要点**：显式给每张图标号（`图 1 = 旧版`，`图 2 = 新版`），要求按“新增元素 / 删除元素 / 文案或数值变更 / 布局变化”四类逐条列出，每条必须同时给出图 1 与图 2 的具体证据位置；无变化处明确写“无明显差异”。
+2. **多图混淆常见原因**：① 视觉 token 总预算被均分后单图分辨率下降，细节变糊；② 缺少显式编号时模型容易把图 A 的属性张冠李戴到图 B（跨图指代错位）；③ 相似布局页面并排输入时注意力容易串页。
+3. **商品多图输出 JSON 样例**：
+   ```json
+   {
+     "visible_highlights": [{"point": "string", "source_images": ["img_1"]}],
+     "appearance_and_structure": "string",
+     "unverifiable_claims": ["材质/防水等级等图中不可见项"],
+     "copywriting_draft": "string"
+   }
+   ```
+4. **2 张 → 12 张工作流改造**：不再一次性把 12 张原图塞进单次调用，而是改为 **Map-Reduce 两阶段**（先逐图抽取结构化摘要与关键区域，再把摘要汇总比较；对发现冲突或需要细看的 2～3 张图，再二次回传高分辨率原图复核）。
+
+</details>
+
 ## 十一、参考文献与深入学习
 
 - **LLaVA-NeXT-Interleave**：Li 等，2024，[Tackling Multi-image, Video, and 3D in Large Multimodal Models](https://arxiv.org/abs/2407.07895)（交错多图、视频与跨图对应能力）。

@@ -4,6 +4,8 @@
 
 > **先修分工**：若此前只在文本 LLM 上动手实现过组件，可先按 [前言](../前言.md#advanced-build-route) 配合 Datawhale [happy-llm](https://github.com/datawhalechina/happy-llm) 熟悉手写 `RMSNorm / RoPE / GQA / SwiGLU` 与分词器；本章把这套现代语言解码器同构移植进来，再亲手把视觉分支接通。
 
+> 恢复时轮数表示追加训练量。已进入第二阶段时自动跳过第一阶段，需保留 training_state.pt 和原解冻配置。下文训练表保留旧版记录，旧版续训曾重新进入第一阶段。
+
 ## 一、学习目标与环境准备
 
 学完本章，你应当独立做到：

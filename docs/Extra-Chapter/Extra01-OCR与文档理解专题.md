@@ -234,6 +234,26 @@ def verify_receipt_math(data: dict) -> bool:
 3. 写一个适用于“报错截图分析”的输出模板。
 4. 说明为什么在文档场景里，规则校验通常是必要的。
 
+<details>
+<summary>参考答案与排查提示</summary>
+
+1. **OCR vs 文档理解**：OCR 只负责把图像中的文字区域转成字符序列（“看到了什么字”）；文档理解还需要结合版面层级、表格行列对应、印章/勾选框状态与跨段语义回答业务问题（“这些字之间是什么关系、代表什么含义”）。
+2. **10 条票据测试集设计**：建议覆盖 4 类难度——清晰电子发票（3 条）、手机斜拍/阴影票据（3 条）、多行明细表格（2 条）、含缺失或模糊字段的拒答样本（2 条）；每条固定标注 `image_path`、`expected_json`、`evidence_region` 与字段级评分规则。
+3. **报错截图分析输出模板**：
+   ```json
+   {
+     "error_type": "string | null",
+     "error_message": "string | null",
+     "file_and_line": "string | null",
+     "suspected_root_cause": "string",
+     "suggested_fix_steps": ["step 1", "step 2"],
+     "confidence": "high | medium | low"
+   }
+   ```
+4. **规则校验的必要性**：VLM 对相似数字（如 `0/O`、`1/7`、小数点位置）和金额加总容易出现看似合理但数值错误的幻觉；在后处理加入格式正则、日期合法性、税额 + 不含税额 = 含税总额等确定性校验，可把高风险错误拦截并转入复核。
+
+</details>
+
 ## 十一、参考文献与深入学习
 
 - **LayoutLMv3**：Huang 等，2022，[LayoutLMv3: Pre-training for Document AI with Unified Text and Image Masking](https://arxiv.org/abs/2204.08387)（文字、布局与页面图像联合建模）。

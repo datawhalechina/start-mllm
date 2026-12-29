@@ -39,6 +39,8 @@ class ReproAuditorTests(unittest.TestCase):
         self.assertEqual(len(r0), len(r1))
         self.assertEqual(len(r0), 2)
         self.assertEqual(r0, [[0], [2]])
+        with self.assertRaises(ValueError):
+            ddp_mod.shard_batches_for_rank([[0]], 0, 2)
         self.assertEqual(r1, [[1], [3]])
 
 

@@ -100,6 +100,19 @@ vllm serve output/qwen3vl_4b_merged \
 | **InternVL3.5 / 3** | 动态分块上限 `max_dynamic_patch` 直接影响显存，24GB 单卡建议先设为 `6`；HF 版可直接走 `AutoModelForImageTextToText` | [LMDeploy](https://lmdeploy.readthedocs.io/en/latest/multi_modal/vl_pipeline.html) 或 `vLLM` |
 | **MiniCPM-V 4.x / Gemma 3** | MiniCPM-V 视觉压缩比高适合多图；Gemma 3 4B/12B 原生支持 128K 上下文与 `AutoModelForImageTextToText` | `vLLM` / `SGLang` |
 
+## 四、章末练习
+
+1. 在 24GB 单卡上微调 4B～8B VLM 时，为什么通常先冻结视觉编码器、只对 LLM 线性层加 LoRA，并在验证集收益明确后再考虑解冻连接器或视觉塔？
+2. 合并 LoRA 权重后用 `vLLM` 部署时，如果遇到显存 OOM 或吞吐骤降，按优先级列出最先检查的 3 个参数。
+
+<details>
+<summary>参考答案与排查提示</summary>
+
+1. **先冻结视觉塔的原因**：视觉编码器已经在大规模图文数据上对齐良好，全参或过早解冻容易在小数据集上破坏通用视觉表征并显著推高激活显存；先用 LoRA 验证任务格式与领域知识增益，再按留出集错例决定是否解冻 Projector/ViT，成本最低且最易排查过拟合。
+2. **`vLLM` 部署 OOM/吞吐排查顺序**：① `--max-model-len` 与单请求图像像素上限（`max_pixels` / `max_dynamic_patch`）是否过大导致 KV Cache 预留不足；② `--gpu-memory-utilization` 与并发数（`--max-num-seqs`）是否超出物理显存余量；③ `--dtype`（如 `bfloat16`）或量化选项是否与当前 GPU 算力匹配。
+
+</details>
+
 ## 参考文献
 
 1. Qwen Team，2025，[Qwen3-VL Technical Report](https://arxiv.org/abs/2511.21631)；Bai 等，2025，[Qwen2.5-VL Technical Report](https://arxiv.org/abs/2502.13923)。
