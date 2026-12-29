@@ -117,6 +117,8 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare \
 
 从根目录运行 `python docs/projects/docqa_flagship/run_pdf_benchmark.py` 可复跑两套 PDF 三路线，默认写入 `output/pdf_replay`。计时从拆页完成后开始，包含 OCR 和定位。
 
+加上 `--dry-run` 可先用 PyMuPDF 拆页并检查三条路线的消息构造、裁剪和 OCR 筛选。此时用固定定位框、模拟 OCR 块和参考答案代替模型及 OCR 引擎，结果单独写入 `output/pdf_replay_dry_run`，不能用来衡量模型准确率。
+
 仓库自带 **4 份可再分发样例 PDF（6 页 / 12 题，4 类 × 3 题）**（由 [build_pdf_ext_dataset.py](./build_pdf_ext_dataset.py) 确定性生成，保留原 16 题 PNG 为回归集）：
 - 单页密集账单：[sample_single_table.pdf](./samples/sample_single_table.pdf)（1 页，微缩行与双尾注码）
 - 两页扫描审计：[sample_multipage_audit.pdf](./samples/sample_multipage_audit.pdf)（2 页，跨页汇总与第 2 页低对比度审计员码）
