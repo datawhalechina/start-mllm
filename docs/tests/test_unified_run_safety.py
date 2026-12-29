@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -64,7 +65,10 @@ class UnifiedRunSafetyAndScoringTests(unittest.TestCase):
 
             # Exercise the standard-library-only CLI even when python-dotenv is installed locally.
             cmd = [sys.executable, "-S", str(CH6 / "eval_vlm_dataset.py"), "--dataset", str(ds), "--dry-run"]
-            proc = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+            env = os.environ.copy()
+            for name in ("PYTHONPATH", "OUTPUT_PATH", "EVAL_MAX_TOKENS"):
+                env.pop(name, None)
+            proc = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(proc.returncode, 0, proc.stderr)
             self.assertEqual(real_out.read_bytes(), original)
             dry_out = root / "eval_results_dry_run.jsonl"
@@ -74,9 +78,9 @@ class UnifiedRunSafetyAndScoringTests(unittest.TestCase):
             self.assertEqual(row["prediction"], "OK")
 
             # Second run without --overwrite must fail and preserve existing dry_out
-            proc2 = subprocess.run(cmd, cwd=root, capture_output=True, text=True)
+            proc2 = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True)
             self.assertNotEqual(proc2.returncode, 0)
-            proc3 = subprocess.run([*cmd, "--overwrite"], cwd=root, capture_output=True, text=True)
+            proc3 = subprocess.run([*cmd, "--overwrite"], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(proc3.returncode, 0, proc3.stderr)
 
     def test_benchmark_vllm_load_mock_flag_and_overwrite_guard(self):
