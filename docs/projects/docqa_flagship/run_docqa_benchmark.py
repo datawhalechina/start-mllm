@@ -34,23 +34,59 @@ from learner_io import to_data_url, validate_output_paths
 ROUTES = ("full_page", "ocr_assist", "real_ocr", "crop_zoom", "auto_crop")
 
 
+def _unfilter_png_row(kind: int, data: bytes, previous: bytes, channels: int) -> bytes:
+    """按 PNG 规范第 9 节还原 8 位 RGB/RGBA 扫描行。"""
+    if kind == 0:
+        return data
+    if kind not in (1, 2, 3, 4):
+        raise ValueError(f"未知 PNG 滤波类型：{kind}")
+    row = bytearray(data)
+    for i, delta in enumerate(data):
+        left = row[i - channels] if i >= channels else 0
+        above = previous[i]
+        if kind == 1:  # Sub
+            predictor = left
+        elif kind == 2:  # Up
+            predictor = above
+        elif kind == 3:  # Average
+            predictor = (left + above) // 2
+        else:  # Paeth，距离相同则按左、上、左上的顺序选择
+            corner = previous[i - channels] if i >= channels else 0
+            p = left + above - corner
+            dl, da, dc = abs(p - left), abs(p - above), abs(p - corner)
+            if dl <= da and dl <= dc:
+                predictor = left
+            else:
+                predictor = above if da <= dc else corner
+        row[i] = (delta + predictor) % 256
+    return bytes(row)
+
+
 def crop_png_normalized(image_path: Path, bbox: list[float]) -> str:
     """按归一化框 [x1, y1, x2, y2] 裁剪图像并返回 PNG data URL（优先 Pillow，无 Pillow 时纯标准库 PNG 回退）。"""
     x1, y1, x2, y2 = [float(v) for v in bbox]
+
+    def pixel_box(width: int, height: int) -> tuple[int, int, int, int]:
+        # 小图的起点可能四舍五入到右边界或下边界，至少保留一个图内像素。
+        left = max(0, min(width - 1, round(x1 * width)))
+        top = max(0, min(height - 1, round(y1 * height)))
+        right = max(left + 1, min(width, round(x2 * width)))
+        bottom = max(top + 1, min(height, round(y2 * height)))
+        return left, top, right, bottom
+
     try:
         import io
         from PIL import Image
 
         with Image.open(image_path) as img:
-            w, h = img.size
-            left, top = int(round(x1 * w)), int(round(y1 * h))
-            right, bottom = max(left + 1, int(round(x2 * w))), max(top + 1, int(round(y2 * h)))
-            cropped = img.crop((left, top, right, bottom)).convert("RGB")
+            cropped = img.crop(pixel_box(*img.size)).convert("RGB")
             buf = io.BytesIO()
             cropped.save(buf, format="PNG")
             png_bytes = buf.getvalue()
     except ImportError:
         raw = image_path.read_bytes()
+        if not raw.startswith(b"\x89PNG\r\n\x1a\n"):
+            raise ValueError("非 PNG 图像请安装 Pillow 后裁剪")
         pos = 8
         width = height = color_type = 0
         idat: list[bytes] = []
@@ -59,22 +95,31 @@ def crop_png_normalized(image_path: Path, bbox: list[float]) -> str:
             data = raw[pos + 8:pos + 8 + length]
             pos += 12 + length
             if ctype == b"IHDR":
-                width, height, _, color_type = struct.unpack(">IIBB", data[:10])
+                width, height, depth, color_type, compression, method, interlace = struct.unpack(">IIBBBBB", data)
+                if depth != 8 or color_type not in (2, 6) or compression or method or interlace:
+                    raise ValueError("无 Pillow 时仅支持非交错的 8 位 RGB/RGBA PNG，请安装 Pillow 后重试")
             elif ctype == b"IDAT":
                 idat.append(data)
             elif ctype == b"IEND":
                 break
+        if not width or not height:
+            raise ValueError("PNG 图像尺寸无效")
         channels = 3 if color_type == 2 else 4
         decoded = zlib.decompress(b"".join(idat))
         stride = 1 + width * channels
-        left, top = int(round(x1 * width)), int(round(y1 * height))
-        right, bottom = max(left + 1, int(round(x2 * width))), max(top + 1, int(round(y2 * height)))
+        if len(decoded) != stride * height:
+            raise ValueError("PNG 扫描行长度与图像尺寸不符")
+        left, top, right, bottom = pixel_box(width, height)
         cw, ch = right - left, bottom - top
         rows = bytearray()
-        for r in range(top, bottom):
+        # 先还原整行再裁剪。框外的上方行和左侧像素也可能参与预测。
+        previous = bytes(stride - 1)
+        for r in range(bottom):
             rs = r * stride
-            rows.append(0)
-            rows.extend(decoded[rs + 1 + left * channels : rs + 1 + right * channels])
+            previous = _unfilter_png_row(decoded[rs], decoded[rs + 1:rs + stride], previous, channels)
+            if r >= top:
+                rows.append(0)
+                rows.extend(previous[left * channels:right * channels])
 
         def chunk(tag: bytes, payload: bytes) -> bytes:
             crc = zlib.crc32(tag + payload) & 0xFFFFFFFF
