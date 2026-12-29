@@ -1,12 +1,13 @@
 """Offline interface tests, not a real Qwen tokenizer/model or GPU training run.
 
 Run: python -m unittest discover -s docs/chapter4/code/tests -v
-Only the preprocessing function definitions are loaded, so torch/model downloads
-are not needed. The tiny processor expands every image marker to three tokens.
+Only preprocessing functions and the sequence limit are loaded, so torch/model
+downloads are not needed. The tiny processor simulates image token expansion.
 """
 import ast
 import copy
 import importlib.util
+import json
 from pathlib import Path
 import tempfile
 import unittest
@@ -18,13 +19,18 @@ SOURCE = Path(__file__).resolve().parents[1] / "lora_finetune_minimal.py"
 
 def load_functions():
     tree = ast.parse(SOURCE.read_text(encoding="utf-8"))
-    functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)]
+    definitions = [
+        n for n in tree.body if isinstance(n, ast.FunctionDef) or (
+            isinstance(n, ast.Assign) and isinstance(n.targets[0], ast.Name)
+            and n.targets[0].id == "MAX_SEQ_LEN"
+        )
+    ]
     spec = importlib.util.spec_from_file_location("sft_rules", SOURCE.with_name("prepare_dataset_manifest.py"))
     rules = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(rules)
-    namespace = {"Path": Path, "DATA_PATH": SOURCE, "MAX_SEQ_LEN": 512,
+    namespace = {"Path": Path, "DATA_PATH": SOURCE,
                  "validate_sft_format": rules.validate_sft_format}
-    exec(compile(ast.Module(body=functions, type_ignores=[]), str(SOURCE), "exec"), namespace)
+    exec(compile(ast.Module(body=definitions, type_ignores=[]), str(SOURCE), "exec"), namespace)
     return namespace
 
 
@@ -66,8 +72,9 @@ class Tensor:
 
 
 class Processor:
-    def __init__(self, side="right"):
+    def __init__(self, side="right", image_tokens=3):
         self.side = side
+        self.image_ids = range(901, 901 + image_tokens)
         self.seen_images = []
 
     def apply_chat_template(self, messages, *, tokenize, add_generation_prompt):
@@ -82,7 +89,7 @@ class Processor:
         assert not truncation and not add_special_tokens
         assert sum(t.count("@") for t in text) == len(images or [])
         self.seen_images.append(list(images or []))
-        rows = [[token for c in t for token in ([901, 902, 903] if c == "@" else [ord(c)])] for t in text]
+        rows = [[token for c in t for token in (self.image_ids if c == "@" else [ord(c)])] for t in text]
         if kwargs.get("return_tensors") != "pt":
             return {"input_ids": rows}
         masks = [[1] * len(row) for row in rows]
@@ -119,6 +126,18 @@ class CollatorTests(unittest.TestCase):
             for row, expected in zip(result["labels"].rows, ("answer!next!", "yes!")):
                 self.assertEqual("".join(chr(x) for x in row if x != -100), expected)
                 self.assertTrue(all(x not in row for x in (0, 901, 902, 903)))
+
+    def test_default_budget_fits_sample_images(self):
+        # Qwen3-VL 将示例图缩放到 928×672，合并后每张图占 29×21 个视觉 token。
+        processor = Processor(image_tokens=29 * 21)
+        samples = SOURCE.with_name("sample_multimodal_sft.jsonl")
+        for line in samples.read_text(encoding="utf-8").splitlines():
+            sample = json.loads(line)
+            with self.subTest(sample=sample["id"]):
+                result = self.ns["collate_fn"]([sample], processor)
+                labels = [x for x in result["labels"].rows[0] if x != -100]
+                self.assertTrue(labels)
+                self.assertTrue(set(processor.image_ids).isdisjoint(labels))
 
     def test_reject_overlength_without_truncating(self):
         self.ns["MAX_SEQ_LEN"] = 10
