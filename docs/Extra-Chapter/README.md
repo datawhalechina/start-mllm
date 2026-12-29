@@ -14,3 +14,16 @@
 - [Extra10 推理量化与视觉 Token 剪枝专题](./Extra10-推理量化与视觉Token剪枝专题.md)
 - [Extra11 多模态安全、幻觉机理与防注入专题](./Extra11-多模态安全幻觉机理与防注入专题.md)
 - [Extra12 GUI Agent 与具身智能 VLA 专题](./Extra12-GUI-Agent与具身智能VLA专题.md)
+
+## 在 8GB 单卡复跑六组实验
+
+使用 [DocQA 环境](../projects/docqa_flagship/QUICKSTART_8GB.md)，准备本地 Qwen3-VL-2B-Instruct 权重。在仓库根目录执行以下命令。
+
+```bash
+python docs/projects/docqa_flagship/build_docqa_dataset.py
+python docs/Extra-Chapter/code/run_extra_8gb_experiments.py --output output/extra_8gb.json
+```
+
+脚本一次加载模型并顺序执行六组实验，已有输出时请另选文件名。完整结果写入新文件，避免混合历史运行。示例使用 Windows、RTX 4060 Laptop 8GB、torch 2.6.0+cu124、Transformers 4.57.6 与 BF16。字体和驱动可能影响结果。生成类 P50 统计 generate 调用耗时的中位数，包含首次调用。显存为各组 CUDA 已分配内存峰值。小样本仅用于演示，不能外推到其他任务。
+
+用 `python docs/tests/test_extra_evidence.py` 离线复核仓库归档。

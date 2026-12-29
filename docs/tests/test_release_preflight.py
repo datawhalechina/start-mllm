@@ -30,10 +30,12 @@ class ReleasePreflightGuardTests(unittest.TestCase):
                 capture_output=True,
                 text=True,
             )
-            self.assertNotEqual(proc.returncode, 0, "--gpu-smoke must fail with non-zero exit when CUDA is unavailable")
+            self.assertEqual(proc.returncode, 2, "--gpu-smoke must fail with non-zero exit when CUDA is unavailable")
             self.assertIn("--gpu-smoke requires an available CUDA GPU", proc.stderr)
             self.assertTrue(report_path.is_file())
             payload = json.loads(report_path.read_text(encoding="utf-8"))
+            if (ROOT / ".git").exists():
+                self.assertRegex(payload["revision"], r"^[0-9a-f]{40,64}$")
             self.assertEqual(payload["overall"], "fail")
             self.assertFalse(payload["runtime"]["cuda_available"])
 

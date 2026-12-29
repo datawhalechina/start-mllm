@@ -18,7 +18,7 @@
 - **基础篇（00～09）**：零基础 0→1 完整地基——环境与显存估算、张量与 NumPy/PyTorch 代码实操、自动求导与手写 MLP、BPE 与 Chat Template、QKV/采样/KV Cache/移位损失完整手算、ViT、CLIP/SigLIP 与多模态入口（每章均配零依赖 CPU 自测脚本）。
 - **理论篇（第 1～4 章）**：任务版图、视觉编码与高分辨率压缩、跨模态连接架构、SFT / LoRA / DPO / mDPO / GRPO 与分布式显存优化。
 - **实战篇（第 5～10 章）**：本地（含 LoRA 挂载与 `vLLM` 服务速通）与 API 推理、场景与学术标准评测、Gradio Demo、支持局部裁剪放大的多轮多模态 Agent、Serving 观测，以及五大细分方向开源生态地图与项目实战路线。
-- **手写模型与复现篇（第 11～12 章）**：逐段拆解并用 PyTorch `nn.Module` 从零实现 `MiniViT` / `MiniCLIP` / `MiniLLaVA`，以及 LLaVA-1.5 / TinyLLaVA 配方对齐、7B ZeRO 显存账本与多卡变长分桶训练；另附 `Extra01～04`（OCR、多图、长图与主流 VLM 单卡 24GB 实操配方）。音频、视频及多模态生成作扩展介绍。
+- **手写模型与复现篇（第 11～12 章）**：逐段拆解并用 PyTorch `nn.Module` 从零实现 `MiniViT` / `MiniCLIP` / `MiniLLaVA`，以及 LLaVA-1.5 / TinyLLaVA 配方对齐、7B ZeRO 显存账本与多卡变长分桶训练；另附 `Extra01～12`，涵盖文档、多图、部署、视频、音频、生成、推理、检索、安全与具身智能，按需选读。
 
 概念学习从基础篇开始；API 实践需要支持图像输入的接口、密钥和调用额度；本地推理与选学微调还需满足相应设备和环境要求。具体准备见[基础篇 00 环境、命令行与 Python 项目基础](./docs/foundation/00-环境命令行与Python项目基础.md)。
 
@@ -263,6 +263,46 @@
     <td valign="top">Qwen3-VL / InternVL3.5 / MiniCPM-V / Gemma 3 单卡 24GB 配方</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
+  <tr>
+    <td valign="top"><a href="./docs/Extra-Chapter/Extra05-视频理解大模型专题.md">Extra05 视频理解大模型专题</a></td>
+    <td valign="top">抽帧策略、M-RoPE / 绝对时间编码、时空 Token 压缩与显存账本</td>
+    <td align="center" valign="top">🚧 建设中</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md">Extra06 音频、语音与全模态大模型专题</a></td>
+    <td valign="top">Mel / Whisper / RVQ 音频表征、Thinker-Talker 与音画同步架构</td>
+    <td align="center" valign="top">🚧 建设中</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md">Extra07 统一理解与生成及视觉生成专题</a></td>
+    <td valign="top">DDPM / Flow Matching / DiT 基础与统一多模态三大流派对比</td>
+    <td align="center" valign="top">🚧 建设中</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md">Extra08 多模态推理与 RLVR 强化学习专题</a></td>
+    <td valign="top">Visual CoT、GRPO 可验证奖励设计（数学/IoU）与边看边想范式</td>
+    <td align="center" valign="top">🚧 建设中</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/Extra-Chapter/Extra09-多模态RAG与视觉文档检索专题.md">Extra09 多模态 RAG 与视觉文档检索专题</a></td>
+    <td valign="top">传统文本 RAG 痛点、ColPali 延迟交互（MaxSim）与混合检索选型</td>
+    <td align="center" valign="top">🚧 建设中</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/Extra-Chapter/Extra10-推理量化与视觉Token剪枝专题.md">Extra10 推理量化与视觉 Token 剪枝专题</a></td>
+    <td valign="top">VLM 量化禁区（保护视觉塔）、AWQ/FP8/GGUF 与 ToMe/FastV 剪枝</td>
+    <td align="center" valign="top">🚧 建设中</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md">Extra11 多模态安全、幻觉机理与防注入专题</a></td>
+    <td valign="top">多模态幻觉成因、视觉对比解码 VCD、图像越狱与间接提示词注入防线</td>
+    <td align="center" valign="top">🚧 建设中</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md">Extra12 GUI Agent 与具身智能 VLA 专题</a></td>
+    <td valign="top">屏幕视觉定位（GUI Grounding）、RT-2/OpenVLA 离散动作与 π0 流匹配</td>
+    <td align="center" valign="top">🚧 建设中</td>
+  </tr>
 </tbody>
 </table>
 
@@ -279,7 +319,7 @@
 <tbody>
   <tr>
     <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：多模态文档问答三路线</a></td>
-    <td valign="top">固定版本评测集 v1.0.0、整页/OCR/裁剪三路线评测与 vLLM 压测脚本</td>
+    <td valign="top">v1.1.0 + PDF 扩展/冻结留出集、五路线对照、8GB 启动指南与本地 HTTP 压测</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
   <tr>
