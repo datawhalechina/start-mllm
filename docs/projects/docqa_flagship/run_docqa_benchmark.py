@@ -108,7 +108,7 @@ def build_auto_crop_locate_messages(record: dict, dataset_dir: Path) -> list[dic
 
 
 def parse_predicted_crop(raw_text: str, num_pages: int) -> tuple[int, list[float], bool]:
-    """解析模型输出的页码与归一化裁剪框；解析失败时回退到整页底部区域并标记 parsed=False。"""
+    """解析模型输出的页码与归一化裁剪框；解析失败时回退到整页并标记 parsed=False。"""
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", (raw_text or "").strip())
     m = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
     if m:
@@ -119,15 +119,19 @@ def parse_predicted_crop(raw_text: str, num_pages: int) -> tuple[int, list[float
             bbox = obj.get("bbox")
             if isinstance(bbox, list) and len(bbox) == 4:
                 coords = [float(v) for v in bbox]
+                if not all(math.isfinite(v) for v in coords):
+                    raise ValueError("invalid crop")
                 # 兼容模型输出 0~1000 归一化坐标（如 Qwen-VL 常用 0..1000 坐标网格）
                 if max(coords) > 1.5:
                     coords = [v / 1000.0 for v in coords]
+                if not (0 <= coords[0] < coords[2] <= 1 and 0 <= coords[1] < coords[3] <= 1):
+                    raise ValueError("invalid crop")
                 x1 = max(0.0, min(0.95, coords[0]))
                 y1 = max(0.0, min(0.95, coords[1]))
                 x2 = max(x1 + 0.05, min(1.0, coords[2]))
                 y2 = max(y1 + 0.05, min(1.0, coords[3]))
                 return page, [round(x1, 4), round(y1, 4), round(x2, 4), round(y2, 4)], True
-        except (ValueError, TypeError, json.JSONDecodeError):
+        except (ValueError, TypeError, OverflowError):
             pass
     return 1, [0.0, 0.0, 1.0, 1.0], False
 
@@ -200,7 +204,7 @@ def filter_ocr_blocks_for_question(
     used_chars = 0
     for _score, idx, b in scored:
         line_len = len(str(b.get("text", ""))) + 24
-        if chosen_indices and used_chars + line_len > max_chars:
+        if used_chars + line_len > max_chars:
             continue
         chosen_indices.append(idx)
         used_chars += line_len
@@ -345,7 +349,7 @@ def score_prediction(prediction: str, reference: str, match_mode: str) -> bool:
         escaped = re.escape(ref)
         neg_pattern = re.compile(rf"(?:不是|并非|不为|非|不等于|not|!=)\s*[\"'`*（(]?\s*{escaped}", flags=re.IGNORECASE)
         cleaned = neg_pattern.sub(" ", final_seg)
-        return ref.lower() in cleaned.lower()
+        return re.search(rf"(?<![A-Za-z0-9_-]){escaped}(?![A-Za-z0-9_-])", cleaned, re.I) is not None
     if match_mode == "numeric":
         try:
             ref_val = float(ref)
@@ -365,7 +369,8 @@ def score_prediction(prediction: str, reference: str, match_mode: str) -> bool:
         if not nums:
             return False
         # 仅核对最终结论片段中的最后一个数值，避免“不是 42，答案是 999”被误判为对
-        return math.isclose(float(nums[-1]), ref_val, rel_tol=1e-4, abs_tol=1e-2)
+        from decimal import Decimal
+        return math.isfinite(ref_val) and abs(Decimal(nums[-1]) - Decimal(ref)) <= Decimal("0.01")
     if match_mode == "json_fields":
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", pred)
         m = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
@@ -489,7 +494,7 @@ def _build_transformers_caller(model_id: str, *, max_image_side: int = 0):
                 generated_ids = model.generate(
                     **inputs,
                     do_sample=False,
-                    max_new_tokens=256,
+                    max_new_tokens=_rec.get("max_new_tokens", 256),
                 )
             trimmed = [out[len(inp):] for inp, out in zip(inputs.input_ids, generated_ids)]
             text = processor.batch_decode(trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False)[0]
@@ -524,6 +529,8 @@ def run_benchmark(
     dataset_dir = dataset_path.parent
     records = [json.loads(line) for line in dataset_path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
+    if not records:
+        raise ValueError("empty dataset")
     client = None
     peak_vram_fn = None
     if not dry_run and call_fn is None:
@@ -573,6 +580,8 @@ def run_benchmark(
                 pred = rec["reference"]
             else:
                 pred = _invoke(messages, rec)
+                if not pred or not pred.strip():
+                    raise ValueError("empty model reply")
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             row = {
                 "id": rec["id"],
@@ -592,7 +601,9 @@ def run_benchmark(
                 row["crop_parsed"] = crop_parsed
             if ocr_stats:
                 row["ocr_stats"] = ocr_stats
-                row["ocr_attribution"] = attribute_ocr_failure(row["correct"], ocr_stats)
+                row["ocr_attribution"] = attribute_ocr_failure(row["correct"], ocr_stats, computed_answer=bool(rec.get("computed_answer")))
+            if peak_vram_fn:
+                row["peak_vram_mb"] = peak_vram_fn()
             rows.append(row)
         except Exception as exc:
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -640,9 +651,11 @@ def main() -> int:
         summaries = []
         for p in args.compare:
             rows = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+            if not rows:
+                parser.error(f"empty results: {p}")
             summaries.append(summarize_results(rows))
         print(format_compare_markdown(summaries))
-        return 0
+        return int(args.fail_on_error and any(s["errors"] for s in summaries))
 
     out = args.output or (args.dataset.parent / f"results_{args.route}.jsonl")
     summary = run_benchmark(

@@ -25,14 +25,15 @@ python docs/projects/docqa_flagship/serve_transformers_http.py \
 python docs/projects/docqa_flagship/benchmark_vllm_load.py \
   --image docs/projects/docqa_flagship/images/invoice_table_p1.png \
   --question "这张发票的应付总金额（TOTAL DUE USD）是多少？只回答数字。" \
-  --base-url http://127.0.0.1:8000/v1 --model Qwen/Qwen3-VL-2B-Instruct \
-  --warmup 1 --num-requests 6 --concurrency 1 --output output/load_c1.jsonl
+  --base-url http://127.0.0.1:8000/v1 --model output/models/Qwen3-VL-2B-Instruct \
+  --max-tokens 32 --warmup 2 --num-requests 20 --concurrency 1 --output output/load_c1.jsonl
 python docs/projects/docqa_flagship/benchmark_vllm_load.py \
   --image docs/projects/docqa_flagship/images/invoice_table_p1.png \
   --question "这张发票的应付总金额（TOTAL DUE USD）是多少？只回答数字。" \
-  --base-url http://127.0.0.1:8000/v1 --model Qwen/Qwen3-VL-2B-Instruct \
-  --warmup 1 --num-requests 6 --concurrency 2 --output output/load_c2.jsonl
+  --base-url http://127.0.0.1:8000/v1 --model output/models/Qwen3-VL-2B-Instruct \
+  --max-tokens 32 --warmup 2 --num-requests 20 --concurrency 2 --output output/load_c2.jsonl
 
+# 先在服务端终端按 Ctrl+C 释放模型显存。
 # 步骤 4：运行第八章视觉 Agent 三路径对照（直接回答 / 定位裁剪 / 失败回退）
 python docs/chapter8/app/visual_agent_reference.py \
   --model output/models/Qwen3-VL-2B-Instruct --max-image-side 1280
@@ -43,8 +44,8 @@ python docs/chapter8/app/visual_agent_reference.py \
 | 验收项 | 实测参考基线（RTX 4060 8GB） | 你的验收结果 |
 | --- | --- | :---: |
 | 离线五路线冒烟 | 9/9 PASS（CPU） | ⬜ |
-| HTTP 串行压测 (`c=1`, `warmup=1`, 6 req) | `errors=0`，`QPS≈2.55`，`queue_p50=0.0 ms`，`infer_p50≈383 ms`，显存 `4154.7 MiB` | ⬜ |
-| HTTP 并发 2 压测 (`c=2`, `warmup=1`, 6 req) | `errors=0`，`QPS≈2.51`，`queue_p50≈383 ms`，`infer_p50≈390 ms`，显存 `4154.7 MiB` | ⬜ |
+| HTTP 串行压测 (`c=1`, `warmup=2`, 20 req) | `errors=0`，`QPS≈1.17`，`queue_p50=0.0 ms`，`infer_p50≈829 ms`，显存 `4154.7 MiB` | ⬜ |
+| HTTP 并发 2 压测 (`c=2`, `warmup=2`, 20 req) | `errors=0`，`QPS≈1.18`，`queue_p50≈839 ms`，`infer_p50≈845 ms`，显存 `4154.7 MiB` | ⬜ |
 | 视觉 Agent 三路径对照 | 归档 `rtx4060_visual_agent_traces.jsonl`，清晰区分直接回答、裁剪救回与降级回退 | ⬜ |
 
 ---
@@ -52,8 +53,10 @@ python docs/chapter8/app/visual_agent_reference.py \
 ## 路线 B：MiniLLaVA CIFAR-10 本地复现包解包与单图推理
 
 ### 1. 前置条件
-- **硬件**：仅 CPU 即可加载推理（约 1 秒）；有 CUDA GPU 自动加速。
+- **硬件**：仅 CPU 即可加载推理；有 CUDA GPU 自动加速。
 - **产物**：带版本号的本地复现包 `output/releases/minillava-cifar10-v1.0.0.zip`（含 `ckpt/`、`hf_export/`、`samples/`、`manifest.json`、`SHA256SUMS.txt`）。
+
+打包需先准备 CIFAR-10 数据、训练检查点和同一模型的 Hugging Face 导出目录，依赖 torch、Pillow、numpy、safetensors 及数据读取依赖。训练与导出见[第十一章](../chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md)。解包后从仓库根目录运行推理脚本，三张样图用于核对预测一致性，只有飞机样图分类正确。
 
 ### 2. 执行步骤
 

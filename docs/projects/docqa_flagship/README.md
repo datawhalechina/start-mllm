@@ -94,7 +94,7 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare \
   1. `auto_crop` 为**真正的两阶段模型自主定位裁剪**（先由模型输出 `{"page", "bbox"}` 再原生分辨率裁剪后二阶段作答，不使用任何人工标注框）。
   2. `real_ocr` 调用本地开源 **RapidOCR (ONNX)** 引擎对整页实时识字并拼接进 Prompt，衡量**无裁剪过滤时的真实端到端 OCR 注入表现**。
   3. `ocr_assist` 读取题目预提取的 `ocr_blocks`，衡量的是**无 OCR 引擎漏识且文本精简时的上界**；`crop_zoom` 使用标注框衡量**准确定位后的裁剪上界**（自主定位 Agent 另见[第八章 `agent_workflow_v2.py`](../../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md)）。
-  4. 每条路线共 `16` 题，按向上取整分位数公式，`P95` 等价于该组 16 题中的最大单题耗时（受 1800×2400 高分图主导）。
+  4. 历史日志不含逐题显存，表中峰值来自当时的 CUDA 统计。每条路线共 `16` 题，按向上取整分位数公式，`P95` 等价于该组 16 题中的最大单题耗时（受 1800×2400 高分图主导）。
 
 | 路线 | 总准确率 | 错误数 | `plain_text` | `dense_table` | `scanned_doc` | `cross_page` | `fine_print_hard` | P50 (ms) | P95 (ms) | 峰值显存 (CUDA) |
 | --- | --- | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: |
@@ -107,9 +107,11 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare \
 
 > **8GB 显存预算改造前后对照（[results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl) vs [results_real_ocr_budgeted.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr_budgeted.jsonl)）**：
 > - 引入问题关键词筛选（`--max-ocr-chars 900`，**逐页**字符预算）+ 图像最长边上限（`--max-image-side 1280`）+ 逐题 `empty_cache()` 后，**2 例 CUDA OOM（`docqa-013` / `docqa-014`）彻底清零**，峰值显存从 **`12067.1 MiB` 骤降至 `5056.0 MiB`（-58.1%）**，P95 延迟从 `94.8s` 降至 `36.0s`（-62.0%）。
-> - 筛选统计口径说明：归档 JSONL 的 `ocr_stats` 记录了每题筛选前后的块数与字符数（可确认 `docqa-013` 从 221 块筛至 28 块后正确答出 `CHK-7391`，且 `docqa-007`/`009` 保留了全部 OCR 块，错答源自 RapidOCR 对噪点扫描图本身的字符误识）；由于未把筛选后的整段 OCR 原文落盘，若需逐字审计每一题的筛选保留率，可单独打印 `filter_ocr_blocks_for_question` 输出核对。
+> - 筛选统计口径说明：归档 JSONL 的 `ocr_stats` 记录了每题筛选前后的块数与字符数（可确认 `docqa-013` 从 221 块筛至 28 块后正确答出 `CHK-7391`，且 `docqa-007`/`009` 保留了全部 OCR 块，无法仅凭块数确定错因）；由于未把筛选后的整段 OCR 原文落盘，若需逐字审计每一题的筛选保留率，可单独打印 `filter_ocr_blocks_for_question` 输出核对。
 
 ### 启动端到端 PDF 拆页与路线对比 Web Demo（12 题 PDF 扩展集 + OCR 证据追踪实测）
+
+从根目录运行 `python docs/projects/docqa_flagship/run_pdf_benchmark.py` 可复跑两套 PDF 三路线，默认写入 `output/pdf_replay`。计时从拆页完成后开始，包含 OCR 和定位。
 
 仓库自带 **4 份可再分发样例 PDF（6 页 / 12 题，4 类 × 3 题）**（由 [build_pdf_ext_dataset.py](./build_pdf_ext_dataset.py) 确定性生成，保留原 16 题 PNG 为回归集）：
 - 单页密集账单：[sample_single_table.pdf](./samples/sample_single_table.pdf)（1 页，微缩行与双尾注码）
@@ -124,7 +126,7 @@ pip install gradio pymupdf rapidocr-onnxruntime
 python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --max-pages 4 --max-image-side 1280 --max-ocr-chars 900
 ```
 
-**RTX 4060 8GB 端到端 PDF 拆页（PyMuPDF 150 DPI）+ 12 题三路线实测结果**（0 报错；逐题答案、分路线显存与 OCR 筛选证据块 `kept_block_ids / kept_texts / ocr_attribution` 已全部归档：[results_full_page.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_ext/results_full_page.jsonl) · [results_auto_crop.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_ext/results_auto_crop.jsonl) · [results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_ext/results_real_ocr.jsonl)）：
+**RTX 4060 8GB 端到端 PDF 拆页（PyMuPDF 150 DPI）+ 12 题三路线实测结果**（0 报错；原始逐题日志不含显存，表中显存来自当次运行汇总。逐题答案与 OCR 筛选证据块 `kept_block_ids / kept_texts / ocr_attribution` 已全部归档：[results_full_page.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_ext/results_full_page.jsonl) · [results_auto_crop.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_ext/results_auto_crop.jsonl) · [results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_pdf_ext/results_real_ocr.jsonl)）：
 
 | 路线 | 总准确率 | 错误数 | `pdf_tiny_table` | `pdf_fine_footer` | `pdf_low_contrast_scan` | `pdf_cross_page` | P50 (ms) | P95 (ms) | 峰值显存 (CUDA) |
 | --- | --- | ---: | :---: | :---: | :---: | :---: | ---: | ---: | ---: |
@@ -133,9 +135,9 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 | `real_ocr`（逐页 900 字符筛选） | **58.3%** (7/12) | 0 | 2/3 | **1/3** | **1/3** | **3/3** | `14563.4` | `33648.7` | `6791.9 MiB` |
 
 > **OCR 证据自动归因与按题型选路线建议**：
-> - **跨页汇总与跨页微缩定位（`pdf_cross_page`）**：预算 `real_ocr` 将准确率从 `1/3` 提升至 **`3/3`**（成功救回 `pdf-ext-011` `AUD-7104-Q9` 与 `pdf-ext-012` `5266.00+734.00=6000.00`），是跨页 PDF 的首选路线。
+> - **跨页汇总与跨页微缩定位（`pdf_cross_page`）**：预算 `real_ocr` 将准确率从 `1/3` 提升至 **`3/3`**（成功救回 `pdf-ext-011` `AUD-7104-Q9` 与 `pdf-ext-012` `5266.00+734.00=6000.00`），该观察仅覆盖 3 题。
 > - **低清扫描与极小尾注（`pdf_low_contrast_scan` / `pdf_fine_footer`）**：`auto_crop` 与 `real_ocr` 互补——`auto_crop` 救回了 `pdf-ext-008`（`QCB-5271-R4`，RapidOCR 误识为 `OCD-5271-84`），`real_ocr` 救回了 `pdf-ext-006`（`PRC-2947-Z5`）与 `pdf-ext-007`（`138.40`）。
-> - **5 例 `real_ocr` 错题自动归因**：`ocr_engine_error` 3 例（`004/005/008`，引擎本身误识）、`filter_dropped_evidence` 1 例（`002`，逐页 900 字符预算裁掉了 `SKU-026` 行）、`model_reasoning_error` 1 例（`009`，OCR 已保留 `GRT-8392-W6` 但 2B 模型仍受原图视觉模糊干扰答成 `GRT-8392-46`）。
+> - **5 例 `real_ocr` 错题启发式归因**：`ocr_engine_error` 3 例（`004/005/008`，原始 OCR 未匹配参考串）、`filter_dropped_evidence` 1 例（`002`，逐页 900 字符预算裁掉了 `SKU-026` 行）、`model_reasoning_error` 1 例（`009`，OCR 已保留 `GRT-8392-W6` 但模型答成 `GRT-8392-46`）。
 
 #### 冻结新留出集独立验证（`DocQA-PDF-Holdout v1.0.0`，3 份全新 PDF / 4 页 / 8 题，2026-12-08）
 
@@ -148,7 +150,7 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 | `real_ocr`（逐页 900 字符筛选） | **50.0%** (4/8) | 0 | 0/2 | **2/3** | **2/3** | `9646.9` | `18096.1` | `6645.9 MiB` |
 
 > **人工错题与评分/归因复核结论**：
-> - 全部 24 条输出经人工核对，评分器与归因器 **0 误判**：`holdout-006`（`550` 匹配 `550.0`）与 `holdout-007`（`75` 匹配 `75.0`）均正确判分；跨页计算错题 `holdout-007`（`real_ocr` 误算为 `17.5`）准确归因为 `computed_reasoning_error` 而非误怪 OCR 引擎。
+> - 24 条输出已人工核对。OCR 归因仅按字符串命中和计算题标记生成，不能证明因果。示例中 `holdout-006`（`550` 匹配 `550.0`）与 `holdout-007`（`75` 匹配 `75.0`）均正确判分；跨页计算错题 `holdout-007`（`real_ocr` 误算为 `17.5`）按规则标为 `computed_reasoning_error` 而非误怪 OCR 引擎。
 > - `real_ocr` 其余 3 错题归因：`holdout-001/002` 为 `filter_dropped_evidence`（逐页 900 字符预算裁掉 `AST-018` 行），`holdout-005` 为 `ocr_engine_error`（RapidOCR 误识 `SVT→SUT`）；同时 `auto_crop` 救回了跨页差值 `holdout-007`，`real_ocr` 救回了第 2 页微缩签批码 `holdout-008`（`ENR-6590-D3`），再次验证两者在 8GB 显卡上形成互补。
 
 #### 2）24GB 单卡 `Qwen/Qwen3-VL-4B-Instruct`（`vLLM` 路线，🚧 待 24GB Linux 单卡实跑回填）
@@ -178,10 +180,12 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py \
 
 | 硬件 / 驱动 / CUDA / 后端版本 | 并发数 | 请求数 | 错误率 | QPS | 排队 P50 / P95 (ms) | 推理 P50 / P95 (ms) | 端到端 P50 / P95 (ms) | 峰值显存 |
 | --- | ---: | ---: | ---: | ---: | --- | --- | --- | ---: |
-| RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=1`) | 1（串行） | 6 | `0.0%` | `2.55` | `0.0 / 0.0` | `382.6 / 405.2` | `394.2 / 407.3` | `4154.7 MiB` |
-| RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=1`) | 2（并发 2） | 6 | `0.0%` | `2.51` | `383.4 / 422.4` | `390.3 / 424.7` | `776.4 / 833.2` | `4154.7 MiB` |
+| RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=2`) | 1（串行） | 20 | `0.0%` | `1.17` | `0.0 / 0.0` | `828.7 / 928.2` | `834.7 / 932.8` | `4154.7 MiB` |
+| RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=2`) | 2（并发 2） | 20 | `0.0%` | `1.18` | `839.3 / 916.6` | `844.5 / 924.5` | `1659.9 / 1816.9` | `4154.7 MiB` |
 | 24GB Linux 单卡 · `vLLM`（`Qwen3-VL-4B`） | 1 / 4 / 8 | 20 | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
 
+> 上表为修复后重新实测，每组预热 2 次，生成上限 32。修复后仅支持同名模型、1～256 个新 token、温度 0 和非流式请求。显存为进程累计峰值。
+>
 > 本机 HTTP 压测逐请求日志与整轮汇总 JSON（含 `wall_seconds`、`warmup_requests` 与配置，可直接复算 QPS）已完整归档：[load_c1.jsonl](./results/rtx4060_http_load/load_c1.jsonl) · [load_c1.summary.json](./results/rtx4060_http_load/load_c1.summary.json) · [load_c2.jsonl](./results/rtx4060_http_load/load_c2.jsonl) · [load_c2.summary.json](./results/rtx4060_http_load/load_c2.summary.json)；完整离线实操步骤见 [可离线本地实验讲义](../OFFLINE_LAB_MANUAL.md)。
 
 ---

@@ -310,6 +310,7 @@ def build_records(ocr_map: dict[str, list[dict]]) -> list[dict]:
         page_ocr = {p: ocr_map[Path(p).name] for p in pages}
         records.append({
             "id": qid,
+            "computed_answer": qid in {"docqa-010", "docqa-011"},
             "dataset_version": DATASET_VERSION,
             "category": cat,
             "pages": pages,

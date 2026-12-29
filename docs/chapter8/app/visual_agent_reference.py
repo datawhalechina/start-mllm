@@ -5,7 +5,7 @@
   2. locate_and_crop      : 模型先定位证据框 -> 调 crop_png_normalized 裁剪放大 -> 二次作答
   3. locate_fail_fallback : 模拟/真实定位解析失败（或越界）后安全降级回退到整页或预算 OCR 兜底
 
-支持 --mock 纯标准库离线运行（纳入 CI 单测）与 --backend transformers 本地 RTX 4060 实跑。
+支持 --mock 离线运行（PDF 拆页依赖 PyMuPDF）与 Transformers 本地 RTX 4060 实跑。
 
 运行：
     python docs/chapter8/app/visual_agent_reference.py --mock
@@ -115,7 +115,7 @@ def main() -> int:
     parser.add_argument("--model", default="output/models/Qwen3-VL-2B-Instruct")
     parser.add_argument("--max-image-side", type=int, default=1280)
     parser.add_argument("--mock", action="store_true")
-    parser.add_argument("--output", type=Path, default=Path(__file__).resolve().parent / "results" / "rtx4060_visual_agent_traces.jsonl")
+    parser.add_argument("--output", type=Path, default=Path("output/visual_agent_traces.jsonl"))
     args = parser.parse_args()
 
     # 选取最具对照价值的 4 题（含小字表格回归难例 + 扫描证号 + 两道跨页题）
@@ -127,7 +127,10 @@ def main() -> int:
     ]
     selected = [r for r in records if r["id"] in target_ids]
 
+    if len(selected) != 4 or {r["id"] for r in selected} != target_ids:
+        parser.error("expected four distinct holdout cases")
     if args.mock:
+        print("MOCK: reference answers for control-flow testing only")
         def invoke_fn(msgs, rec):
             if any("仅输出 JSON" in str(m.get("content", "")) for m in msgs):
                 return '{"page": 1, "bbox": [0.05, 0.70, 0.60, 0.90]}'

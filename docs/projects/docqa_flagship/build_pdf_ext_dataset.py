@@ -219,6 +219,7 @@ def build_pdf_samples(samples_dir: Path) -> Path:
         # 4. pdf_cross_page (3)
         {
             "id": "pdf-ext-010",
+            "computed_answer": True,
             "pdf": "samples/sample_multipage_audit.pdf",
             "category": "pdf_cross_page",
             "evidence_page": 2,
@@ -237,6 +238,7 @@ def build_pdf_samples(samples_dir: Path) -> Path:
         },
         {
             "id": "pdf-ext-012",
+            "computed_answer": True,
             "pdf": "samples/sample_procurement_2p.pdf",
             "category": "pdf_cross_page",
             "evidence_page": 2,
