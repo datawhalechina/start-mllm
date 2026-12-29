@@ -81,6 +81,24 @@ VERIFIED_ARXIV_IDS = {
     "2504.10479", # InternVL3
     "2508.18265", # InternVL3.5
     "2511.21631", # Qwen3-VL
+    # Audio, Omni, Diffusion & Unified MLLM
+    "2006.11239", # DDPM
+    "2210.02747", # Flow Matching
+    "2210.13438", # EnCodec
+    "2212.04356", # Whisper
+    "2212.09748", # DiT
+    "2408.11039", # Transfusion
+    # Multimodal RAG, Quantization/Pruning & Safety
+    "2004.12832", # ColBERT
+    "2210.09461", # ToMe (Token Merging)
+    "2211.10438", # SmoothQuant
+    "2311.16922", # VCD (Visual Contrastive Decoding)
+    "2311.17600", # MM-SafetyBench
+    "2407.01449", # ColPali
+    # Embodied VLA
+    "2307.15818", # RT-2
+    "2406.09246", # OpenVLA
+    "2410.24164", # pi0
     # Post-training, RL & Agents
     "2210.03629", # ReAct
     "2305.18290", # DPO

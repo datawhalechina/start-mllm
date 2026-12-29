@@ -16,7 +16,8 @@ DOCS_ROOT = REPO_ROOT / "docs"
 class NotebookIntegrityTests(unittest.TestCase):
     def test_offline_labs(self):
         for name in ("eval_and_metrics_lab", "multimodal_agent_lab",
-                     "vlm_demo_lab", "serving_budget_lab", "distributed_repro_lab"):
+                     "vlm_demo_lab", "serving_budget_lab", "distributed_repro_lab",
+                     "rlvr_grpo_lab", "colpali_maxsim_lab", "fastv_tome_pruning_lab"):
             path, = DOCS_ROOT.rglob(name + ".ipynb")
             cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
             code = "\n".join("".join(c["source"]) for c in cells if c["cell_type"] == "code")
@@ -28,8 +29,8 @@ class NotebookIntegrityTests(unittest.TestCase):
         notebooks = sorted(DOCS_ROOT.rglob("*.ipynb"))
         self.assertGreaterEqual(
             len(notebooks),
-            9,
-            f"Expected at least 9 notebooks under docs/, found {len(notebooks)}",
+            12,
+            f"Expected at least 12 notebooks under docs/, found {len(notebooks)}",
         )
 
         for nb_path in notebooks:
