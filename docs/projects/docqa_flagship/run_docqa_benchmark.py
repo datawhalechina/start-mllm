@@ -395,7 +395,18 @@ def percentile(values: list[float], p: float) -> float:
     return xs[k]
 
 
+def _is_dry_run(items: list[dict]) -> bool:
+    """区分参考答案回放和模型评测，兼容未标记的历史评测日志。"""
+    flags = [item.get("dry_run", False) for item in items]
+    if not all(isinstance(flag, bool) for flag in flags):
+        raise ValueError("dry_run 必须为布尔值")
+    if any(flags) and not all(flags):
+        raise ValueError("不能混合汇总 dry-run 自检与模型评测结果，请分开比较")
+    return any(flags)
+
+
 def summarize_results(rows: list[dict]) -> dict:
+    dry_run = _is_dry_run(rows)
     total = len(rows)
     ok_rows = [r for r in rows if r.get("status") == "ok"]
     correct = sum(1 for r in ok_rows if r.get("correct"))
@@ -409,6 +420,7 @@ def summarize_results(rows: list[dict]) -> dict:
             bucket["correct"] += 1
     return {
         "route": rows[0].get("route", "unknown") if rows else "unknown",
+        "dry_run": dry_run,
         "total": total,
         "ok": len(ok_rows),
         "errors": total - len(ok_rows),
@@ -420,17 +432,26 @@ def summarize_results(rows: list[dict]) -> dict:
 
 
 def format_compare_markdown(summaries: list[dict]) -> str:
+    dry_run = _is_dry_run(summaries)
     cats = sorted({c for s in summaries for c in s["by_category"]})
-    header = ["路线", "总准确率", "错误数", "P50 (ms)", "P95 (ms)"] + cats
+    if dry_run:
+        header = ["路线 (dry-run)", "样本数", "错误数"] + cats
+    else:
+        header = ["路线", "总准确率", "错误数", "P50 (ms)", "P95 (ms)"] + cats
     lines = ["| " + " | ".join(header) + " |", "| " + " | ".join(["---"] * len(header)) + " |"]
+    if dry_run:
+        lines[:0] = ["离线自检使用参考答案，未调用模型。各题型显示判分自检通过数 / 样本数。", ""]
     for s in summaries:
-        row = [
-            s["route"],
-            f"{s['accuracy'] * 100:.1f}%",
-            str(s["errors"]),
-            f"{s['p50_ms']:.1f}",
-            f"{s['p95_ms']:.1f}",
-        ]
+        if dry_run:
+            row = [s["route"], str(s["total"]), str(s["errors"])]
+        else:
+            row = [
+                s["route"],
+                f"{s['accuracy'] * 100:.1f}%",
+                str(s["errors"]),
+                f"{s['p50_ms']:.1f}",
+                f"{s['p95_ms']:.1f}",
+            ]
         for c in cats:
             b = s["by_category"].get(c, {"total": 0, "correct": 0})
             row.append(f"{b['correct']}/{b['total']}")
@@ -586,6 +607,7 @@ def run_benchmark(
             row = {
                 "id": rec["id"],
                 "route": route,
+                "dry_run": dry_run,
                 "category": rec["category"],
                 "evidence_page": rec["evidence_page"],
                 "reference": rec["reference"],
@@ -610,6 +632,7 @@ def run_benchmark(
             rows.append({
                 "id": rec["id"],
                 "route": route,
+                "dry_run": dry_run,
                 "category": rec["category"],
                 "evidence_page": rec["evidence_page"],
                 "reference": rec["reference"],
@@ -649,15 +672,19 @@ def main() -> int:
 
     if args.compare:
         summaries = []
-        for p in args.compare:
-            rows = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
-            if not rows:
-                parser.error(f"empty results: {p}")
-            summaries.append(summarize_results(rows))
-        print(format_compare_markdown(summaries))
+        try:
+            for p in args.compare:
+                rows = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
+                if not rows:
+                    parser.error(f"empty results: {p}")
+                summaries.append(summarize_results(rows))
+            print(format_compare_markdown(summaries))
+        except ValueError as exc:
+            parser.error(str(exc))
         return int(args.fail_on_error and any(s["errors"] for s in summaries))
 
-    out = args.output or (args.dataset.parent / f"results_{args.route}.jsonl")
+    prefix = "results_dry_run" if args.dry_run else "results"
+    out = args.output or (args.dataset.parent / f"{prefix}_{args.route}.jsonl")
     summary = run_benchmark(
         args.dataset,
         args.route,
