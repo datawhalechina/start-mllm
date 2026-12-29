@@ -102,8 +102,9 @@ def main() -> None:
 
     torch.manual_seed(42)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-    train_ds, _ = make_synthetic_shape_dataset(n_train=120, n_test=40)
-    all_imgs, all_labels = train_ds.tensors
+    train_ds, test_ds = make_synthetic_shape_dataset(n_train=120, n_test=40)
+    train_imgs, _ = train_ds.tensors
+    test_imgs, test_labels = (t.to(device) for t in test_ds.tensors)
     prompts = make_paired_shape_tokens().to(device)
 
     model = MiniCLIP(proj_dim=32).to(device)
@@ -113,24 +114,26 @@ def main() -> None:
     for epoch in range(1, args.epochs + 1):
         model.train()
         total_loss = 0.0
-        n_batches = len(all_imgs) // 4
+        n_batches = len(train_imgs) // 4
         for step in range(n_batches):
             idx = torch.tensor([step * 4 + c for c in range(4)], dtype=torch.long)
-            xb = all_imgs[idx].to(device)
+            xb = train_imgs[idx].to(device)
             logits, _, _ = model(xb, prompts)
             loss = compute_clip_loss(logits, args.loss, model.siglip_bias)
             opt.zero_grad()
             loss.backward()
             opt.step()
             total_loss += float(loss.item())
+        # 每张留出图从 4 条固定文本中检索一条，用真实类别核对命中。
+        model.eval()
         with torch.no_grad():
-            eval_imgs = all_imgs[:4].to(device)
-            logits, _, _ = model(eval_imgs, prompts)
-            i2t_acc = float((logits.argmax(dim=1) == torch.arange(4, device=device)).float().mean().item())
-        print(f"[MiniCLIP-{args.loss}] epoch {epoch}/{args.epochs} loss={total_loss/n_batches:.4f} R@1={i2t_acc*100:.1f}%")
+            logits, _, _ = model(test_imgs, prompts)
+            i2t_acc = (logits.argmax(dim=1) == test_labels).float().mean().item()
+        print(f"[MiniCLIP-{args.loss}] epoch {epoch}/{args.epochs} loss={total_loss/n_batches:.4f} test R@1={i2t_acc*100:.1f}%")
 
     if (args.loss == "infonce" and args.epochs >= 10) or (args.loss == "siglip" and args.epochs >= 18):
-        assert i2t_acc == 1.0
+        # 四选一的学习自检要求达到随机基线的两倍（50%），不要求每张留出图都命中。
+        assert i2t_acc >= 2 / len(prompts), "留出集图检文 R@1 低于随机基线的两倍"
 
 
 if __name__ == "__main__":
