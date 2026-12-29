@@ -41,6 +41,37 @@ class MiniVlmSpecTests(unittest.TestCase):
 
 @unittest.skipUnless(HAS_TORCH, "PyTorch not installed")
 class MiniVlmTorchTests(unittest.TestCase):
+    def test_clip_recall_uses_held_out_labels_in_eval_mode(self):
+        import io
+        import sys
+        from contextlib import redirect_stdout
+        from unittest.mock import patch
+        import torch
+        from torch.utils.data import TensorDataset
+
+        with patch.object(sys, "path", [str(CODE_DIR), *sys.path]):
+            import mini_clip
+
+        # 直接把每张“图”作为四类得分。训练集全对，留出集标签打乱且最后一张预测错误。
+        train = TensorDataset(torch.eye(4), torch.arange(4))
+        test = TensorDataset(torch.eye(4)[[2, 0, 1, 3, 0]], torch.tensor([2, 0, 1, 3, 2]))
+        calls = []
+
+        def forward(model, images, prompts):
+            calls.append((len(images), model.training, torch.is_grad_enabled()))
+            return images * model.logit_scale, None, None
+
+        with (
+            patch.object(sys, "argv", ["mini_clip.py", "--epochs", "2"]),
+            patch.object(torch.cuda, "is_available", return_value=False),
+            patch.object(mini_clip, "make_synthetic_shape_dataset", return_value=(train, test)),
+            patch.object(mini_clip.MiniCLIP, "forward", forward),
+            redirect_stdout(io.StringIO()) as output,
+        ):
+            mini_clip.main()
+        self.assertEqual(calls, [(4, True, True), (5, False, False)] * 2)
+        self.assertEqual(output.getvalue().count("R@1=80.0%"), 2)
+
     def test_vit_clip_and_llava_contracts(self):
         import sys
         import torch

@@ -117,22 +117,16 @@ def compute_clip_loss(logits: torch.Tensor, mode: str, siglip_bias: torch.Tensor
     raise ValueError(f"未知对比损失模式: {mode}")
 ```
 
-### 运行与预期输出（CPU 实测）
+### 运行与指标解读
 
 ```bash
 python docs/chapter11/code/mini_clip.py --loss infonce --epochs 12
 python docs/chapter11/code/mini_clip.py --loss siglip --epochs 12
 ```
 
-典型输出（`infonce` 模式）：
+每轮结束时，脚本用 `model.eval()` 关闭 dropout，再用 40 张留出图分别检索 4 条固定类别文本。每张图只有一条正确文本，所以 `test R@1` 就是排在第一位的文本与真实类别匹配的图片比例。例如命中 38 张时，`test R@1 = 38 / 40 = 95.0%`。下一轮训练会切回 `model.train()`。
 
-```text
-[MiniCLIP-infonce] epoch 1/12 loss=0.4361 R@1=100.0%
-[MiniCLIP-infonce] epoch 5/12 loss=0.0000 R@1=100.0%
-[MiniCLIP-infonce] epoch 12/12 loss=0.0000 R@1=100.0%
-```
-
-两种损失都能稳定收敛到 `R@1 = 100.0%`，验证双向图文嵌入已正确对齐。
+这是**图检文**的单向指标。比较两种损失时，观察留出集表现随训练轮数的变化即可，单次跑到 100% 也不能说明文检图的效果。
 
 ---
 
@@ -235,6 +229,8 @@ python -m unittest discover -s docs/chapter11/code/tests -v
 </details>
 
 ### 单卡 GPU 实测参考记录（RTX 4060 Laptop 8GB，2026-12-07）
+
+> 下表中 MiniCLIP 的历史 `R@1` 取自训练模式下的前 4 张训练图，与当前脚本的 40 张留出图 `test R@1` 口径不同。
 
 环境：`NVIDIA GeForce RTX 4060 Laptop GPU` · Driver `560.94` · CUDA `12.6` · Python `3.10.20` · `torch 2.6.0+cu124`：
 
