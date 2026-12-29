@@ -167,6 +167,42 @@ class DocQAFlagshipTests(unittest.TestCase):
             )
             self.assertNotEqual(proc.returncode, 0, "Missing image in dry-run must return non-zero exit code")
 
+    def test_replay_archives(self):
+        def read(path):
+            return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line]
+
+        with tempfile.TemporaryDirectory() as tmp:
+            sources = [ds_mod.build_dataset(Path(tmp)), _PROJ / "samples/dataset_pdf_ext.jsonl",
+                       _PROJ / "holdout/dataset_pdf_holdout_v1.jsonl"]
+            cases = {r["id"]: r for path in sources for r in read(path)}
+        paths = list((_PROJ / "results").glob("*/results_*.jsonl"))
+        paths.append(_PROJ.parents[1] / "chapter8/app/results/rtx4060_visual_agent_traces.jsonl")
+        for path in paths:
+            for row in read(path):
+                case = cases[row["id"]]
+                self.assertEqual(row["reference"], case["reference"])
+                ok = bench_mod.score_prediction(row["prediction"], case["reference"], case["match_mode"])
+                self.assertEqual(ok, row["correct"], (path.name, row["id"]))
+        for c in (1, 2):
+            path = _PROJ / f"results/rtx4060_http_load/load_c{c}.jsonl"
+            expected = json.loads(path.with_suffix(".summary.json").read_text(encoding="utf-8"))
+            actual = load_mod.summarize_load(read(path), expected["wall_seconds"], c)
+            self.assertEqual(actual, {k: expected[k] for k in actual})
+
+    def test_score_boundaries(self):
+        for bbox in ("[1,1,0,0]", "[0,0,NaN,1]"):
+            self.assertFalse(bench_mod.parse_predicted_crop('{"bbox":' + bbox + '}', 1)[2])
+        self.assertEqual(bench_mod.attribute_ocr_failure(False, {}, computed_answer=True),
+                         "computed_reasoning_error")
+        self.assertFalse(bench_mod.score_prediction("AUD-9482-X70", "AUD-9482-X7", "substring"))
+        self.assertFalse(bench_mod.score_prediction("10001", "10000", "numeric"))
+        self.assertTrue(bench_mod.score_prediction("10000.01", "10000", "numeric"))
+        with tempfile.TemporaryDirectory() as tmp:
+            empty = Path(tmp) / "empty.jsonl"
+            empty.touch()
+            with self.assertRaisesRegex(ValueError, "empty dataset"):
+                bench_mod.run_benchmark(empty, route="full_page", output_path=Path(tmp)/"out", dry_run=True)
+
     def test_local_http_server_mock_concurrency(self):
         import threading
         import serve_transformers_http as srv
@@ -184,6 +220,16 @@ class DocQAFlagshipTests(unittest.TestCase):
                 tmp_dir = Path(tmp)
                 ds_mod.build_dataset(tmp_dir)
                 img = tmp_dir / "images" / "notice_p1.png"
+                with self.assertRaisesRegex(RuntimeError, "warmup"):
+                    load_mod.run_load_test(img, "test", num_requests=1, concurrency=1, warmup_requests=1,
+                                           base_url=f"http://127.0.0.1:{port}/v1", model_id="wrong")
+                for invalid in (0, 257):
+                    failed = load_mod.run_load_test(
+                        img, "test", num_requests=1, concurrency=1, model_id="mock-model",
+                        max_tokens=invalid, base_url=f"http://127.0.0.1:{port}/v1")
+                    self.assertEqual(failed["errors"], 1)
+                limits = []
+                engine._call_fn = lambda msgs, rec: limits.append(rec["max_new_tokens"]) or "ok"
                 res = load_mod.run_load_test(
                     img,
                     "测试问题",
@@ -191,8 +237,9 @@ class DocQAFlagshipTests(unittest.TestCase):
                     concurrency=2,
                     base_url=f"http://127.0.0.1:{port}/v1",
                     api_key="EMPTY",
-                    model_id="mock-model",
+                    model_id="mock-model", max_tokens=32,
                 )
+                self.assertEqual(limits, [32] * 4)
                 self.assertEqual(res["ok"], 4)
                 self.assertEqual(res["errors"], 0)
                 self.assertIn("queue_p50_ms", res)

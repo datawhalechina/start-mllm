@@ -276,7 +276,7 @@ python -m unittest discover -s docs/chapter8/app -p "test_agent_workflow.py" -v
 
 配套脚本 [visual_agent_reference.py](./app/visual_agent_reference.py) 在 4 道冻结留出题（含 1 道小字表格回归难例、1 道低清扫描证号、2 道跨页题）上用 `Qwen/Qwen3-VL-2B-Instruct`（`1280px`）对比了三条路径，完整工具轨迹已归档至 [rtx4060_visual_agent_traces.jsonl](./app/results/rtx4060_visual_agent_traces.jsonl)：
 
-| 题目 | `direct_answer`（1 步直答） | `locate_and_crop`（2 步定位裁剪） | `locate_fail_fallback`（定位失败→降级 OCR） |
+| 题目 | `direct_answer`（1 步直答） | `locate_and_crop`（2 步定位裁剪） | `locate_fail_fallback`（强制定位失败→降级 OCR） |
 | --- | :---: | :---: | :---: |
 | `holdout-001`（小字表格回归难例） | ❌ `1049.30` (`2.1s`) | ❌ `1049.50` (`5.0s`) | ❌ `1070.00` (`9.0s`) |
 | `holdout-004`（低清扫描证书号） | ❌ `CAL-3959-M7` (`1.1s`) | ✅ `CAL-3958-N7` (`3.4s`) | ✅ `CAL-3958-N7` (`8.8s`) |
@@ -284,7 +284,7 @@ python -m unittest discover -s docs/chapter8/app -p "test_agent_workflow.py" -v
 | `holdout-008`（第 2 页微缩签批码） | ❌ `EMR-6598-03` (`2.3s`) | ❌ `ENR-6598-03` (`6.0s`) | ✅ `ENR-6590-D3` (`8.5s`) |
 | **总分** | **0/4** | **2/4** | **2/4** |
 
-- **关键观察**：直答 0/4；定位裁剪与失败降级 OCR 各救回 2/4 且在两道跨页题上严格互补（`007` vs `008`）；定位失败时安全降级、无死循环。
+- **关键观察**：这 4 题为选定样例，降级路径通过注入无效定位结果触发，不能估计实际失败率。直答 0/4；定位裁剪与失败降级 OCR 各救回 2/4 且在两道跨页题上严格互补（`007` vs `008`）；定位失败时安全降级、无死循环。
 
 ---
 

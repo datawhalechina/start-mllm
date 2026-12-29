@@ -46,7 +46,7 @@ class InferenceEngine:
         else:
             self._call_fn, self._peak_vram_fn = _build_transformers_caller(model_id, max_image_side=max_image_side)
 
-    def chat_completion(self, messages: list[dict]) -> dict:
+    def chat_completion(self, messages: list[dict], *, max_tokens: int = 256) -> dict:
         t_arrive = time.perf_counter()
         with self._lock:
             t_start = time.perf_counter()
@@ -55,7 +55,9 @@ class InferenceEngine:
             try:
                 if self.mock:
                     time.sleep(0.03)
-                answer = self._call_fn(messages, {})
+                answer = self._call_fn(messages, {"max_new_tokens": max_tokens})
+                if not answer.strip():
+                    raise RuntimeError("empty model reply")
                 infer_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
                 total_ms = round((time.perf_counter() - t_arrive) * 1000.0, 2)
                 peak_vram = self._peak_vram_fn()
@@ -117,13 +119,37 @@ def make_http_server(host: str, port: int, engine: InferenceEngine) -> Threading
                 return
             try:
                 length = int(self.headers.get("Content-Length", "0"))
+                if not 0 < length <= 32 * 1024 * 1024:
+                    raise ValueError("invalid request size")
                 raw = self.rfile.read(length)
                 req = json.loads(raw.decode("utf-8"))
+                if not isinstance(req, dict) or req.get("model", engine.model_id) != engine.model_id:
+                    raise ValueError("unknown model")
+                limit = req.get("max_tokens", 256)
+                if type(limit) is not int or not 1 <= limit <= 256:
+                    raise ValueError("max_tokens must be an integer in [1, 256]")
+                if req.get("temperature", 0) != 0 or req.get("stream", False):
+                    raise ValueError("only greedy, non-streaming generation supported")
                 messages = req.get("messages")
                 if not isinstance(messages, list) or not messages:
                     self._send_json(400, {"error": "messages must be a non-empty list"})
                     return
-                resp = engine.chat_completion(messages)
+                for msg in messages:
+                    if not isinstance(msg, dict) or not isinstance(msg.get("content"), (str, list)):
+                        raise ValueError("invalid message")
+                    if isinstance(msg["content"], list):
+                        for item in msg["content"]:
+                            if not isinstance(item, dict) or item.get("type") not in ("text", "image_url"):
+                                raise ValueError("invalid content")
+                            if item["type"] == "image_url":
+                                image = item.get("image_url")
+                                if not isinstance(image, dict) or not str(image.get("url")).startswith("data:image/"):
+                                    raise ValueError("local server requires embedded image data")
+            except ValueError as exc:
+                self._send_json(400, {"error": str(exc)})
+                return
+            try:
+                resp = engine.chat_completion(messages, max_tokens=limit)
                 self._send_json(200, resp)
             except Exception as exc:
                 self._send_json(500, {"error": str(exc)})

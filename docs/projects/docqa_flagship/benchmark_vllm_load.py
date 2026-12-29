@@ -129,6 +129,8 @@ def run_load_test(
                 with urllib.request.urlopen(req, timeout=180) as resp:
                     data = json.loads(resp.read().decode("utf-8"))
                 text = (data["choices"][0]["message"].get("content") or "").strip()
+                if not text:
+                    raise ValueError("empty model reply")
                 xt = data.get("x_timing") or {}
                 queue_ms = xt.get("queue_ms")
                 infer_ms = xt.get("infer_ms")
@@ -154,7 +156,9 @@ def run_load_test(
             }
 
     for w_idx in range(warmup_requests):
-        worker(-(w_idx + 1))
+        result = worker(-(w_idx + 1))
+        if result["status"] != "ok":
+            raise RuntimeError(f"warmup {w_idx + 1} failed: {result['error']}")
 
     wall_t0 = time.perf_counter()
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
@@ -163,8 +167,9 @@ def run_load_test(
 
     summary = summarize_load(records, wall_s, concurrency)
     summary["warmup_requests"] = warmup_requests
-    summary["model"] = model_id or ("mock" if mock else "")
-    summary["image"] = str(image_path.as_posix()) if image_path is not None else None
+    summary["model"] = Path(model_id).name if model_id and Path(model_id).is_absolute() else model_id or "mock"
+    summary["question"] = question
+    summary["image"] = (image_path.name if image_path.is_absolute() else image_path.as_posix()) if image_path else None
     summary["max_tokens"] = max_tokens
 
     if output_path is not None:
@@ -207,7 +212,7 @@ def main() -> int:
         output_path=args.output,
     )
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return 0
+    return int(summary["errors"] > 0)
 
 
 if __name__ == "__main__":
