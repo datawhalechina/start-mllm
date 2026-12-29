@@ -83,6 +83,16 @@ class UnifiedRunSafetyAndScoringTests(unittest.TestCase):
             proc3 = subprocess.run([*cmd, "--overwrite"], cwd=root, env=env, capture_output=True, text=True)
             self.assertEqual(proc3.returncode, 0, proc3.stderr)
 
+    def test_ch6_eval_reports_missing_dependency_inside_dotenv(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            (Path(tmp) / "dotenv.py").write_text("import missing_dotenv_dependency_for_test\n", encoding="utf-8")
+            proc = subprocess.run(
+                [sys.executable, "-S", str(CH6 / "eval_vlm_dataset.py"), "--help"],
+                cwd=tmp, env={**os.environ, "PYTHONPATH": tmp}, capture_output=True, text=True,
+            )
+            self.assertNotEqual(proc.returncode, 0)
+            self.assertIn("missing_dotenv_dependency_for_test", proc.stderr)
+
     def test_benchmark_vllm_load_mock_flag_and_overwrite_guard(self):
         with tempfile.TemporaryDirectory() as tmp:
             out = Path(tmp) / "load_mock.jsonl"

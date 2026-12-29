@@ -47,10 +47,13 @@ def _validate_image_output_path(dataset_path: Path, output_path: Path) -> None:
                 continue
             raw = json.loads(line).get("image", "")
             if raw:
-                image = _resolve_image_path(raw, dataset_path=dataset_path)
+                image_path = _resolve_image_path(raw, dataset_path=dataset_path)
                 validate_output_paths(
-                    [image], output_path, overwrite=True, flag_name="--output",
-                    input_label=f"第 {lineno} 行的输入图片",
+                    [image_path],
+                    output_path,
+                    overwrite=True,
+                    flag_name="--output",
+                    input_label=f"第 {lineno} 行输入图片",
                 )
 
 
