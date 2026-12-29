@@ -1,85 +1,66 @@
 <div align="center">
   <img src="./docs/images/banner.png" width="100%" alt="Start-MLLM Banner">
   <br>
-
-  <h1>Start-MLLM（⚠️ Alpha内测版）</h1>
-  <h3>从零开始学习多模态大模型</h3>
-  <p><em>从数学底座、架构原理、训练评测到从零手写模型与多卡复现，系统搭建你的 MLLM 知识与工程体系</em></p>
-</div>
-
-<div align="center">
-  <img src="./docs/images/readme-learning-roadmap.svg" width="860" alt="Start-MLLM 学习路线总览">
+  <h1>Start-MLLM</h1>
+  <p><strong>从零开始学习多模态大模型（MLLM）</strong> · 数学底座 → 架构原理 → 工程评测 → 手写复现 → 前沿专题</p>
+  <p>
+    <a href="https://datawhalechina.github.io/start-mllm/"><strong>📖 在线阅读</strong></a> ·
+    <a href="./docs/前言.md"><strong>🗺️ 学习路线</strong></a> ·
+    <a href="./docs/projects/docqa_flagship/QUICKSTART_8GB.md"><strong>🚀 8GB 旗舰项目</strong></a> ·
+    <a href="./docs/VERIFICATION_MATRIX.md"><strong>✅ 验证矩阵</strong></a> ·
+    <a href="./CONTRIBUTING.md"><strong>🤝 参与贡献</strong></a>
+  </p>
 </div>
 
 ## 项目介绍
 
-`Start-MLLM` 是面向具备 Python 基础的中文学习者的多模态大模型（MLLM）实战教程：以**图文 VLM 为主线**，贯穿底层原理、工程部署与手写复现，并在扩展专题中延伸至**视频、音频全模态、统一生成、多模态推理（RLVR）、多模态 RAG、量化剪枝、安全与 GUI/VLA**。
+`Start-MLLM` 是一套面向具备 Python 基础学习者的中文多模态大模型实战教程：以**图文视觉语言模型（VLM）为主线**，覆盖从零基础数学与 PyTorch 底座、核心架构与训练机制、评测与部署工程、到从零手写 `MiniLLaVA` 与多卡复现的完整闭环，并在 `Extra01～12` 延伸至**文档/多图/长图、视频、音频全模态、统一生成、多模态推理（RLVR）、多模态 RAG、量化剪枝、安全防注入与 GUI/VLA**。
 
-- **基础篇（00～09）**：零基础 0→1 地基（数学、PyTorch、Transformer、ViT、CLIP 与连接器），均配纯 CPU 自测脚本与交互式 Notebook。
-- **理论篇（第 1～4 章）**：视觉编码、跨模态连接、SFT / LoRA / DPO / GRPO 与显存优化。
-- **实战篇（第 5～10 章）**：API 与本地单卡推理、评测、Gradio Demo、多模态 Agent、Serving 与开源项目路线。
-- **手写与复现（第 11～12 章）**：从零实现 `MiniViT` / `MiniCLIP` / `MiniLLaVA`（含 CIFAR-10 训练与 HF 导出）、LLaVA-1.5 配方与 ZeRO/DDP。
-- **前沿专题与旗舰项目**：12 篇场景/前沿专题（`Extra01～12`）、RTX 4060 8GB 实测 [DocQA 五路线旗舰项目](./docs/projects/docqa_flagship/README.md) 与 12 个离线可跑 Notebook。
+> **核心特色**：`10` 篇零基础地基 · `12` 章核心正文 · `12` 篇前沿专题 · `12` 个离线可跑 Notebook · `RTX 4060 8GB` 消费级单卡实测与独立复现包。
 
 ## 快速开始
 
-详细学习路线见 [前言](./docs/前言.md)（[在线阅读](https://datawhalechina.github.io/start-mllm/)默认首页）：
-
-| 你的目标 | 起点入口 | 推荐顺序 |
+| 你的目标 | 第一步入口 | 推荐顺序 |
 | --- | --- | --- |
 | 零基础系统学透 | [基础篇总览](./docs/foundation/README.md) | `基础篇 00～09` → `第 1～10 章`（进阶接 `第 11～12 章`） |
 | 无 GPU，30 分钟跑通 API | [基础篇 00（API 配置）](./docs/foundation/00-环境命令行与Python项目基础.md) | `基础篇 00` → `第 5～8 章`（按需回补 `第 1～4 章`） |
 | 已有 PyTorch / LLM 基础 | [第二章 视觉编码与对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | `第 2～6 章` → 按需选 `第 7～12 章` 与 `Extra01～12` |
 | 手写模型与多卡复现 | [底层实现路线](./docs/前言.md#advanced-build-route) | `第 1～6 章` → 联动 `happy-llm` → `第 11～12 章` |
-| 8GB 单卡直跑旗舰项目 | [DocQA 8GB 启动指南](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) | PDF 问答五路线对照 → Web Demo → 本地 HTTP 压测 |
+| 8GB 单卡直跑旗舰项目 | [DocQA 8GB 启动指南](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) | PDF 五路线对照 → Web Demo → 本地 HTTP 压测 |
 
-## 目录
+## 课程目录
 
-> 状态说明：`✅ 已完成` 表示正文与离线自测已就绪；`🚧 建设中` 表示章节内的模型 / API / GPU 实测实验尚未完成。
-
-### 入门导航
+> 状态说明：`✅ 已完成` 表示正文、离线自测或单卡实测已就绪；`🚧 建设中` 表示含待补跑的 24GB / 多卡 / 云端 API 实测（详见 [全书验证状态矩阵](./docs/VERIFICATION_MATRIX.md)）。
 
 <table>
 <thead>
   <tr>
-    <th width="300" align="left">章节名</th>
-    <th width="480" align="left">简介</th>
+    <th width="300" align="left">章节 / 模块</th>
+    <th width="480" align="left">核心内容</th>
     <th width="100" align="center">状态</th>
   </tr>
 </thead>
 <tbody>
+  <tr><td colspan="3"><strong>入门导航</strong></td></tr>
   <tr>
     <td valign="top"><a href="./docs/前言.md">前言</a></td>
-    <td valign="top">全书总路线图：四条学习路径、前置页分工与跳读规则</td>
+    <td valign="top">全书学习路线、工具页入口与跳读建议</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/术语表.md">术语表</a></td>
-    <td valign="top">全书高频术语与缩写速查</td>
+    <td valign="top">全书高频术语与前沿缩写速查</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
-</tbody>
-</table>
-
-### 基础篇（00～09，零基础 0→1 阶梯）
-
-<table>
-<thead>
-  <tr>
-    <th width="300" align="left">章节名</th>
-    <th width="480" align="left">简介</th>
-    <th width="100" align="center">状态</th>
-  </tr>
-</thead>
-<tbody>
+  <tr><td colspan="3"><strong>基础篇（00～09 · 零基础 0→1 地基）</strong></td></tr>
   <tr>
     <td valign="top"><a href="./docs/foundation/README.md">基础篇总览</a></td>
-    <td valign="top">为只有 Python 基础的学习者补齐工程、数学、语言与视觉底座</td>
+    <td valign="top">分阶段脚本清单、<code>foundation_labs.ipynb</code> 与一键自测</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/foundation/00-环境命令行与Python项目基础.md">00 环境、命令行与 Python 项目基础</a></td>
-    <td valign="top">路径、终端、conda/pip、GPU 显存估算、API 配置与依赖总表</td>
+    <td valign="top">独立 conda 环境、相对路径、GPU 显存估算、API 配置与依赖总表</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
@@ -127,20 +108,7 @@
     <td valign="top">串联视觉编码器、MLP/Pixel-Shuffle/Query 连接器与语言模型</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
-</tbody>
-</table>
-
-### 理论篇（第 1～4 章）
-
-<table>
-<thead>
-  <tr>
-    <th width="300" align="left">章节名</th>
-    <th width="480" align="left">简介</th>
-    <th width="100" align="center">状态</th>
-  </tr>
-</thead>
-<tbody>
+  <tr><td colspan="3"><strong>理论篇（第 1～4 章）</strong></td></tr>
   <tr>
     <td valign="top"><a href="./docs/chapter1/第一章%20多模态大模型概览.md">第一章 多模态大模型概览</a></td>
     <td valign="top">建立任务地图，理解多模态能力边界与常见误区</td>
@@ -161,20 +129,7 @@
     <td valign="top">数据格式、SFT/LoRA/QLoRA、DPO/mDPO/GRPO 与显存优化</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
-</tbody>
-</table>
-
-### 实战篇（第 5～10 章）
-
-<table>
-<thead>
-  <tr>
-    <th width="300" align="left">章节名</th>
-    <th width="480" align="left">简介</th>
-    <th width="100" align="center">状态</th>
-  </tr>
-</thead>
-<tbody>
+  <tr><td colspan="3"><strong>实战篇（第 5～10 章）</strong></td></tr>
   <tr>
     <td valign="top"><a href="./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md">第五章 动手跑通你的第一个 VLM</a></td>
     <td valign="top">本地 <code>Transformers</code>（含 LoRA 挂载）、<code>vLLM</code> 与兼容 API</td>
@@ -205,20 +160,7 @@
     <td valign="top">五大细分方向开源生态地图、三档实战选题与四步项目工作法</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
-</tbody>
-</table>
-
-### 手写模型与复现篇（第 11～12 章）
-
-<table>
-<thead>
-  <tr>
-    <th width="300" align="left">章节名</th>
-    <th width="480" align="left">简介</th>
-    <th width="100" align="center">状态</th>
-  </tr>
-</thead>
-<tbody>
+  <tr><td colspan="3"><strong>手写模型与复现篇（第 11～12 章）</strong></td></tr>
   <tr>
     <td valign="top"><a href="./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md">第十一章 从零搭建 ViT、CLIP 与 Mini-LLaVA</a></td>
     <td valign="top">用 PyTorch <code>nn.Module</code> 从零实现视觉塔、双塔对齐与两阶段 VLM</td>
@@ -229,20 +171,7 @@
     <td valign="top">LLaVA-1.5/TinyLLaVA 配方对齐、ZeRO 显存账本与变长分桶采样</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
-</tbody>
-</table>
-
-### Extra-Chapter（专题扩展）
-
-<table>
-<thead>
-  <tr>
-    <th width="300" align="left">章节名</th>
-    <th width="480" align="left">简介</th>
-    <th width="100" align="center">状态</th>
-  </tr>
-</thead>
-<tbody>
+  <tr><td colspan="3"><strong>前沿与场景专题（Extra01～12 · 按需选读）</strong></td></tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra01-OCR与文档理解专题.md">Extra01 OCR 与文档理解专题</a></td>
     <td valign="top">票据/合同/截图版面理解、OCR+VLM 组合 Prompt 与勾稽校验</td>
@@ -303,20 +232,7 @@
     <td valign="top">屏幕视觉定位（GUI Grounding）、RT-2/OpenVLA/π0 与 8GB 实测</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
-</tbody>
-</table>
-
-### 旗舰项目、毕业验收与验证矩阵
-
-<table>
-<thead>
-  <tr>
-    <th width="300" align="left">模块名</th>
-    <th width="480" align="left">简介</th>
-    <th width="100" align="center">状态</th>
-  </tr>
-</thead>
-<tbody>
+  <tr><td colspan="3"><strong>旗舰项目、毕业验收与验证矩阵</strong></td></tr>
   <tr>
     <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：多模态文档问答五路线</a></td>
     <td valign="top">v1.1.0 + PDF 扩展/冻结留出集、五路线对照、8GB 启动指南与本地 HTTP 压测</td>
@@ -335,6 +251,13 @@
 </tbody>
 </table>
 
+## 参与贡献
+
+欢迎提交 Issue 或 Pull Request（提交前请按 [开发检查说明](./TESTING.md) 跑通离线单测与文档校验，详见 [贡献指南](./CONTRIBUTING.md)）：
+
+- **报告 Bug / 提建议**：直接提 [Issue](https://github.com/datawhalechina/start-mllm/issues)，附上环境、复现步骤与报错。
+- **提交代码 / 实战专题**：欢迎修正示例、补充单卡/多卡复现报告，或向 `Extra-Chapter` 投稿场景实战专题。
+
 ## 贡献者名单
 
 ### 核心贡献者
@@ -350,20 +273,6 @@
 <a href="https://github.com/datawhalechina/start-mllm/graphs/contributors">
   <img src="https://contrib.rocks/image?repo=datawhalechina/start-mllm" alt="Start-MLLM contributors" />
 </a>
-
-## 开发检查
-
-提交修改前运行离线测试与文档检查，命令见 [开发检查说明](./TESTING.md)；社区分工、复现报告与投稿规范见 [贡献指南](./CONTRIBUTING.md)。
-
-## 参与贡献
-
-我们欢迎任何形式的参与，每一条 Issue 和 PR 都会让这份教程变得更好：
-
-- **报告 Bug**：发现内容错误、表达不清、代码跑不通？直接提 [Issue](https://github.com/datawhalechina/start-mllm/issues)，请附上运行环境、复现步骤和报错；维护者会按影响范围逐步处理。
-- **提出建议**：对章节结构、学习路径、内容深度有想法？欢迎在 Discussion 或 Issue 中交流。
-- **完善内容**：修正示例、补充解释、优化脚手架？欢迎提 Pull Request。
-- **贡献实战经验**：把你日常使用 MLLM 的踩坑记录、场景适配经验、评测心得整理成文档，贡献到 `Extra-Chapter`。像社区博客一样，让后来者少走弯路。
-
 
 ## Star History
 
