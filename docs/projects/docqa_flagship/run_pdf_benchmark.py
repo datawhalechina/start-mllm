@@ -12,11 +12,19 @@ from learner_io import validate_output_paths
 
 from app_docqa_demo import answer_document_question, prepare_document_pages
 from run_docqa_benchmark import (
-    _build_transformers_caller, attribute_ocr_failure, score_prediction, summarize_results,
+    _build_transformers_caller, attribute_ocr_failure, format_compare_markdown, score_prediction, summarize_results,
 )
 
 ROOT = Path(__file__).resolve().parent
 DATASETS = {"ext": "samples/dataset_pdf_ext.jsonl", "holdout": "holdout/dataset_pdf_holdout_v1.jsonl"}
+
+
+def _build_dry_run_caller(route: str, reference: str):
+    # auto_crop 会先请求定位，再对含裁剪图的消息提问。每个样本单独回放。
+    replies = [reference]
+    if route == "auto_crop":
+        replies.insert(0, '{"page": 1, "bbox": [0.25, 0.25, 0.75, 0.75]}')
+    return lambda _msgs, _rec: replies.pop(0)
 
 
 def main():
@@ -49,13 +57,14 @@ def main():
 
     torch = None
     if args.dry_run:
-        invoke = lambda _msgs, rec: rec["reference"]
+        ocr_extractor = lambda _path: [{"bbox": [0, 0, 10, 10], "text": "DRY_RUN_OCR"}]
         peak = lambda: 0.0
         model_label = "dry_run"
     else:
         import torch as _torch
         torch = _torch
         invoke, peak = _build_transformers_caller(args.model, max_image_side=1280)
+        ocr_extractor = None
         model_label = Path(args.model).name
 
     failed = False
@@ -63,6 +72,7 @@ def main():
         records = [json.loads(line) for line in (ROOT / source).read_text(encoding="utf-8").splitlines() if line]
         if not records:
             raise ValueError(source)
+        dry_summaries = []
         for route in ("full_page", "auto_crop", "real_ocr"):
             if torch is not None and torch.cuda.is_available():
                 torch.cuda.reset_peak_memory_stats()
@@ -73,14 +83,15 @@ def main():
                     with tempfile.TemporaryDirectory() as tmp:
                         pages = prepare_document_pages(ROOT / rec["pdf"], Path(tmp))
                         if args.dry_run:
-                            pred = rec["reference"]
+                            invoke = _build_dry_run_caller(route, rec["reference"])
+                        result = answer_document_question(
+                            pages, rec["question"], route, invoke, ocr_extractor=ocr_extractor,
+                            reference=rec["reference"], max_ocr_chars=900,
+                        )
+                        pred = result.pop("answer").strip()
+                        if args.dry_run:
+                            # 沿用自检输出格式，不把模拟定位、OCR 或耗时记为实测。
                             result = {"pages_used": len(pages)}
-                        else:
-                            result = answer_document_question(
-                                pages, rec["question"], route, invoke,
-                                reference=rec["reference"], max_ocr_chars=900,
-                            )
-                            pred = result.pop("answer").strip()
                     if not pred:
                         raise ValueError("empty reply")
                     correct = score_prediction(pred, rec["reference"], rec["match_mode"])
@@ -98,7 +109,13 @@ def main():
             dest = out_dir / name / f"{prefix}_{route}.jsonl"
             dest.parent.mkdir(parents=True, exist_ok=True)
             dest.write_text("".join(json.dumps(r, ensure_ascii=False) + "\n" for r in rows), encoding="utf-8")
-            print(name, summarize_results(rows), peak(), flush=True)
+            summary = summarize_results(rows)
+            if args.dry_run:
+                dry_summaries.append(summary)
+            else:
+                print(name, summary, peak(), flush=True)
+        if dry_summaries:
+            print(name, format_compare_markdown(dry_summaries), sep="\n", flush=True)
     return int(failed and (args.fail_on_error or args.dry_run or True))
 
 

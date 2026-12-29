@@ -221,6 +221,45 @@ class DocQAFlagshipTests(unittest.TestCase):
                 "ocr_engine_error",
             )
 
+    def test_pdf_dry_run_builds_all_routes_and_rejects_empty_questions(self):
+        import io
+        from contextlib import redirect_stdout
+        from unittest.mock import patch
+        import run_pdf_benchmark as pdf
+
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            page = root / "page.png"
+            page.write_bytes(ds_mod.Canvas(16, 16, (255, 255, 255)).png())
+            dataset = root / "data.jsonl"
+            rec = {"id": "ok", "pdf": str(page), "question": "ID?", "reference": "REL-42", "match_mode": "substring"}
+            bad = {**rec, "id": "bad", "question": " "}
+            dataset.write_text(json.dumps(rec) + "\n" + json.dumps(bad) + "\n", encoding="utf-8")
+            with (
+                patch.object(pdf, "DATASETS", {"tiny": dataset}),
+                patch.object(sys, "argv", ["pdf", "--dry-run", "--output-dir", tmp]),
+                patch.object(bench_mod, "crop_png_normalized", wraps=bench_mod.crop_png_normalized) as crop,
+                patch.object(bench_mod, "extract_real_ocr_blocks") as engine,
+                patch.object(bench_mod, "filter_ocr_blocks_for_question",
+                             wraps=bench_mod.filter_ocr_blocks_for_question) as select,
+                redirect_stdout(io.StringIO()) as output,
+            ):
+                self.assertEqual(pdf.main(), 1)
+            self.assertIn("dry-run", output.getvalue())
+            self.assertNotIn("accuracy", output.getvalue())
+            self.assertNotIn("P50", output.getvalue())
+            crop.assert_called_once()
+            self.assertNotEqual(crop.call_args.args[1], [0, 0, 1, 1])
+            select.assert_called_once()
+            engine.assert_not_called()
+            for route in ("full_page", "auto_crop", "real_ocr"):
+                path = root / "tiny" / f"results_dry_run_{route}.jsonl"
+                ok, error = map(json.loads, path.read_text(encoding="utf-8").splitlines())
+                self.assertEqual((ok["status"], ok["prediction"], ok["pages_used"]), ("ok", "REL-42", 1))
+                self.assertTrue(ok["dry_run"])
+                self.assertEqual(error["status"], "error")
+                self.assertIn("问题", error["error"])
+
     def test_dry_run_fails_with_nonzero_exit_on_missing_image(self):
         import subprocess
 
