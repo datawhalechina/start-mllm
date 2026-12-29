@@ -4,11 +4,11 @@
   <h1>Start-MLLM</h1>
   <p><strong>从零开始学习多模态大模型（MLLM）</strong> · 数学底座 → 架构原理 → 工程评测 → 手写复现 → 前沿专题</p>
   <p>
-    <a href="https://datawhalechina.github.io/start-mllm/"><strong>📖 在线阅读</strong></a> ·
-    <a href="./docs/前言.md"><strong>🗺️ 学习路线</strong></a> ·
-    <a href="./docs/projects/docqa_flagship/QUICKSTART_8GB.md"><strong>🚀 8GB 旗舰项目</strong></a> ·
-    <a href="./docs/VERIFICATION_MATRIX.md"><strong>✅ 验证矩阵</strong></a> ·
-    <a href="./CONTRIBUTING.md"><strong>🤝 参与贡献</strong></a>
+    <a href="https://datawhalechina.github.io/start-mllm/"><strong>在线阅读</strong></a> ·
+    <a href="./docs/前言.md"><strong>学习路线</strong></a> ·
+    <a href="./docs/projects/docqa_flagship/QUICKSTART_8GB.md"><strong>8GB 旗舰项目</strong></a> ·
+    <a href="./docs/VERIFICATION_MATRIX.md"><strong>验证矩阵</strong></a> ·
+    <a href="./CONTRIBUTING.md"><strong>参与贡献</strong></a>
   </p>
 </div>
 
