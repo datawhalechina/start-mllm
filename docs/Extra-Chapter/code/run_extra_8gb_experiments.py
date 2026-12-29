@@ -22,9 +22,13 @@ from pathlib import Path
 from gui_scoring import parse_box, _iou_1000
 
 ROOT = Path(__file__).resolve().parents[3]
-FLAGSHIP = ROOT / "docs" / "projects" / "docqa_flagship"
-if str(FLAGSHIP) not in sys.path:
-    sys.path.insert(0, str(FLAGSHIP))
+DOCS = ROOT / "docs"
+FLAGSHIP = DOCS / "projects" / "docqa_flagship"
+for p in (DOCS, FLAGSHIP):
+    if str(p) not in sys.path:
+        sys.path.insert(0, str(p))
+
+from learner_io import validate_output_paths  # noqa: E402
 
 from PIL import Image, ImageDraw, ImageFilter, ImageFont  # noqa: E402
 import torch  # noqa: E402
@@ -593,6 +597,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--model", default="output/models/Qwen3-VL-2B-Instruct")
     parser.add_argument("--output", default="output/extra_8gb.json")
+    parser.add_argument("--overwrite", action="store_true", help="允许覆盖已有结果 JSON")
     args = parser.parse_args()
 
     model_path = Path(args.model)
@@ -601,10 +606,13 @@ def main() -> int:
     out_path = Path(args.output)
     if not out_path.is_absolute():
         out_path = ROOT / out_path
-    out_path.parent.mkdir(parents=True, exist_ok=True)
 
-    if out_path.exists():
-        parser.error("output exists, choose a fresh --output")
+    protected = {FLAGSHIP / "dataset_v1.jsonl", *(FLAGSHIP / "images").glob("*.png")}
+    try:
+        validate_output_paths(protected, out_path, overwrite=args.overwrite, flag_name="--output")
+    except (ValueError, FileExistsError) as exc:
+        parser.error(str(exc))
+    out_path.parent.mkdir(parents=True, exist_ok=True)
     if not torch.cuda.is_available():
         parser.error("these experiments require CUDA")
     if not (FLAGSHIP / "dataset_v1.jsonl").is_file():
@@ -630,9 +638,7 @@ def main() -> int:
         ("extra12_gui", run_extra12_gui),
     ):
         results[key] = fn(model, processor)
-    with out_path.open("x", encoding="utf-8") as file:
-        json.dump(results, file, ensure_ascii=False, indent=2)
-        file.write("\n")
+    out_path.write_text(json.dumps(results, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"\nSaved all 6 Extra 8GB experiment results to: {out_path}", flush=True)
     return 0
 

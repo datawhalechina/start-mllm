@@ -53,7 +53,7 @@ class ImageOutputPreflightTests(unittest.TestCase):
             image.write_bytes(b"original")
             dataset = root / "data.jsonl"
             dataset.write_text('\n' + json.dumps({"image": ""}) + '\n' + json.dumps({"image": str(image)}) + '\n', encoding="utf-8")
-            with self.assertRaisesRegex(ValueError, "3"):
+            with self.assertRaisesRegex(ValueError, "第 3 行"):
                 runner._validate_image_output_path(dataset, image)
             self.assertEqual(image.read_bytes(), b"original")
 
