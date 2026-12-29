@@ -34,7 +34,7 @@ NUM_EPOCHS = 3
 BATCH_SIZE = 1
 GRAD_ACCUM = 4             # 等效 batch_size = 1 * 4 = 4
 LR = 2e-4
-MAX_SEQ_LEN = 512
+MAX_SEQ_LEN = 1024         # 包含图像和文本；Qwen3-VL 的示例图本身就占 609 个视觉 token
 LORA_R = 16                # LoRA rank：越大表达能力越强，显存越高
 LORA_ALPHA = 32            # 常见取值为 rank 或 2 * rank；越大对原模型影响越强
 LORA_DROPOUT = 0.05
