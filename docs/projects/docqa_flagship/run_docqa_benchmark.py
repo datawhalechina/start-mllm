@@ -203,6 +203,42 @@ def extract_real_ocr_blocks(img_path: Path) -> list[dict]:
     return blocks
 
 
+def _ocr_line(block: dict) -> str:
+    return f"- {block.get('bbox', [])} {block.get('text', '')}"
+
+
+def _ocr_row_priorities(blocks: list[dict], question: str) -> dict[int, int]:
+    """用问题里的完整编号定位表格行，再找被 OCR 拆开的同排单元格。"""
+    token = r"[a-z0-9]+(?:[._-][a-z0-9]+)*"
+    identifiers = {
+        word for word in re.findall(token, question.lower())
+        if re.search(r"[a-z]", word) and re.search(r"[0-9]", word)
+        and re.search(r"[-_]|\d{3}", word)  # SKU-026、AS042，排除 P95、A4 等短词
+    }
+    if not identifiers:
+        return {}
+
+    spans = {}
+    anchors = {}
+    for i, block in enumerate(blocks):
+        box = block.get("bbox")
+        if not box or len(box) != 4 or box[1] >= box[3]:
+            continue
+        spans[i] = (box[1], box[3])
+        if identifiers.intersection(re.findall(token, str(block.get("text", "")).lower())):
+            anchors[i] = spans[i]
+
+    priorities = {i: 2 for i in anchors}
+    for i, (top, bottom) in spans.items():
+        # 垂直交集至少覆盖较高框的一半，避免把轻微重叠的邻行算进来。
+        for y1, y2 in anchors.values():
+            overlap = min(bottom, y2) - max(top, y1)
+            if 2 * overlap >= max(bottom - top, y2 - y1):
+                priorities.setdefault(i, 1)
+                break
+    return priorities
+
+
 def filter_ocr_blocks_for_question(
     blocks: list[dict],
     question: str,
@@ -244,15 +280,20 @@ def filter_ocr_blocks_for_question(
         pos_bonus = 0.5 if (idx < 2 or idx >= raw_count - 2) else 0.0
         scored.append((hits + pos_bonus, idx, b))
 
-    scored.sort(key=lambda x: (-x[0], x[1]))
+    # 编号优先，其次是同排字段，组内仍按关键词和原顺序选择。
+    row_priority = _ocr_row_priorities(blocks, question)
+    scored.sort(key=lambda x: (-row_priority.get(x[1], 0), -x[0], x[1]))
     chosen_indices: list[int] = []
-    used_chars = 0
+    used_chars = rendered_chars = 0
     for _score, idx, b in scored:
-        line_len = len(str(b.get("text", ""))) + 24
-        if used_chars + line_len > max_chars:
+        # 保留原来的每块预留量，同时计入长坐标和块之间的换行。
+        line_len = len(raw_texts[idx]) + 24
+        rendered_len = len(_ocr_line(b)) + int(bool(chosen_indices))
+        if used_chars + line_len > max_chars or rendered_chars + rendered_len > max_chars:
             continue
         chosen_indices.append(idx)
         used_chars += line_len
+        rendered_chars += rendered_len
         if used_chars >= max_chars:
             break
 
@@ -340,7 +381,7 @@ def build_messages_for_route(
                     ocr_stats_out["reference_in_kept_ocr"] = bool(
                         ocr_stats_out.get("reference_in_kept_ocr") or st["reference_in_kept_ocr"]
                     )
-            ocr_lines = [f"- {b['bbox']} {b['text']}" for b in blocks] if blocks else ["（OCR 未检出有效文本）"]
+            ocr_lines = [_ocr_line(b) for b in blocks] if blocks else ["（OCR 未检出有效文本）"]
             content.append({
                 "type": "text",
                 "text": f"第 {idx} 页本地 RapidOCR 筛选后识别结果（可能含漏识或误识，请结合原图核对）：\n" + "\n".join(ocr_lines),
