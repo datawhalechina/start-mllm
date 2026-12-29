@@ -338,6 +338,19 @@ def _extract_final_segment(text: str) -> str:
     return lines[-1] if lines else text.strip()
 
 
+# 否定词与答案之间可能隔着 Markdown 标记、引号或括号，如“不是 **388.80**”。
+# 保留“编号非 …”这类写法，避免把“南非”等地区名的末字当成否定词。
+_NEGATION_PREFIX = (
+    r"(?:不是|不为|不等于|(?<![东南西北中])非|(?<![a-z])not|!=)"
+    r"""[\s"'`*（(“‘「『]*"""
+)
+_NUMBER = re.compile(
+    rf"(?P<negated>{_NEGATION_PREFIX}(?:[$¥￥]\s*)?)?"
+    r"(?P<value>[+-]?\d+(?:,\d{3})*(?:\.\d+)?)",
+    flags=re.IGNORECASE,
+)
+
+
 def score_prediction(prediction: str, reference: str, match_mode: str) -> bool:
     """按题型匹配规则判分（substring / numeric / json_fields），防否定句误判。"""
     pred = (prediction or "").strip()
@@ -347,7 +360,7 @@ def score_prediction(prediction: str, reference: str, match_mode: str) -> bool:
     if match_mode == "substring":
         final_seg = _extract_final_segment(pred)
         escaped = re.escape(ref)
-        neg_pattern = re.compile(rf"(?:不是|并非|不为|非|不等于|not|!=)\s*[\"'`*（(]?\s*{escaped}", flags=re.IGNORECASE)
+        neg_pattern = re.compile(_NEGATION_PREFIX + escaped, flags=re.IGNORECASE)
         cleaned = neg_pattern.sub(" ", final_seg)
         return re.search(rf"(?<![A-Za-z0-9_-]){escaped}(?![A-Za-z0-9_-])", cleaned, re.I) is not None
     if match_mode == "numeric":
@@ -355,22 +368,21 @@ def score_prediction(prediction: str, reference: str, match_mode: str) -> bool:
             ref_val = float(ref)
         except ValueError:
             return False
-        neg_num_re = re.compile(r"(?:不是|并非|不为|不等于|not|!=)\s*-?\d+(?:,\d{3})*(?:\.\d+)?", flags=re.IGNORECASE)
-        final_seg = _extract_final_segment(pred)
-        cleaned = neg_num_re.sub(" ", final_seg)
-        nums = re.findall(r"-?\d+(?:\.\d+)?", cleaned.replace(",", ""))
-        if not nums:
-            # 若最后一句仅为无数字的解释性尾注，则回退到最后一行含数字的句子
-            for ln in reversed([x.strip() for x in pred.splitlines() if x.strip()]):
-                ln_nums = re.findall(r"-?\d+(?:\.\d+)?", neg_num_re.sub(" ", ln).replace(",", ""))
-                if ln_nums:
-                    nums = ln_nums
-                    break
-        if not nums:
+        if not math.isfinite(ref_val):
             return False
-        # 仅核对最终结论片段中的最后一个数值，避免“不是 42，答案是 999”被误判为对
         from decimal import Decimal
-        return math.isfinite(ref_val) and abs(Decimal(nums[-1]) - Decimal(ref)) <= Decimal("0.01")
+        target = Decimal(ref)
+        # 从结论往前找最后一个肯定数值。可跳过解释性尾注和被排除的其他数值，
+        # 但若已明确否定参考值，就不能再用前文的同一候选值判对。
+        for segment in [_extract_final_segment(pred), *reversed(pred.splitlines())]:
+            for match in reversed(list(_NUMBER.finditer(segment))):
+                value = Decimal(match["value"].replace(",", ""))
+                if match["negated"]:
+                    if value == target:
+                        return False
+                    continue
+                return abs(value - target) <= Decimal("0.01")
+        return False
     if match_mode == "json_fields":
         cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", pred)
         m = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
