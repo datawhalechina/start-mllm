@@ -40,15 +40,20 @@ def _resolve_image_path(raw: str, *, dataset_path: Path) -> Path:
 
 def _validate_image_output_path(dataset_path: Path, output_path: Path) -> None:
     """输出也不能覆盖 JSONL 引用的源图片，包含符号链接与硬链接别名。"""
-    images: list[Path] = []
     with dataset_path.open("r", encoding="utf-8") as f:
-        for line in f:
+        for lineno, line in enumerate(f, 1):
             if not line.strip():
                 continue
             raw = json.loads(line).get("image", "")
             if raw:
-                images.append(_resolve_image_path(raw, dataset_path=dataset_path))
-    validate_output_paths(images, output_path, overwrite=True, flag_name="--output", input_label="输入图片")
+                image_path = _resolve_image_path(raw, dataset_path=dataset_path)
+                validate_output_paths(
+                    [image_path],
+                    output_path,
+                    overwrite=True,
+                    flag_name="--output",
+                    input_label=f"第 {lineno} 行输入图片",
+                )
 
 
 def _ensure_dataset_images_exist(dataset_path: Path) -> None:
