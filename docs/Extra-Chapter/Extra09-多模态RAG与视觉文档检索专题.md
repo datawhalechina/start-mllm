@@ -73,6 +73,12 @@ $$\text{Score}(q, d) = \sum_{i=1}^{N_q} \max_{j=1}^{N_d} \left\langle E_q^{(i)},
 
 [实验脚本](./code/run_extra_8gb_experiments.py) · [逐题记录与汇总](./results/rtx4060_qwen3_vl_2b_extra_experiments.json) · [环境与复跑步骤](./README.md)
 
+### 检索到了证据，读者模型就一定能答对吗
+
+设 10 道单页题中有 8 道的证据页进入 Top-3，这 8 道里 6 道答对，另 2 道未召回的题里还有 1 道碰巧答对。检索 Recall@3 为 `8/10`，证据在场时的答对率为 `6/8`，端到端答对率为 `7/10`。若要求引用正确证据页，那道未召回的答案不能算有依据的命中。
+
+再喂一次人工真值页，测阅读器瓶颈。读 [ColPali 的 score_multi_vector](https://github.com/illuin-tech/colpali/blob/main/colpali_engine/utils/processing_utils.py) 时，用两行得分 `[0.9, 0.1]`、`[0.2, 0.8]` 模拟两个查询 token 对两个图块。逐行取最大值再求和得到 `1.7`，检查实际实现在哪个轴上取最大值。
+
 ---
 
 ## 章末练习

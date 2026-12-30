@@ -107,6 +107,12 @@ python docs/chapter6/code/summarize_eval_results.py eval_results.jsonl
 | **InternVL3.5 / 3** | 动态分块上限 `max_dynamic_patch` 直接影响显存，24GB 单卡建议先设为 `6`；HF 版可直接走 `AutoModelForImageTextToText` | [LMDeploy](https://lmdeploy.readthedocs.io/en/latest/multi_modal/vl_pipeline.html) 或 `vLLM` |
 | **MiniCPM-V 4.x / Gemma 3** | MiniCPM-V 视觉压缩比高适合多图；Gemma 3 4B/12B 原生支持 128K 上下文与 `AutoModelForImageTextToText` | `vLLM` / `SGLang` |
 
+### 先做一次最小可复现试跑
+
+用同一组[六题](../projects/RECEIPT_LAB.md)比较两条启动命令。第一轮固定权重与处理器版本、单图尺寸上限、生成上限和解码方式，只改一种精度选项。每次单独加载、预热，保存实际输入尺寸、视觉 token 数、可用显存与峰值。加载失败也记一行，不填零延迟。
+
+第二轮再单独改变分辨率。若同时换了模型、量化和图片尺寸，表里只能比较整套配置。参考 [self-llm](https://github.com/datawhalechina/self-llm) 的环境与推理步骤拆分方式，给每份结果附上可重建的版本清单和原始命令。
+
 ## 四、章末练习
 
 1. 在 24GB 单卡上微调 4B～8B VLM 时，为什么通常先冻结视觉编码器、只对 LLM 线性层加 LoRA，并在验证集收益明确后再考虑解冻连接器或视觉塔？

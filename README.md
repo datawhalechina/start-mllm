@@ -20,6 +20,8 @@
 
 ## 快速开始
 
+**先做一个不用下载模型的实验。** 从仓库根目录运行 `python docs/projects/receipt_lab.py`，看看两份同为 4/6 的答案为什么需要不同的修法。按[六张小票实验](./docs/projects/RECEIPT_LAB.md)生成图片，或从[书、论文和源码导读](./docs/READING_GUIDE.md)选一个问题继续。
+
 | 你的目标 | 第一步入口 | 推荐顺序 |
 | --- | --- | --- |
 | 零基础系统学透 | [基础篇总览](./docs/foundation/README.md) | `基础篇 00～09` → `第 1～10 章`（进阶接 `第 11～12 章`） |
