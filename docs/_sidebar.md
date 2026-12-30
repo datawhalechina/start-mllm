@@ -2,8 +2,6 @@
 
 - <strong>入门导航</strong>
   - [前言 · 选择学习路线](/前言.md)
-  - [六张小票 · 跨章实验](/projects/RECEIPT_LAB.md)
-  - [书、论文与源码导读](/READING_GUIDE.md)
   - [术语表](/术语表.md)
 
 - <strong>基础篇（00～09）</strong>
@@ -38,7 +36,7 @@
   - [第十二章 经典模型复现与多卡分布式训练](/chapter12/第十二章%20经典模型复现与多卡分布式训练.md)
 
 - <strong>扩展与专题</strong>
-  - [扩展阅读](/扩展阅读.md)
+  - [扩展阅读与源码导读](/扩展阅读.md)
   - [专题目录](/Extra-Chapter/README.md)
   - [Extra01 OCR 与文档理解](/Extra-Chapter/Extra01-OCR与文档理解专题.md)
   - [Extra02 多图输入与比较](/Extra-Chapter/Extra02-多图输入与比较专题.md)
@@ -53,10 +51,10 @@
   - [Extra11 多模态安全与防注入](/Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md)
   - [Extra12 GUI Agent 与具身 VLA](/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md)
 
-- <strong>旗舰项目与社区验收</strong>
-  - [旗舰项目：多模态文档问答五路线](/projects/docqa_flagship/README.md)
-  - [DocQA 8GB 单卡快速启动指南](/projects/docqa_flagship/QUICKSTART_8GB.md)
+- <strong>实战项目与验收</strong>
+  - [零依赖热身 · 六张小票实验](/projects/RECEIPT_LAB.md)
+  - [旗舰项目 · DocQA 五路线评测](/projects/docqa_flagship/README.md)
   - [离线实验讲义（DocQA + MiniLLaVA）](/projects/OFFLINE_LAB_MANUAL.md)
-  - [毕业项目模板与三条验收路线](/projects/CAPSTONE_TEMPLATE.md)
+  - [毕业项目模板与验收路线](/projects/CAPSTONE_TEMPLATE.md)
+  - [全书验证状态与兼容矩阵](/VERIFICATION_MATRIX.md)
   - [课程演示课件（Marp）](/slides/start_mllm_course_deck.md)
-  - [全书验证状态与配方兼容矩阵](/VERIFICATION_MATRIX.md)

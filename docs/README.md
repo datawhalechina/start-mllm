@@ -6,11 +6,8 @@
 
 | 分册 | 入口 | 定位 |
 | --- | --- | --- |
-| 前言 | [全书导读与选路指南](./前言.md) | 四条学习路线与前置页分工 |
-| 第一次实验 | [六张小票，两个同分的系统](./projects/RECEIPT_LAB.md) | 用标准库手算、生成配对图片和核验逐题记录 |
-| 进阶阅读 | [按疑问选书、论文与源码](./READING_GUIDE.md) | 找对应实现、复现论文思路、构造反例 |
+| 前言 | [全书导读与选路指南](./前言.md) | 四条学习路线与工具页分工 |
 | 术语表 | [术语速查](./术语表.md) | 全书高频术语与缩写 |
-| 离线评测 | [两份 OCR 归档为什么同分](./projects/docqa_flagship/README.md#ocr-paired-replay) | 一条命令比较同一批题，定位原来答对、现在答错的样例 |
 
 ## 基础篇（00～09，只有 Python 基础从这里起步）
 
@@ -59,15 +56,15 @@
 
 | 类型 | 入口 |
 | --- | --- |
-| 扩展阅读 | [按场景选专题与查阅来源](./扩展阅读.md) |
+| 扩展阅读 | [按场景选专题与教材/论文/源码导读](./扩展阅读.md) |
 | Extra-Chapter | [专题目录（Extra01～Extra12）](./Extra-Chapter/README.md) |
 
-## 旗舰项目、实验讲义与验证矩阵
+## 实战项目与验收（由浅入深）
 
 | 模块 | 入口 | 说明 |
 | --- | --- | --- |
-| 旗舰项目总览 | [多模态文档问答五路线评测](./projects/docqa_flagship/README.md) | v1.1.0 + PDF 扩展/冻结留出集、五路线对照与本地 HTTP 压测 |
-| 8GB 一页启动 | [DocQA 8GB 单卡快速启动指南](./projects/docqa_flagship/QUICKSTART_8GB.md) | RTX 4060 8GB 环境、预算参数与 Web Demo 一站式复现 |
+| 零依赖热身 | [六张小票跨章实验](./projects/RECEIPT_LAB.md) | 5 分钟纯标准库受控实验，串联对齐、监督位置与逐题评测 |
+| 旗舰项目 | [DocQA 多模态文档问答五路线评测](./projects/docqa_flagship/README.md) | v1.1.0 + PDF 留出集、逐题归档复算、HTTP 压测与 [8GB 单卡快速启动](./projects/docqa_flagship/QUICKSTART_8GB.md) |
 | 离线实验讲义 | [离线实验讲义（DocQA + MiniLLaVA）](./projects/OFFLINE_LAB_MANUAL.md) | 前置条件、执行步骤、预期输出与验收清单 |
 | 毕业验收模板 | [毕业项目模板与三条验收路线](./projects/CAPSTONE_TEMPLATE.md) | 无 GPU / 单卡 / 模型实现三条路线与项目提交模板 |
 | 验证与兼容矩阵 | [全书验证状态与配方兼容矩阵](./VERIFICATION_MATRIX.md) | 正文 / 离线 / API / 单卡 / 多卡五级验证状态与实测口径 |

@@ -88,4 +88,4 @@ python docs/projects/receipt_lab.py --results output/receipt-lab/run1.jsonl
 
 选一个系统性错误，保留原始输入、回答、期望和复现命令。只做一处改动，按同一批 ID 报告修好、退化、仍错和失败的题。再加一种从未用来调提示的版式。若所有题都来自同一张源图，按来源分组，别把六个变体当六份独立证据。
 
-继续读[按问题选读的书、论文与代码](../READING_GUIDE.md)，把实验迁移到[毕业项目模板](./CAPSTONE_TEMPLATE.md)。
+继续读[扩展阅读与源码导读](../扩展阅读.md#reading-guide)，把实验迁移到[毕业项目模板](./CAPSTONE_TEMPLATE.md)。

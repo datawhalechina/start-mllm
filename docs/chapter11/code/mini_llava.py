@@ -629,11 +629,12 @@ model = MiniLLaVA.from_pretrained("path/to/checkpoint", map_location="cpu").eval
         if swapped_labels == 0:
             print("循环换图没有改变任何类别，无法验收异类图片对照。")
             return
-        if not use_cifar and args.stage2_epochs >= 10:
+        total_stage2 = completed2 + args.stage2_epochs
+        if not use_cifar and total_stage2 >= 10:
             assert acc >= 0.85
             assert loss_normal < loss_swapped
             assert loss_normal < loss_zero
-        elif use_cifar and args.stage2_epochs >= 5:
+        elif use_cifar and total_stage2 >= 5:
             assert loss_normal < loss_swapped
             assert loss_normal < loss_zero
         else:

@@ -2,17 +2,13 @@
 
 本页如实追踪 `Start-MLLM` 每一章及旗舰项目的验证进度，明确区分 **正文完成**、**离线单测通过**、**真实 API 已跑**、**单卡 GPU 已跑** 与 **多卡 GPU 已跑**，绝不把离线通过冒充真实硬件实测。
 
-> 最近核对日期：2026-12-29（离线 CI 配置：Ubuntu Python 3.10 & Windows Python 3.13；单卡 GPU 实测：RTX 4060 Laptop 8GB / Driver 560.94 / CUDA 12.6 / Python 3.10.20 / `torch 2.6.0+cu124` / `transformers 4.57.6`）
+> 最近核对日期：2026-12-30（离线 CI 配置：Ubuntu Python 3.10 & Windows Python 3.13；单卡 GPU 实测：RTX 4060 Laptop 8GB / Driver 560.94 / CUDA 12.6 / Python 3.10.20 / `torch 2.6.0+cu124` / `transformers 4.57.6`；补充 CPU 复核：Windows Python 3.12 / `torch 2.6.0+cpu`）
 
 ---
 
 ## 一、分章验证状态矩阵
 
-[六张小票实验](./projects/RECEIPT_LAB.md)的离线测试会生成六幅不同的 PNG，通过第 6 章命令回放并核对输入。两套 4/6 回答来自手工构造，不能计入模型能力表。[训练回归测试](./chapter11/code/tests/test_minillava_repro.py)在安装 PyTorch 时额外检查批量展开、梯度、短尾批权重与固定留出集推理。
-
 图例：`✅` 已验证通过 · `🚧` 待真实硬件/API 补跑 · `—` 本章不涉及该项
-
-**补充复核（2026-12-30）**　Windows、Python 3.12、PyTorch 2.6.0+cpu。第 11 章按单元顺序运行训练 Notebook，续训前后独立推理的留出损失分别为 0.0165、0.0109。第 12 章通过单进程续训与 CPU 双进程 Gloo 训练，双进程当轮保留 128 条，丢弃 32 条。下表的 GPU 记录仍沿用原实验环境。
 
 | 章节 / 模块 | 正文完成 | 离线/CPU 测试 | 真实 API 已跑 | 单卡 GPU 已跑 | 多卡 GPU 已跑 | 说明与验收入口 |
 | --- | :---: | :---: | :---: | :---: | :---: | --- |
@@ -27,8 +23,8 @@
 | **第八章 多模态 Agent** | ✅ | ✅ | 🚧 | ✅ | — | v1/v2 单测（16 项）已验；RTX 4060 已跑通 `visual_agent_reference.py` 三路径对照（直答 `0/4` vs 定位裁剪 `2/4` vs 强制定位失败降级 OCR `2/4`）并归档轨迹 |
 | **第九章 推理部署与 Serving** | ✅ | ✅ | — | 🚧 | — | 本地 Transformers HTTP 已测（预热 2 次，每组 20 请求），vLLM 待 Linux 24GB 验证 |
 | **第十章 开源生态与项目路线** | ✅ | ✅ | — | — | — | 五大方向生态地图与三档实战选题 |
-| **第十一章 手写 ViT/CLIP/MiniLLaVA** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通合成集（训练前后对照 `0% → 100%`）+ **真实 CIFAR-10 自然图像**（`124.1s`，`acc=27.7%`，自动导出 Model Card）+ **HF `PreTrainedModel` 标准导出重载（`max_diff=0`）** |
-| **第十二章 复现与多卡分布式** | ✅ | ✅ | — | ✅ | 🚧 | 已通过 `ddp_minillava_train.py` 复用第 11 章 `MiniLLaVA` 跑通单卡分桶训练（`2.1s`, `100%`）；多卡 DeepSpeed/FSDP 实训待多卡机器实跑 |
+| **第十一章 手写 ViT/CLIP/MiniLLaVA** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通合成集 + **CIFAR-10 自然图像**（`124.1s`，`acc=27.7%`）+ **HF 标准导出重载（`max_diff=0`）**；另含 [训练回归测试](./chapter11/code/tests/test_minillava_repro.py) 与 CPU Notebook 续训复核（留出损失 `0.0165 → 0.0109`） |
+| **第十二章 复现与多卡分布式** | ✅ | ✅ | — | ✅ | 🚧 | 已通过 `ddp_minillava_train.py` 跑通单卡分桶训练（`2.1s`, `100%`）及 CPU 双进程 Gloo 同步（保留 128 / 丢弃 32）；多卡 GPU DeepSpeed/FSDP 待实跑 |
 | **Extra01～03（OCR/多图/长图）** | ✅ | ✅ | — | — | — | 策略拆解、Prompt 与切块代码已补齐 |
 | **Extra04（单卡 24GB 配方）** | ✅ | ✅ | — | 🚧 | — | `ms-swift` + `vLLM` 配方待单卡 24GB 实测 |
 | **Extra05（视频理解）** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通 2f/4f/8f 合成多图采样对照（`2/4 → 4/4 → 4/4`） |
@@ -38,6 +34,7 @@
 | **Extra10（量化与视觉 Token 剪枝）** | ✅ | ✅ | — | ✅ | — | 离线 ToMe/FastV Notebook 已验；RTX 4060 已跑通 `1280/768/512px` 输入缩放（`13/16 → 11/16`，`fp 2/4→0/4`）；4B NF4/AWQ 待 24GB/bnb 实测 |
 | **Extra11（多模态安全与防注入）** | ✅ | ✅ | — | ✅ | — | RTX 4060 已跑通 6 题同模板合成图像间接注入（无防护 `6/6` 被攻破 → 系统隔离 `0/6` 被攻破、`6/6` 答对）与首 token 二选一探针，单一模板，未运行完整 VCD |
 | **Extra12（GUI Agent 与具身智能 VLA）** | ✅ | ✅ | — | ✅ | — | RTX 4060 已跑通 单张合成截图 6 控件桌面 GUI Grounding（`Mean IoU=0.5625`、`Acc@0.5=83.3%`、中心命中 `100%`） |
+| **[零依赖热身：六张小票跨章实验](./projects/RECEIPT_LAB.md)** | ✅ | ✅ | — | — | — | 离线单测覆盖 6 张受控 PNG 生成与第 6 章回放校验（两套 4/6 为手工构造反例，不计入模型能力） |
 | **[旗舰项目：文档问答多路线](./projects/docqa_flagship/README.md)** | ✅ | ✅ | 🚧 | ✅ | — | 见下表：已在 RTX 4060 8GB 独立完成 PNG 16 题回归集、PDF 12 题扩展集与 PDF 8 题冻结留出集实测（附 [8GB 统一启动指南](./projects/docqa_flagship/QUICKSTART_8GB.md)）；24GB `vLLM` 与真实 API 待补 |
 
 ### 旗舰项目 8GB 单卡实验台账（`Qwen/Qwen3-VL-2B-Instruct`，RTX 4060 8GB，2026-12-08）

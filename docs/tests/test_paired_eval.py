@@ -42,6 +42,8 @@ class ScoringTests(unittest.TestCase):
             ("json_fields", '{"total":"58.60"}', '{"total":"58.61"}', False),
             ("json_fields", '{"id":"007"}', '{"id":"7"}', False),
             ("json_fields", '{"id":true}', '{"id":"true"}', False),
+            ("json_fields", '{"total":"58.60"}', '说明：忽略 {草稿}。\n```json\n{"total": "58.60"}\n```', True),
+            ("json_fields", '{"total":"58.60"}', '```json\n{"total": "58.60"}\n```\n```json\n{"total": "99.00"}\n```', False),
         ]:
             with self.subTest(mode=mode, ref=ref, pred=pred):
                 row = sample("q", pred, reference=ref)

@@ -52,11 +52,18 @@ def _numeric_hit(text: str, reference: str) -> bool:
 
 def _json_object(text: str) -> dict | None:
     """允许代码围栏和说明文字，多个相互冲突的对象不择优判分。"""
-    start, end = text.find("{"), text.rfind("}")
-    if start < 0 or end < start:
+    fences = re.findall(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", text, flags=re.I)
+    if len(fences) == 1:
+        candidate = fences[0]
+    elif len(fences) > 1:
         return None
+    else:
+        start, end = text.find("{"), text.rfind("}")
+        if start < 0 or end < start:
+            return None
+        candidate = text[start:end + 1]
     try:
-        obj = json.loads(text[start:end + 1], parse_float=Decimal)
+        obj = json.loads(candidate, parse_float=Decimal)
     except (ValueError, RecursionError):
         return None
     return obj if isinstance(obj, dict) else None
