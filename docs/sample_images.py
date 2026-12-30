@@ -105,14 +105,36 @@ def save_solid_png(path, width, height, r, g, b):
     save_new(path, Canvas(width, height, (r, g, b)).png())
 
 
-def render_sample(kind):
+def render_receipt(quantity=2, *, offset=0, hide_total=False):
+    """复用原小票版式。金额全程使用整数分，税额按分四舍五入。"""
+    if quantity not in (2, 3):
+        raise ValueError("教学小票支持 2 或 3 件商品")
+
+    def money(cents):
+        return f"{cents // 100}.{cents % 100:02d}"
+
+    subtotal = 2764 * quantity
+    tax = (subtotal * 6 + 50) // 100
+    lines = [
+        "DEMO STORE", "2025-03-01", "ITEM    QTY  PRICE", f"BOX       {quantity}  27.64",
+        f"SUBTOTAL    {money(subtotal)}", f"TAX 6%       {money(tax)}",
+    ]
+    if not hide_total:
+        lines.append(f"TOTAL CNY   {money(subtotal + tax)}")
     canvas = Canvas(920, 680, (249, 250, 252))
     canvas.text(30, 25, "SYNTHETIC TEACHING SAMPLE", 2)
+    canvas.rect(180 + offset, 75, 560, 550, (255, 253, 244))
+    for i, line in enumerate(lines):
+        canvas.text(220 + offset, 110 + i * 65, line, 3)
+    return canvas.png()
+
+
+def render_sample(kind):
     if kind == "receipt":
-        canvas.rect(180, 75, 560, 550, (255, 253, 244))
-        for i, line in enumerate(["DEMO STORE", "2025-03-01", "ITEM    QTY  PRICE", "BOX       2  27.64", "SUBTOTAL    55.28", "TAX 6%       3.32", "TOTAL CNY   58.60"]):
-            canvas.text(220, 110 + i * 65, line, 3)
-    elif kind == "error":
+        return render_receipt()
+    canvas = Canvas(920, 680, (249, 250, 252))
+    canvas.text(30, 25, "SYNTHETIC TEACHING SAMPLE", 2)
+    if kind == "error":
         canvas.rect(50, 100, 820, 420, (255, 235, 235))
         canvas.text(90, 150, "DB ERROR", 6, (160, 30, 30))
         canvas.text(90, 245, "E_DB_CONNECT", 5)

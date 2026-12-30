@@ -83,7 +83,7 @@ def levenshtein_distance(a: str, b: str) -> int:
 
 
 def docvqa_anls(prediction: str, ground_truths: list[str], threshold: float = 0.5) -> float:
-    """DocVQA / ST-VQA 标准 ANLS：相似度低于 threshold 时截断为 0。"""
+    """本课 ANLS 口径。统一大小写与连续空白，取多参考最大相似度，等于阈值时保留。"""
     pred = " ".join(prediction.strip().lower().split())
     best = 0.0
     for gt_raw in ground_truths:
