@@ -172,6 +172,16 @@ python docs/chapter5/code/openai_compatible_client.py
 
 修正后，将该样本及预处理配置加入固定对照，检查是否恢复字段正确性，以及是否增加耗时与成本。第六章负责质量判定，第五章提供调用入口，第七章提供用户界面；本章把它们关联到同一请求和配置记录。
 
+### 先手算一次再压测
+
+四次请求共用 2 秒，成功耗时分别为 100、200、900 毫秒，另一次超时。本仓库用成功请求数除以整段墙钟时间，得到 `1.5 QPS`，错误率 `25%`。成功请求按最近秩法取第 `ceil(0.95 × 3) = 3` 项，P95 为 900 毫秒。**若四次全失败，QPS 为 0，P50 和 P95 都为 `null`**，命令以非零状态结束。部分失败也要中断时加 `--fail-on-error`。
+
+```bash
+python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests 8 --warmup 2 --concurrency 2
+```
+
+预热不进统计，`mock` 只检查管线。脚本计时覆盖整次非流式请求，不能从它还原首 token 时间。需要 TTFT、逐 token 延迟或到达率控制时，对照 [vLLM bench serve](https://docs.vllm.ai/en/stable/cli/bench/serve/) 的指标定义与负载参数，保留相同输入再测。
+
 ## 八、章末练习
 
 本节练习调用方式的选择、输入处理与日志设计，用于定位线上请求与离线评测的差异。

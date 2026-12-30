@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 _PROJ = Path(__file__).resolve().parents[1]
 if str(_PROJ) not in sys.path:
@@ -140,8 +141,10 @@ class DocQAFlagshipTests(unittest.TestCase):
                 num_requests=6,
                 concurrency=3,
                 mock=True,
+                model_id="real-model-name",
                 output_path=out_log,
             )
+            self.assertEqual(summary["model"], "mock")
             self.assertEqual(summary["requests"], 6)
             self.assertEqual(summary["ok"], 6)
             self.assertEqual(summary["errors"], 0)
@@ -154,6 +157,31 @@ class DocQAFlagshipTests(unittest.TestCase):
             records = [json.loads(line) for line in out_log.read_text(encoding="utf-8").splitlines()]
             replay = load_mod.summarize_load(records, saved["wall_seconds"], saved["concurrency"])
             self.assertEqual(replay, {key: saved[key] for key in replay})
+
+    def test_load_failures_have_no_success_latency(self):
+        rows = [{"status": "error", "elapsed_ms": 10.0}] * 2
+        failed = load_mod.summarize_load(rows, 2, 1)
+        self.assertEqual((failed["error_rate"], failed["qps"]), (1.0, 0.0))
+        self.assertIsNone(failed["p50_ms"])
+        self.assertIsNone(failed["p95_ms"])
+        partial = load_mod.summarize_load(rows + [{"status": "ok", "elapsed_ms": 50}], 2, 1)
+        self.assertEqual((partial["qps"], partial["p95_ms"]), (0.5, 50.0))
+        with patch.object(load_mod, "run_load_test", return_value=failed), patch.object(
+            sys, "argv", ["benchmark_vllm_load.py"]
+        ), patch("builtins.print"):
+            self.assertEqual(load_mod.main(), 1)
+
+    def test_load_rejects_mixed_or_malformed_measurements(self):
+        ok = {"status": "ok", "elapsed_ms": 5, "mock": True}
+        for records in ([], [ok, dict(ok, mock=False)], [dict(ok, elapsed_ms=-1)],
+                        [dict(ok, queue_ms=float("nan"))], [dict(ok, status="missing")]):
+            with self.subTest(records=records), self.assertRaises(ValueError):
+                load_mod.summarize_load(records, 1, 1)
+        for seconds in (0, float("inf")):
+            with self.assertRaises(ValueError):
+                load_mod.summarize_load([ok], seconds, 1)
+        with patch.object(sys, "argv", ["load", "--max-tokens", "0"]), patch("sys.stderr"), self.assertRaises(SystemExit):
+            load_mod.main()
 
     def test_load_qps_can_be_recomputed_from_saved_duration(self):
         records = [{"status": "ok", "elapsed_ms": 5.0}] * 8
