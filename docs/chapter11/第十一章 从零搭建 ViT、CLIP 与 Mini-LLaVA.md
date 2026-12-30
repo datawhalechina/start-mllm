@@ -75,7 +75,7 @@ class MiniViT(nn.Module):
 
 ### 运行与预期输出（CPU 实测）
 
-用仓库自带的 4 类 32×32 RGB 形状数据集在 CPU 上秒级跑通：
+仓库自带 4 类 32×32 RGB 合成图，在 CPU 上即可完成训练。
 
 ```bash
 python docs/chapter11/code/mini_vit.py --epochs 6
@@ -84,7 +84,7 @@ python docs/chapter11/code/mini_vit.py --epochs 6
 典型输出：
 
 ```text
-[MiniViT] epoch 1/6 loss=0.5139 test_acc=100.0%
+[MiniViT] epoch 1/6 loss=0.5452 test_acc=100.0%
 [MiniViT] epoch 6/6 loss=0.0042 test_acc=100.0%
 forward_features shape: (2, 16, 64) (excludes CLS)
 ```
@@ -117,6 +117,8 @@ def compute_clip_loss(logits: torch.Tensor, mode: str, siglip_bias: torch.Tensor
     raise ValueError(f"未知对比损失模式: {mode}")
 ```
 
+这里的 SigLIP 教学损失对整个 `B × B` 矩阵取均值。[论文](https://arxiv.org/abs/2303.15343)按样本数 `B` 归一化。同一组 logits 和偏置下，前者是后者的 `1/B`。批次大小变化会影响梯度尺度，两种损失的日志数值不能直接比较。脚本每批恰有四个不同类别，避免把相同类别提示当作负例。
+
 ### 运行与指标解读
 
 ```bash
@@ -132,44 +134,35 @@ python docs/chapter11/code/mini_clip.py --loss siglip --epochs 12
 
 ## 四、模块 3：从零写 `MiniLLaVA` 与两阶段训练流程
 
-`MiniLLaVA` 由三段组成，刻意与真实开源 VLM 及 `happy-llm` 现代语言架构完全同构：
+这里用三段小网络演示 LLaVA 式的视觉前缀和两阶段冻结。默认的视觉塔和解码器均从随机参数开始，问题固定，目标只有一个类别 token 和 EOS。它能检验梯度、对齐与换图响应，不能代替预训练模型的开放问答实验。
 
 1. **视觉塔**：冻结的 `MiniViT.forward_features(images)`，输出 `[B, N_v, D_vis]`（本例 `N_v=16`）。
 2. **连接器**：[LLaVA-1.5 §3.3](https://arxiv.org/abs/2310.03744) 两层 GELU MLP（`Linear(D_vis, D_lm) -> GELU -> Linear(D_lm, D_lm)`）。
 3. **现代因果解码器**：`MiniCausalLM`，包含 Pre-Norm [**RMSNorm**](https://arxiv.org/abs/1910.07467)、旋转位置编码 [**RoPE**](https://arxiv.org/abs/2104.09864)、分组查询注意力 [**GQA**](https://arxiv.org/abs/2305.13245) 与门控前馈 [**SwiGLU**](https://arxiv.org/abs/2002.05202)。真实项目里（参考 [TinyLLaVA](https://arxiv.org/abs/2402.14289)），只需把 `MiniCausalLM` 换为 `AutoModelForCausalLM.from_pretrained(...)`、把视觉塔换为 `SigLIP`，即可平滑升级到实用规模。
 
-### 核心代码拆解（摘自 `mini_llava.py`）
+### 用同一组索引取特征和标签
 
-最容易写错的两处逻辑，都在下面这 25 行代码里——**`<image>` 占位符展开 + `-100` 标签同步对齐**，以及 **Stage 1 / Stage 2 冻结边界**：
+先看 [mini_llava.py](./code/mini_llava.py) 的 `expand_multimodal_sequence_spec`。它给出单样本参考答案。真实训练在张量上构建整批索引，避免每张图两次 `.tolist()` 搬回 CPU。为了看清列号，先把视觉长度缩成 3，假设占位符在下标 1。
+
+```text
+候选列       0    1    2    3    4    5    6    7
+特征        BOS  占位   Q    A   EOS   V0   V1   V2
+监督        忽略 忽略 忽略   A   EOS  忽略 忽略 忽略
+应取的列     0    5    6    7    2    3    4
+```
+
+两次 `gather` 共用下标，图像位置从追加的视觉区取值，文本后缀跳过占位符。代码只支持每行恰好一张图、固定视觉长度且没有文本 padding 的教学批次。
 
 ```python
-def set_training_stage(self, stage: int) -> None:
-    for p in self.vision_encoder.parameters():
-        p.requires_grad = False          # 两阶段均冻结视觉编码器
-    for p in self.connector.parameters():
-        p.requires_grad = True           # 两阶段均训练 Connector
-    for p in self.llm.parameters():
-        p.requires_grad = (stage == 2)   # Stage 1 冻结 LLM，Stage 2 解冻联合训练
-
-def prepare_multimodal_embeds(self, images, input_ids, labels):
-    # 视觉塔在最前端且全冻结，可以用 no_grad 省显存
-    with torch.no_grad():
-        vis_feats = self.vision_encoder.forward_features(images)  # [B, 16, D_vis]
-    # Connector 必须保留计算图；后续传进 llm.forward_embeds 时也绝不能套 no_grad
-    vis_embeds = self.connector(vis_feats)                        # [B, 16, D_lm]
-    n_vis = vis_embeds.shape[1]
-
-    batch_embeds, batch_labels = [], []
-    for i in range(input_ids.shape[0]):
-        pos, _, aligned_lbl = expand_multimodal_sequence_spec(
-            input_ids[i].tolist(), labels[i].tolist(), self.image_token_id, n_vis
-        )
-        prefix_emb = self.llm.embed_tokens(input_ids[i, :pos])
-        suffix_emb = self.llm.embed_tokens(input_ids[i, pos + 1:])
-        batch_embeds.append(torch.cat([prefix_emb, vis_embeds[i], suffix_emb], dim=0))
-        batch_labels.append(torch.tensor(aligned_lbl, dtype=labels.dtype, device=labels.device))
-    return torch.stack(batch_embeds, dim=0), torch.stack(batch_labels, dim=0)
+# pos 的形状为 [B, 1]，表示每行图像标记的位置
+col = torch.arange(n_text + n_vis - 1, device=input_ids.device)[None, :]
+offset = col - pos
+index = torch.where(offset < 0, col, torch.where(offset < n_vis, n_text + offset, col - n_vis + 1))
+embeds = source.gather(1, index.unsqueeze(-1).expand(-1, -1, source.size(-1)))
+aligned_labels = targets.gather(1, index)
 ```
+
+`set_training_stage(1)` 只打开连接器的梯度。冻结视觉塔时可在 `no_grad` 内提取特征。冻结解码器参数时仍需记录其输入梯度，否则损失无法训练连接器。第二阶段开启解码器，只有传入 `--unfreeze-vision-stage2` 才同时训练视觉塔。
 
 展开前后每条样本的长度与标签对齐关系如下：
 
@@ -180,30 +173,53 @@ def prepare_multimodal_embeds(self, images, input_ids, labels):
 展开后 labels  : [-100, -100 x 16,           -100, ANS, EOS]         (len = 20)
 ```
 
-### 运行与预期输出（CPU 实测）
+### 用同一批留出图复核训练、推理和续训
+
+在仓库根目录执行。保存目录应是新的，Notebook 会为每次训练创建独立目录。
 
 ```bash
-# 训练并保存 config.json + model.pt + train_metrics.jsonl，同时自动校验重载一致性
 python docs/chapter11/code/mini_llava.py --stage1-epochs 6 --stage2-epochs 12 --save-dir output/mini_llava_ckpt
-
-# 从已保存目录恢复权重继续训练或推理验证
-python docs/chapter11/code/mini_llava.py --resume-from output/mini_llava_ckpt --stage1-epochs 0 --stage2-epochs 2
+python docs/chapter11/code/infer_minillava.py --ckpt output/mini_llava_ckpt --num-samples 40
+python docs/chapter11/code/mini_llava.py --resume-from output/mini_llava_ckpt --stage1-epochs 0 --stage2-epochs 2 --save-dir output/mini_llava_resumed
+python docs/chapter11/code/infer_minillava.py --ckpt output/mini_llava_resumed --num-samples 40
 ```
 
-典型输出：
+| 先看哪里 | 应怎样核对 |
+| --- | --- |
+| 训练后 `normal loss` 与推理的 `fixed_samples_loss` | 同一检查点、同一设备、同一批 40 张图应在数值精度内吻合。`fixed_samples_correct` 只数答案命中，损失还包含 EOS |
+| `swapped_label_changes` | 换图采用循环移动，保留原标签计算损失。合成数据应为 40/40，真实图可能换到同一类。原图损失更低说明模型对这次干预敏感，仍可能只看颜色等捷径 |
+| `train_metrics.jsonl` 和 `training_state.pt` | 续训追加两轮，原目录保留 18 行记录，新目录应有 20 行，最后一行是 Stage 2 的第 14 轮 |
+| 保存后重载 | 校验固定输入的最大 logits 偏差小于 `1e-6`。这只验证序列化一致。轮次不足时会明确跳过视觉阈值验收 |
 
-```text
-[MiniLLaVA Stage 1] epoch 1/6 loss=3.0325
-[MiniLLaVA Stage 1] epoch 6/6 loss=2.2705
-[MiniLLaVA Stage 2] epoch 3/12 loss=1.1392
-[MiniLLaVA Stage 2] epoch 12/12 loss=0.0775
-Visual evidence check: normal loss=0.0658 (acc=100.0%), swapped=2.7001, zero=2.0174
-self-test: PASS (2-stage freeze/unfreeze grad flow + visual counterfactual test)
+**固定种子为何还不够**　合成器在同一个随机数生成器上先生成 160 张训练图，再生成 40 张留出图。若为节省时间只生成前 16 张就开始抽取测试噪声，第 4 张测试图会与第 20 张训练图相同。训练、推理和导出现在共用 `make_minillava_splits()`。对照[回归测试](./code/tests/test_minillava_repro.py)可以看到这个反例。
+
+CIFAR-10 检查点有 10 个类别，评测留出集时须指定 `--cifar10-dir`。传入 `--image` 只做单图预测，不能计算留出集准确率。
+
+**一次 CPU 复核记录**　Windows、Python 3.12、PyTorch 2.6.0+cpu、2 个计算线程、种子 42，按上述命令训练与续训。对照关注同一检查点的两次读数，不要求不同平台的末位小数一致。
+
+| 检查点 | 原图 loss | 独立推理 loss | 答案命中 | 换图 loss | 全零图 loss | 重载最大偏差 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stage 1 跑 6 轮，Stage 2 跑 12 轮 | 0.0165 | 0.0165 | 40/40 | 3.2559 | 2.4416 | 0 |
+| Stage 2 追加 2 轮 | 0.0109 | 0.0109 | 40/40 | 3.4104 | 2.5438 | 0 |
+
+两行准确率相同，损失仍在变。预测概率可以改变而最高概率的类别不变，且这里还监督 EOS。继续调参请另设验证集，反复查看同一批留出题会影响对泛化的判断。
+
+### 可选实验 · 导出前后能否得到同一组预测
+
+若要使用 Transformers 的保存与重载接口，额外安装对应依赖，再用上一节保存的合成检查点做一次对照。
+
+```bash
+python -m pip install "transformers==4.57.6" safetensors
+python docs/chapter11/code/hf_export_minillava.py --ckpt output/mini_llava_ckpt --export-dir output/mini_llava_hf
 ```
 
-注意最后两道硬验收：
-- **Stage 1 梯度检查**：脚本自动断言每次反向传播后 `llm` 所有参数 `.grad is None`，而 `connector` 收到非零梯度——用代码实证“冻结 LLM 不等于给 LLM 前向套 `no_grad()`”。
-- **视觉证据反事实对照**：`normal loss = 0.0658 (acc=100.0%)` 远低于错位换图（`swapped = 2.7001`）和全零黑图（`zero = 2.0174`），证明模型确实在靠图像特征作答，而不是背文本模板。
+导出目录要新建或留空。核对四张固定样本的 `fixed_preds` 和 `max_diff`。省略 `--ckpt` 只会演示随机模型的序列化，指定不存在的路径会报错。这里用脚本中的自定义模型类重载，换到另一台机器时仍需带上相应代码。
+
+### 为什么要单独检查问题位置和末批损失
+
+从 `[BOS, IMG, Q, A, EOS]` 开始，16 个视觉向量插入后，`A` 和 `EOS` 位于 18、19。损失函数内部已移位，所以用 17 的 logits 预测 A，用 18 预测 EOS。**只替换 A 的输入，位置 17 的 logits 应保持不变。** 即使训练损失很低，这个测试仍能抓住因果掩码错误。
+
+再看记录的 epoch loss。假设 128 条样本的批均值为 1，末批 32 条为 3，真实样本均值是 `(128 × 1 + 32 × 3) / 160 = 1.4`。本例每条恰有两个监督 token。若答案变长且训练目标为 token 平均，汇总时应使用有效目标数加权。
 
 ---
 
@@ -223,7 +239,7 @@ python -m unittest discover -s docs/chapter11/code/tests -v
 <summary>参考答案</summary>
 
 1. 视觉编码器在前向最前端且没有上游可训练参数，不需要反向图；而 `connector` 位于 `llm` 上游，损失由 `llm` 输出头算出，必须让梯度流回 `connector`。
-2. 序列总长会比 `labels` 长度多 15，在 `shift_logits.view(-1)` 与 `shift_labels.view(-1)` 对齐时触发元素总数不匹配的 `RuntimeError`。
+2. 序列总长会比 `labels` 长度多 15，在 `shift_logits.reshape(-1, vocab_size)` 与 `shift_labels.view(-1)` 对齐时因预测数和目标数不同而报错。
 3. 对比损失会持续推高 `logit_scale` 让温度趋近于 0，导致 `logits` 数值急剧放大、softmax 饱和甚至梯度爆炸或 `NaN`。
 
 </details>

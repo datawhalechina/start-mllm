@@ -3,10 +3,7 @@
 from __future__ import annotations
 
 import argparse
-from decimal import Decimal, InvalidOperation
-import json
 import math
-import re
 import statistics
 import sys
 from pathlib import Path
@@ -14,7 +11,9 @@ from pathlib import Path
 _DOCS = Path(__file__).resolve().parents[2]
 if str(_DOCS) not in sys.path:
     sys.path.insert(0, str(_DOCS))
+from learner_compare import is_dry_run, load_results, markdown_cell, paired_markdown
 from learner_io import validate_output_paths
+from learner_scoring import answer_text, score_prediction
 
 
 def _try_utf8_stdio() -> None:
@@ -29,174 +28,55 @@ def _try_utf8_stdio() -> None:
             pass
 
 
-def _load_rows(path: Path) -> list[dict]:
-    rows: list[dict] = []
-    with path.open("r", encoding="utf-8") as f:
-        for line in f:
-            line = line.strip()
-            if not line:
-                continue
-            rows.append(json.loads(line))
-    return rows
-
-
-_NEGATION_PREFIX = (
-    r"(?:不是|不为|不等于|(?<![东南西北中])非|(?<![a-z])not|!=)"
-    r"""[\s"'`*（(“‘「『]*"""
-)
-_NUMBER_RE = re.compile(
-    rf"(?P<negated>{_NEGATION_PREFIX}(?:[$¥￥]\s*)?)?"
-    r"(?P<value>[+-]?\d+(?:,\d{3})*(?:\.\d+)?)",
-    flags=re.IGNORECASE,
-)
-
-
-def _extract_final_segment(text: str) -> str:
-    """提取回答的最终结论片段，降低前文铺垫或否定项造成的误判。"""
-    markers = (
-        "最终答案：", "最终答案:", "答案是：", "答案是:", "答案为：", "答案为:",
-        "答案：", "答案:", "因此，", "因此", "所以，", "所以", "结论：", "结论:",
-    )
-    best_pos = -1
-    best_len = 0
-    for marker in markers:
-        pos = text.rfind(marker)
-        if pos > best_pos:
-            best_pos = pos
-            best_len = len(marker)
-    if best_pos != -1:
-        tail = text[best_pos + best_len :].strip()
-        if tail:
-            return tail
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    return lines[-1] if lines else text.strip()
-
-
-def _extract_json_object(text: str) -> dict | None:
-    stripped = text.strip()
-    fence = re.search(r"```(?:json)?\s*(\{[\s\S]*?\})\s*```", stripped)
-    candidates = [fence.group(1)] if fence else []
-    candidates.append(stripped)
-    start = stripped.find("{")
-    end = stripped.rfind("}")
-    if start != -1 and end > start:
-        candidates.append(stripped[start : end + 1])
-    for cand in candidates:
-        try:
-            obj = json.loads(cand)
-            if isinstance(obj, dict):
-                return obj
-        except json.JSONDecodeError:
-            continue
-    return None
-
-
-def _is_dry_run_rows(rows: list[dict]) -> bool:
-    """区分自检（dry_run / mock）与真实评测，禁止单文件内混杂，兼容无标记旧日志。"""
-    flags = {bool(r.get("dry_run") or r.get("mock")) for r in rows}
-    if len(flags) > 1:
-        raise ValueError("cannot mix dry-run/mock and model evaluation rows in one summary")
-    return flags == {True}
-
-
-def _json_values_match(pred_val: object, ref_val: object) -> bool:
-    ps = str(pred_val).strip().lower()
-    rs = str(ref_val).strip().lower()
-    if ps == rs:
-        return True
-    try:
-        return abs(Decimal(ps.replace(",", "")) - Decimal(rs.replace(",", ""))) <= Decimal("0.01")
-    except InvalidOperation:
-        return False
-
-
 def _rough_ref_hit(row: dict, match_mode: str = "substring") -> bool:
-    """按指定规则核验 reference 与 prediction：substring / numeric / json_fields（含格式否定防护）。"""
-    ref = (row.get("reference") or "").strip()
-    if not ref or row.get("status") != "ok":
-        return False
-    pred = (row.get("prediction") or "").strip()
-    if not pred:
-        return False
-    if match_mode == "numeric":
-        ref_clean = ref.replace(",", "")
-        try:
-            ref_float = float(ref_clean)
-            target = Decimal(ref_clean)
-        except (ValueError, InvalidOperation):
-            return False
-        if not math.isfinite(ref_float):
-            return False
-        for segment in [_extract_final_segment(pred), *reversed(pred.splitlines())]:
-            for match in reversed(list(_NUMBER_RE.finditer(segment))):
-                value = Decimal(match["value"].replace(",", ""))
-                if match["negated"]:
-                    if value == target:
-                        return False
-                    continue
-                return abs(value - target) <= Decimal("0.01")
-        return False
-    if match_mode == "json_fields":
-        ref_obj = _extract_json_object(ref)
-        pred_obj = _extract_json_object(pred)
-        if ref_obj is None or pred_obj is None:
-            return False
-        return all(k in pred_obj and _json_values_match(pred_obj[k], v) for k, v in ref_obj.items())
-    final_seg = _extract_final_segment(pred)
-    escaped = re.escape(ref)
-    neg_pattern = re.compile(_NEGATION_PREFIX + escaped, flags=re.IGNORECASE)
-    cleaned = neg_pattern.sub(" ", final_seg)
-    return re.search(rf"(?<![A-Za-z0-9_-]){escaped}(?![A-Za-z0-9_-])", cleaned, flags=re.IGNORECASE) is not None
+    return row.get("status") == "ok" and score_prediction(
+        row.get("prediction", ""), row.get("reference", ""), match_mode
+    )
 
 
 def summarize(rows: list[dict], *, match_mode: str = "substring") -> dict:
-    dry_run = _is_dry_run_rows(rows)
+    dry_run = is_dry_run(rows)
     n = len(rows)
-    ok = sum(1 for r in rows if r.get("status") == "ok")
-    err = n - ok
-    ref_ok = [r for r in rows if (r.get("reference") or "").strip() and r.get("status") == "ok"]
-    hits = sum(1 for r in ref_ok if _rough_ref_hit(r, match_mode=match_mode))
-    ref_total = sum(1 for r in rows if (r.get("reference") or "").strip())
-    ref_den = len(ref_ok)
-    hit_rate = (hits / ref_den) if ref_den else None
-
-    times = [
-        float(r["elapsed_seconds"])
-        for r in rows
-        if r.get("status") == "ok" and isinstance(r.get("elapsed_seconds"), (int, float))
-    ]
-    mean_t = statistics.mean(times) if times else None
-    median_t = statistics.median(times) if times else None
-
+    ok = ref_total = ref_den = hits = 0
+    times = []
     by_tag: dict[str, dict[str, int]] = {}
     for r in rows:
+        succeeded = r.get("status") == "ok"
+        labeled = bool(answer_text(r.get("reference")))
+        hit = succeeded and labeled and _rough_ref_hit(r, match_mode)
+        ok += succeeded
+        ref_total += labeled
+        ref_den += succeeded and labeled
+        hits += hit
+        elapsed = r.get("elapsed_seconds")
+        if succeeded and type(elapsed) in (float, int) and math.isfinite(elapsed) and elapsed >= 0:
+            times.append(elapsed)
+
         tags = r.get("tags") or []
         if not isinstance(tags, list):
             continue
-        for t in tags:
-            if not isinstance(t, str):
-                continue
+        for t in dict.fromkeys(tag for tag in tags if isinstance(tag, str)):
             bucket = by_tag.setdefault(t, {"n": 0, "ok": 0, "ref_ok": 0, "hit": 0})
             bucket["n"] += 1
-            if r.get("status") == "ok":
-                bucket["ok"] += 1
-            if (r.get("reference") or "").strip() and r.get("status") == "ok":
-                bucket["ref_ok"] += 1
-                if _rough_ref_hit(r, match_mode=match_mode):
-                    bucket["hit"] += 1
+            bucket["ok"] += succeeded
+            bucket["ref_ok"] += succeeded and labeled
+            bucket["hit"] += hit
 
     return {
         "dry_run": dry_run,
+        "match_mode": match_mode,
         "n": n,
         "ok": ok,
-        "err": err,
+        "err": n - ok,
         "ref_den": ref_den,
         "ref_total": ref_total,
         "end_to_end_hit_rate": (hits / ref_total) if ref_total else None,
         "rough_hits": hits,
-        "rough_hit_rate": hit_rate,
-        "latency_mean": mean_t,
-        "latency_median": median_t,
+        "rough_hit_rate": (hits / ref_den) if ref_den else None,
+        "latency_mean": statistics.mean(times) if times else None,
+        "latency_median": statistics.median(times) if times else None,
+        "latency_p95": sorted(times)[math.ceil(0.95 * len(times)) - 1] if times else None,
+        "latency_n": len(times),
         "by_tag": by_tag,
     }
 
@@ -207,9 +87,12 @@ def _format_text_section(label: str, s: dict) -> str:
         f"=== {title} ===",
         f"样本数: {s['n']}, status=ok: {s['ok']}, status=error: {s['err']}",
     ]
+    if s["dry_run"]:
+        lines.append(f"自检回放参考答案，未调用模型。判分通过 {s['rough_hits']}/{s['ref_den']}（含参考答案的成功行）。")
+        return "\n".join(lines) + "\n\n"
     if s["ref_den"]:
         lines.append(
-            f"含 reference 且 ok: {s['ref_den']}, 粗粒度子串命中: {s['rough_hits']} "
+            f"含 reference 且 ok: {s['ref_den']}, 粗粒度命中（{s['match_mode']}）: {s['rough_hits']} "
             f"({s['rough_hit_rate']:.1%})"
         )
     else:
@@ -220,7 +103,10 @@ def _format_text_section(label: str, s: dict) -> str:
             f"({s['end_to_end_hit_rate']:.1%})"
         )
     if s["latency_mean"] is not None:
-        lines.append(f"耗时(s): mean={s['latency_mean']:.3f}, median={s['latency_median']:.3f}")
+        lines.append(
+            f"耗时(s): n={s['latency_n']}, mean={s['latency_mean']:.3f}, "
+            f"median={s['latency_median']:.3f}, P95={s['latency_p95']:.3f}"
+        )
     if s["by_tag"]:
         lines.append("按 tags（在 ok 子集上有 reference 时统计 hit/ref_ok）：")
         for tag in sorted(s["by_tag"]):
@@ -235,16 +121,14 @@ def _format_text_section(label: str, s: dict) -> str:
 
 
 def _format_markdown_table(names: list[str], stats: list[dict]) -> str:
-    modes = {bool(s.get("dry_run")) for s in stats}
-    if len(modes) > 1:
-        raise ValueError("cannot mix dry-run/mock and model evaluation files in --compare")
-    dry_run = modes == {True}
-    headers = ["指标（dry-run 自检）" if dry_run else "指标", *names]
+    dry_run = is_dry_run(stats)
+    headers = ["指标（dry-run 自检）" if dry_run else "指标", *map(markdown_cell, names)]
     rows_out: list[list[str]] = []
 
     def row(metric: str, cells: list[str]) -> None:
         rows_out.append([metric, *cells])
 
+    row("判分规则", [s["match_mode"] for s in stats])
     row("样本数", [str(s["n"]) for s in stats])
     row("status=ok", [str(s["ok"]) for s in stats])
     row("status=error", [str(s["err"]) for s in stats])
@@ -264,6 +148,11 @@ def _format_markdown_table(names: list[str], stats: list[dict]) -> str:
         row(
             "端到端参考命中率（失败计未命中）",
             [f"{s['end_to_end_hit_rate']:.1%}" if s["end_to_end_hit_rate"] is not None else "n/a" for s in stats],
+        )
+        row("有耗时记录的成功样本", [str(s["latency_n"]) for s in stats])
+        row(
+            "P95 耗时(s)",
+            [f"{s['latency_p95']:.3f}" if s["latency_p95"] is not None else "n/a" for s in stats],
         )
         row(
             "平均耗时(s)",
@@ -289,7 +178,7 @@ def parse_args() -> argparse.Namespace:
         "-c",
         action="append",
         default=[],
-        help="可多次传入，与主文件并列对比（Markdown 表）",
+        help="可多次传入，同一评测集按唯一 id 与主文件配对（Markdown 表）",
     )
     p.add_argument(
         "--markdown",
@@ -342,9 +231,16 @@ def main() -> None:
     if len(labels) < len(paths):
         labels = labels + default_labels[len(labels) :]
     labels = labels[: len(paths)]
+    if len(set(labels)) < len(labels):
+        labels = [f"{i} · {label}" for i, label in enumerate(labels, 1)]
 
     match_mode = getattr(args, "match_mode", "substring")
-    stats_list = [summarize(_load_rows(p), match_mode=match_mode) for p in paths]
+    try:
+        runs = [load_results(p) for p in paths]
+        stats_list = [summarize(rows, match_mode=match_mode) for rows in runs]
+        paired = paired_markdown(labels, runs, lambda r: _rough_ref_hit(r, match_mode))
+    except (ValueError, OSError) as exc:
+        raise SystemExit(f"评测日志有误：{exc}") from exc
 
     chunks: list[str] = []
     if args.markdown:
@@ -356,7 +252,7 @@ def main() -> None:
             chunks.append("--- Markdown（便于粘贴进笔记/报告）---\n")
             chunks.append(_format_markdown_table(labels, stats_list))
 
-    report = "".join(chunks)
+    report = "".join(chunks) + paired
     if output_path is not None:
         output_path.write_text(report, encoding="utf-8")
     else:

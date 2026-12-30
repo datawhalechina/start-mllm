@@ -4,6 +4,10 @@
 
 ---
 
+## 开始之前 · 用 CPU 检查输入和评分
+
+没有显卡或尚未下载模型，可以先运行 `python docs/projects/receipt_lab.py`，再按[六张小票的离线步骤](./RECEIPT_LAB.md#run-cases)生成数据、回放响应。检查六个样本 ID 都在且没有失败请求。要练习分析实测输出，可复查[旗舰项目归档](./docqa_flagship/README.md#ocr-paired-replay)。这两步都无需访问模型服务。
+
 ## 路线 A：DocQA 8GB 端到端文档问答、本地 HTTP 压测与视觉 Agent
 
 ### 1. 前置条件

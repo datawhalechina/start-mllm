@@ -1,8 +1,10 @@
-# 旗舰项目：可复现的多模态文档问答系统（三路线对照 + vLLM 压测）
+# 旗舰项目：可复现的多模态文档问答系统（五路线对照与 vLLM 压测）
 
 本项目把 [第五章（推理）](../../chapter5/第五章%20动手跑通你的第一个%20VLM.md)、[第六章（评测）](../../chapter6/第六章%20评测体系与工程选型.md)、[第七章（Demo）](../../chapter7/第七章%20构建一个图像问答%20Demo.md)、[第九章（Serving）](../../chapter9/第九章%20推理部署与%20Serving.md) 与 [Extra01（OCR 与文档理解）](../../Extra-Chapter/Extra01-OCR与文档理解专题.md) 串成一条端到端可复现路线，围绕同一个核心工程问题给出可验证的答案：
 
-> **使用同一个模型（默认 `Qwen/Qwen3-VL-4B-Instruct`），在普通文本、密集表格、模拟扫描件和跨页问答四类文档上，直接喂整页图像、加 OCR 辅助、按需裁剪放大三条路线，准确率和 P95 延迟各变了多少？**
+> **同一个模型读普通文本、密集表格、模拟扫描件、跨页文档和微缩文字时，整页输入、OCR 辅助和裁剪放大各能解决哪些错题？分别要付出多少延迟？**
+
+PNG 评测把 OCR 分为模拟文本和真实识别，把裁剪分为标注框和自主定位，共五条路线。PDF 扩展集和留出集比较整页、真实 OCR、自主裁剪三条路线。先从[不需要显卡的归档对比](#ocr-paired-replay)看一遍结果，再决定要复跑哪一条。
 
 > **8GB 单卡统一启动入口**：如果你使用 Windows + 8GB NVIDIA 显卡（如 RTX 4060），直接看一页式实操与干净目录复跑记录：[QUICKSTART_8GB.md](./QUICKSTART_8GB.md)。
 
@@ -36,7 +38,7 @@ python -m unittest discover -s docs/projects/docqa_flagship/tests -v
 
 ---
 
-## 二、双入口运行：同一套脚本支持 API 与本地 GPU
+## 二、选择运行环境
 
 ### 入口 A：无本地 GPU（云端 OpenAI 兼容 API）
 
@@ -48,7 +50,7 @@ export MODEL_ID="Qwen/Qwen3-VL-4B-Instruct"
 
 ### 入口 B：本地单卡 8GB～24GB GPU（`Transformers` 直跑，无需 `vLLM`，Windows / Linux 通用）
 
-8GB 显存单卡可直接用 `Qwen/Qwen3-VL-2B-Instruct`（BF16 实测峰值显存约 `4.3 GiB`）；24GB 单卡可将 `--model` 替换为 `Qwen/Qwen3-VL-4B-Instruct`：
+8GB 显存单卡可从 `Qwen/Qwen3-VL-2B-Instruct` 开始。早期三路线记录的 `4.3 GiB` 不能当作 v1.1.0 的显存上限。加入高分辨率页面后，下文历史实测的整页路线峰值已达 `7541.7 MiB`。显存紧张时可加 `--max-image-side 1280`，并在报告中记录分辨率变化。24GB 单卡的 4B 配方仍待复测。
 
 ```bash
 python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --route full_page  --output output/docqa_full.jsonl
@@ -73,7 +75,31 @@ export MODEL_ID="Qwen/Qwen3-VL-4B-Instruct"
 
 ---
 
-## 三、同模型三路线对照实验与汇总
+## 三、同一评测集上的路线对比
+
+<a id="ocr-paired-replay"></a>
+
+### 先看一次总分相同的实测
+
+在仓库根目录执行下面一行，直接读取随书归档。只需 Python 标准库，不会重新推理或修改日志。
+
+```bash
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare docs/projects/docqa_flagship/results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl docs/projects/docqa_flagship/results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr_budgeted.jsonl
+```
+
+两份日志的路线都叫 `real_ocr`。用第一个文件作基线，第二个是预算版。两版端到端准确率都是 **12/16**，其中 11 题均答对，3 题均未答对，另有 2 题的得分改变。对照[原版](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl)与[预算版](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr_budgeted.jsonl)，还可以看到请求状态的变化。
+
+| 题号 | 原版 | 预算版 | 复核时看什么 |
+| --- | --- | --- | --- |
+| `docqa-013` | 请求失败 | 答对 | `NODE-024` 所在行的校验码 `CHK-7391` |
+| `docqa-014` | 请求失败 | 答错 | 预测 `AUD9482X7` 漏掉了参考编号 `AUD-9482-X7` 的连字符 |
+| `docqa-007` | 答对 | 答错 | 实付金额为 `70.00`，需回看票据和 OCR 文本。仅凭保留的块数无法判定错因 |
+
+这里有两次请求恢复，只有一次变成新增命中。若只算请求成功的题，分母又会从 14 变成 16。两版同时改动了 OCR 预算和图像尺寸等条件，不能把观察到的差异归给某一项改动。下一轮可先固定图像尺寸，只变更 `--max-ocr-chars`。
+
+`--compare` 按唯一 `id` 对齐各文件，核对参考答案及双方均有的题面、题型、版本等信息。它读取日志保存的布尔值 `correct`，不会用今天的规则改写历史分数。不同版本的判分结果应先用同一套规则复核。请分别比较 PNG、PDF 扩展集和 PDF 留出集。更多指标解释见[第六章](../../chapter6/第六章%20评测体系与工程选型.md#paired-eval)。
+
+### 再跑三条基础路线
 
 固定 `temperature=0.0`、`max_tokens=256`，依次运行三条路线并自动输出 Markdown 对比表：
 

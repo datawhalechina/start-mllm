@@ -1,4 +1,5 @@
 import argparse
+import hashlib
 import json
 import os
 import sys
@@ -9,6 +10,7 @@ _DOCS = Path(__file__).resolve().parents[2]
 if str(_DOCS) not in sys.path:
     sys.path.insert(0, str(_DOCS))
 from learner_io import to_data_url, validate_output_paths
+from learner_scoring import answer_text
 
 try:
     from dotenv import load_dotenv
@@ -108,7 +110,7 @@ def parse_args() -> argparse.Namespace:
         "--output",
         "-o",
         default=None,
-        help="输出结果路径（默认环境变量 OUTPUT_PATH，或 eval_results.jsonl / dry-run 时为 eval_results_dry_run.jsonl）",
+        help="实测默认读 OUTPUT_PATH 或写 eval_results.jsonl，自检默认单独写 eval_results_dry_run.jsonl",
     )
     parser.add_argument(
         "--base-url",
@@ -159,7 +161,8 @@ def main() -> None:
 
     raw_output = args.output
     if raw_output is None:
-        raw_output = os.environ.get("OUTPUT_PATH") or ("eval_results_dry_run.jsonl" if dry_run else "eval_results.jsonl")
+        # .env.example 的 OUTPUT_PATH 指向实测文件，自检不能隐式复用它。
+        raw_output = "eval_results_dry_run.jsonl" if dry_run else os.getenv("OUTPUT_PATH") or "eval_results.jsonl"
 
     dataset_path = _resolve_path_arg(args.dataset)
     output_path = _resolve_path_arg(raw_output)
@@ -197,9 +200,10 @@ def main() -> None:
             }
             try:
                 data_url = to_data_url(str(_resolve_image_path(sample["image"], dataset_path=dataset_path)))
+                # 对实际发送的图像数据 URL 做摘要，不在日志中保存图片内容或本机路径。
+                result["image_sha256"] = hashlib.sha256(data_url.encode("ascii")).hexdigest()
                 if dry_run:
-                    _ = data_url
-                    answer = sample.get("reference") or "DRY_RUN_OK"
+                    answer = answer_text(sample.get("reference")) or "DRY_RUN_OK"
                 else:
                     response = client.chat.completions.create(
                         model=model_name,

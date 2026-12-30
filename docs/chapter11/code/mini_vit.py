@@ -6,7 +6,7 @@
   - Pre-Norm 多头自注意力编码块
   - forward_features() 输出去掉 CLS 的 [B, N, D_v] patch 序列供下游 VLM 复用
 
-默认在合成 4 类 32x32 视觉形状数据集上秒级运行；有 GPU 时可传入 --cifar10-dir 验证 >80% 准确率。
+默认在合成 4 类 32x32 视觉形状数据集上运行。传入 --cifar10-dir 可在 CIFAR-10 上训练并测量准确率。
 从仓库根运行：python docs/chapter11/code/mini_vit.py --epochs 4
 """
 
@@ -100,7 +100,7 @@ def make_synthetic_shape_dataset(
     image_size: int = 32,
     seed: int = 42,
 ):
-    """生成 4 类 32x32 RGB 形状图像（红横条、绿竖条、蓝斜线、黄边框），CPU 可秒级收敛。"""
+    """生成 4 类 32x32 RGB 形状图像（红横条、绿竖条、蓝斜线、黄色上下两条边）。"""
     gen = torch.Generator().manual_seed(seed)
 
     def build_split(count: int):
@@ -148,6 +148,8 @@ def main() -> None:
     parser.add_argument("--lr", type=float, default=3e-3)
     parser.add_argument("--cifar10-dir", default="", help="可选：提供 CIFAR-10 数据目录以替代内置合成形状集")
     args = parser.parse_args()
+    if args.epochs < 1 or args.batch_size < 1:
+        parser.error("--epochs 和 --batch-size 必须为正整数")
 
     torch.manual_seed(42)
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
@@ -186,9 +188,9 @@ def main() -> None:
             optimizer.zero_grad()
             loss.backward()
             optimizer.step()
-            total_loss += float(loss.item())
+            total_loss += float(loss.item()) * len(xb)
         acc = evaluate(model, test_loader, device)
-        print(f"[MiniViT] epoch {epoch}/{args.epochs} loss={total_loss / len(train_loader):.4f} test_acc={acc*100:.1f}%")
+        print(f"[MiniViT] epoch {epoch}/{args.epochs} loss={total_loss / len(train_ds):.4f} test_acc={acc*100:.1f}%")
 
     sample_x = next(iter(test_loader))[0][:2].to(device)
     feats = model.forward_features(sample_x)

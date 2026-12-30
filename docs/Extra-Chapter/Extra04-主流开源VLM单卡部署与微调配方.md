@@ -89,9 +89,16 @@ vllm serve output/qwen3vl_4b_merged \
   --port 8000
 ```
 
-服务启动后，可直接运行：
-1. **场景小评测（第六章）**：`python docs/chapter6/code/eval_vlm_dataset.py --model qwen3vl-merged` + `python docs/chapter6/code/summarize_eval_results.py eval_results.jsonl --match-mode numeric`；
-2. **标准基准（[VLMEvalKit](https://arxiv.org/abs/2407.11691) / [LMMs-Eval](https://arxiv.org/abs/2407.12772)）**：固定同套基线与微调权重跑 `MMBench_DEV_CN`、`OCRBench` 与 `POPE`，记录前后分差与耗时变化。
+服务启动后，在仓库根目录用[第六章的场景评测](../chapter6/第六章%20评测体系与工程选型.md#paired-eval)检查接口。示例集的三条参考答案均为文字，默认按子串粗筛。只有参考答案都是数值且单位统一时才加 `--match-mode numeric`。
+
+```bash
+python -m pip install -r docs/chapter6/code/requirements.txt
+python docs/chapter6/code/create_placeholder_images.py
+python docs/chapter6/code/eval_vlm_dataset.py --dataset docs/chapter6/code/sample_eval_dataset.jsonl --base-url http://127.0.0.1:8000/v1 --model qwen3vl-merged --output eval_results.jsonl
+python docs/chapter6/code/summarize_eval_results.py eval_results.jsonl
+```
+
+验证微调收益时，用相同题目分别评测基线与微调模型，保留两份结果再逐题对比。公开基准可用 [VLMEvalKit](https://arxiv.org/abs/2407.11691) 或 [LMMs-Eval](https://arxiv.org/abs/2407.12772) 跑 `MMBench_DEV_CN`、`OCRBench` 与 `POPE`，记录前后分差与耗时变化。
 
 ## 三、InternVL3.5 与 MiniCPM-V 4.x / Gemma 3 适配差异提示
 
@@ -99,6 +106,12 @@ vllm serve output/qwen3vl_4b_merged \
 | --- | --- | --- |
 | **InternVL3.5 / 3** | 动态分块上限 `max_dynamic_patch` 直接影响显存，24GB 单卡建议先设为 `6`；HF 版可直接走 `AutoModelForImageTextToText` | [LMDeploy](https://lmdeploy.readthedocs.io/en/latest/multi_modal/vl_pipeline.html) 或 `vLLM` |
 | **MiniCPM-V 4.x / Gemma 3** | MiniCPM-V 视觉压缩比高适合多图；Gemma 3 4B/12B 原生支持 128K 上下文与 `AutoModelForImageTextToText` | `vLLM` / `SGLang` |
+
+### 先做一次最小可复现试跑
+
+用同一组[六题](../projects/RECEIPT_LAB.md)比较两条启动命令。第一轮固定权重与处理器版本、单图尺寸上限、生成上限和解码方式，只改一种精度选项。每次单独加载、预热，保存实际输入尺寸、视觉 token 数、可用显存与峰值。加载失败也记一行，不填零延迟。
+
+第二轮再单独改变分辨率。若同时换了模型、量化和图片尺寸，表里只能比较整套配置。参考 [self-llm](https://github.com/datawhalechina/self-llm) 的环境与推理步骤拆分方式，给每份结果附上可重建的版本清单和原始命令。
 
 ## 四、章末练习
 

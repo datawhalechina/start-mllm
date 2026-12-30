@@ -1,13 +1,14 @@
-"""P0 旗舰文档问答评测集生成器（v1.0.0，纯标准库，CC-BY-NC-SA 4.0 可再分发）。
+"""旗舰文档问答评测集生成器（v1.1.0，纯标准库，CC-BY-NC-SA 4.0 可再分发）。
 
-生成 8 张确定性文档图像与 12 道标注题，覆盖 4 类典型文档难度：
+生成 10 张确定性文档图像与 16 道标注题，覆盖 5 类典型文档难度：
   1. plain_text  （普通文本通知/条款）
   2. dense_table （密集表格与多列数字）
   3. scanned_doc （模拟扫描件：灰底与噪点）
   4. cross_page  （跨页多图汇总与对比）
+  5. fine_print_hard（高分辨率文档中的微缩文字）
 
 每道题均附带 reference、evidence_page、crop_bbox、match_mode、scoring_rule 与 OCR 参考块（ocr_blocks），
-可直接供 run_docqa_benchmark.py 对比整页（full_page）、OCR 辅助（ocr_assist）与按需裁剪（crop_zoom）三条路线。
+可供 run_docqa_benchmark.py 对比整页、模拟与真实 OCR、标注框与自主裁剪五条路线。
 
 运行：
     python docs/projects/docqa_flagship/build_docqa_dataset.py

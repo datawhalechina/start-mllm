@@ -2,6 +2,8 @@
 
 - <strong>入门导航</strong>
   - [前言 · 选择学习路线](/前言.md)
+  - [六张小票 · 跨章实验](/projects/RECEIPT_LAB.md)
+  - [书、论文与源码导读](/READING_GUIDE.md)
   - [术语表](/术语表.md)
 
 - <strong>基础篇（00～09）</strong>

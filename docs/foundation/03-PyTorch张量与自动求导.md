@@ -124,6 +124,21 @@ dL/db = sum_axis0(dL/dY)   沿批维 B 求和                -> [d_out]
 
 对 MLLM，同一套规则仍成立：图像和文字进入模型，输出与目标形成损失，梯度沿未被冻结或截断的路径传回视觉模块、连接器或语言模块。冻结哪些参数、在哪些位置计算损失，决定究竟在教模型什么。下一阶段需要理解网络层如何组合，以及为什么训练误差下降不等于泛化能力提高。
 
+### 冻结解码器，连接器还能学吗
+
+用一个标量模拟连接器权重 `w`。固定解码器把输入乘 3，目标值为 5。先按链式法则算出 `w=2` 时的梯度，再运行代码。
+
+```python
+import torch
+w = torch.tensor(2., requires_grad=True)
+decoder = torch.tensor(3., requires_grad=False)
+loss = (decoder * w - 5).square()
+loss.backward()
+assert w.grad.item() == 6 and decoder.grad is None
+```
+
+如果只把 `decoder * w` 放进 `torch.no_grad()`，这个例子的损失就没有反向路径了。第 11 章第一阶段可以冻结解码器参数，仍要通过它把梯度传给连接器。可以用同一个测试检查实际代码中的 `.detach()` 放在了哪一侧。
+
 ## 3.8 运行与自测
 
 从仓库根目录运行配套脚本（检验矩阵梯度公式与中心有限差分对照、变长 token 精确梯度累积归一化、下游冻结 vs `no_grad` 对上游连接器梯度的影响）：

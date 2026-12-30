@@ -1,7 +1,7 @@
-"""Check local Markdown paths, explicit fragment IDs and code fences offline."""
+"""Check local paths, explicit IDs, HTTP link syntax and Markdown fences offline."""
+import os
 from pathlib import Path
 import re
-import subprocess
 import sys
 from urllib.parse import unquote, urlsplit
 
@@ -32,7 +32,16 @@ def check_file(path, root):
         targets.extend(re.findall(r"""<(?:a|img)\s+[^>]*?(?:href|src)=["']([^"']+)["']""", line, re.I))
         for value in targets:
             target = value.strip().split(' "', 1)[0].strip("<>")
-            url = urlsplit(target)
+            try:
+                url = urlsplit(target)
+                if url.scheme in ("http", "https"):
+                    # Offline syntax only. A literal backtick often comes from misplaced Markdown.
+                    if not url.hostname or re.search(r"[`\s]", target):
+                        errors.append(f"{path}:{number}: malformed HTTP link {target}")
+                    continue
+            except ValueError:
+                errors.append(f"{path}:{number}: malformed link {target}")
+                continue
             if url.scheme or url.netloc:
                 continue
             raw = unquote(url.path)
@@ -53,10 +62,19 @@ def check_file(path, root):
     return count, errors
 
 
+def markdown_files(root: Path) -> list[Path]:
+    """Share the same repository scope with bibliography tests, without walking dependencies."""
+    excluded = {"output", ".git", ".venv", "venv", "node_modules", "__pycache__"}
+    files = []
+    for directory, dirs, names in os.walk(root):
+        dirs[:] = [name for name in dirs if name not in excluded]
+        files.extend(Path(directory) / name for name in names if name.endswith(".md"))
+    return sorted(files)
+
+
 def main() -> int:
-    md_files = sorted(p for p in ROOT.rglob("*.md") if not {".git", "output"}.intersection(p.relative_to(ROOT).parts))
     errors, count = [], 0
-    for path in md_files:
+    for path in markdown_files(ROOT):
         checked, problems = check_file(path, ROOT)
         count += checked
         errors.extend(problems)

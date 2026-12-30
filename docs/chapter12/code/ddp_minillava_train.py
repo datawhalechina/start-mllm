@@ -52,12 +52,13 @@ def shard_batches_for_rank(batches: list[list[int]], rank: int, world_size: int)
 
 
 def main() -> int:
+    from contextlib import nullcontext
+
     import torch
     import torch.distributed as dist
     from torch.nn.parallel import DistributedDataParallel as DDP
 
-    from mini_llava import MiniLLaVA, build_vqa_batch
-    from mini_vit import make_synthetic_shape_dataset
+    from mini_llava import MiniLLaVA, build_vqa_batch, make_minillava_splits
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--epochs", type=int, default=8)
@@ -85,6 +86,12 @@ def main() -> int:
     world_size = int(os.environ.get("WORLD_SIZE", "1"))
     rank = int(os.environ.get("RANK", "0"))
     local_rank = int(os.environ.get("LOCAL_RANK", "0"))
+    try:
+        plan = build_ddp_plan(world_size, args.batch_size, args.grad_accum)
+    except ValueError as exc:
+        parser.error(str(exc))
+    if args.epochs < 1:
+        parser.error("epochs must be positive")
     use_ddp = world_size > 1
 
     if use_ddp:
@@ -97,18 +104,18 @@ def main() -> int:
         device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
 
     torch.manual_seed(42 + rank)
-    train_ds, test_ds = make_synthetic_shape_dataset(n_train=160, n_test=40)
+    train_ds, test_ds = make_minillava_splits()
     tr_imgs, tr_cls = train_ds.tensors[0].to(device), train_ds.tensors[1].to(device)
     te_imgs, te_cls = test_ds.tensors[0].to(device), test_ds.tensors[1].to(device)
 
     resumed_opt = None
-    if args.epochs < 1:
-        parser.error("epochs must be positive")
     start_epoch = 0
     if args.resume_from:
         base_model = MiniLLaVA.from_pretrained(args.resume_from, map_location=device).to(device)
         st_path = Path(args.resume_from) / "training_state.pt"
         state = torch.load(st_path, map_location=device, weights_only=True)
+        if "opt_state_dict" not in state:
+            parser.error("需要第十二章的分布式训练状态。第十一章的两阶段检查点请用 mini_llava.py 续训。")
         resumed_opt = state["opt_state_dict"]
         start_epoch = state.get("epoch")
         if start_epoch is None:
@@ -125,7 +132,6 @@ def main() -> int:
 
     # 结合第 12 章分桶采样函数按样本长度分组
     pseudo_lengths = [16 + int(i % 8) for i in range(len(tr_imgs))]
-    plan = build_ddp_plan(world_size, args.batch_size, args.grad_accum)
 
     save_dir.mkdir(parents=True, exist_ok=True)
     metrics_rows: list[dict] = []
@@ -147,14 +153,17 @@ def main() -> int:
             idx_t = torch.tensor(idxs, dtype=torch.long, device=device)
             xb, yb = tr_imgs[idx_t], tr_cls[idx_t]
             ids_b, lbls_b = build_vqa_batch(xb, yb)
-            _, loss = model(xb, ids_b, lbls_b)
             # DDP 对 rank 取平均。按窗口内全局样本数加权，兼容短尾批次。
             if (step - 1) % args.grad_accum == 0:
                 begin = (step - 1) * world_size
                 end = min(usable, begin + args.grad_accum * world_size)
                 window_size = sum(map(len, batches[begin:end]))
-            (loss * (len(idxs) * world_size / window_size)).backward()
-            if step % args.grad_accum == 0 or step == len(my_batches):
+            update = step % args.grad_accum == 0 or step == len(my_batches)
+            # 窗口内只在最后一次反传同步梯度。no_sync 必须同时包住前向和反向。
+            with model.no_sync() if use_ddp and not update else nullcontext():
+                _, loss = model(xb, ids_b, lbls_b)
+                (loss * (len(idxs) * world_size / window_size)).backward()
+            if update:
                 opt.step()
                 opt.zero_grad()
             total_loss += float(loss.item()) * len(idxs)

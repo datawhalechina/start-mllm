@@ -28,14 +28,22 @@ def circular_eval_accuracy(questions: list[dict]) -> tuple[float, float]:
     return single_hits / total, circular_hits / total
 
 
+def _yes_label(text: str) -> bool:
+    """本实验只接收已归一化的二分类标签，不把拒答或解析失败默认当成 no。"""
+    label = text.strip().lower().rstrip(".!。！") if isinstance(text, str) else ""
+    if label not in {"yes", "no"}:
+        raise ValueError(f"需要 yes/no 标签，收到 {text!r}。请先单独处理未解析的回答。")
+    return label == "yes"
+
+
 def pope_metrics(predictions: list[str], references: list[str]) -> dict[str, float]:
-    """计算 POPE 对象幻觉探测指标（以 'yes' 为正类，另附 Yes-Ratio 偏置诊断）。"""
+    """计算 POPE 指标和 Yes-Ratio，输入为二分类标签，不复现官方自由文本解析器。"""
     if len(predictions) != len(references) or not predictions:
         raise ValueError("预测与标注必须非空且等长")
     tp = fp = tn = fn = yes_count = 0
     for pred, gold in zip(predictions, references):
-        p_yes = pred.strip().lower().startswith("yes")
-        g_yes = gold.strip().lower().startswith("yes")
+        p_yes = _yes_label(pred)
+        g_yes = _yes_label(gold)
         if p_yes:
             yes_count += 1
         if p_yes and g_yes:
@@ -75,7 +83,7 @@ def levenshtein_distance(a: str, b: str) -> int:
 
 
 def docvqa_anls(prediction: str, ground_truths: list[str], threshold: float = 0.5) -> float:
-    """DocVQA / ST-VQA 标准 ANLS：相似度低于 threshold 时截断为 0。"""
+    """本课 ANLS 口径。统一大小写与连续空白，取多参考最大相似度，等于阈值时保留。"""
     pred = " ".join(prediction.strip().lower().split())
     best = 0.0
     for gt_raw in ground_truths:

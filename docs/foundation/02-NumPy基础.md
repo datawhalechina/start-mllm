@@ -129,6 +129,21 @@ print("奇异值:", np.round(S, 3))                               # [5. 3.]
 print("秩-1 重构误差 ||A - A_1||_F:", round(float(np.linalg.norm(A - A_rank1)), 3))  # 3.0 (= S[1])
 ```
 
+### 给通道顺序做一个能抓错的测试
+
+把两个相邻像素设成纯红和纯绿，第三维存 RGB。先猜每个通道应当看到哪两个数，再比较两种写法。
+
+```python
+import numpy as np
+x = np.array([[[255, 0, 0], [0, 255, 0]]], dtype=np.uint8)
+chw = x.transpose(2, 0, 1)
+assert chw[:, 0, :].tolist() == [[255, 0], [0, 255], [0, 0]]
+assert x.reshape(3, 1, 2).shape == chw.shape
+assert not np.array_equal(x.reshape(3, 1, 2), chw)
+```
+
+错误的 `reshape` 会让蓝色通道也出现 255。排查图像预处理时，给每个通道一个容易识别的值，比只打印 `shape` 多了一道检查。
+
 ## 2.9 运行与自测
 
 从仓库根目录运行配套脚本（纯标准库即可执行，验证轴归约、`[B,1] - [B] -> [B,B]` 广播陷阱、`[H,W,C] -> [C,H,W]` 换轴对比与 2×2 截断 SVD 误差）：

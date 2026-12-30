@@ -19,6 +19,21 @@ with patch.dict(sys.modules, {'dotenv': SimpleNamespace(load_dotenv=lambda: None
 
 
 class EvalResponseTests(unittest.TestCase):
+    def test_dry_run_does_not_overwrite_environment_target(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "sample.png").write_bytes(b"sample")
+            dataset = root / "sample.jsonl"
+            dataset.write_text(json.dumps({"image": "sample.png", "question": "q", "reference": "a"}))
+            real = root / "eval_results.jsonl"
+            real.write_text("keep")
+            args = ["eval", "--dataset", str(dataset), "--dry-run", "--overwrite"]
+            with patch.dict(os.environ, {"OUTPUT_PATH": str(real)}), patch.object(sys, "argv", args), \
+                    patch.object(Path, "cwd", return_value=root), contextlib.redirect_stdout(io.StringIO()):
+                runner.main()
+            self.assertEqual(real.read_text(), "keep")
+            self.assertTrue(json.loads((root / "eval_results_dry_run.jsonl").read_text())["dry_run"])
+
     def test_help_ignores_invalid_environment_default(self):
         with patch.dict(os.environ, {'EVAL_MAX_TOKENS': 'bad'}), patch.object(sys, 'argv', ['eval', '--help']), contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaises(SystemExit) as raised:
@@ -55,6 +70,7 @@ class EvalResponseTests(unittest.TestCase):
                         runner.main()
                     row = json.loads(output.read_text())
                     ok = answer == 'valid answer' and not empty_choices
+                    self.assertRegex(row['image_sha256'], '^[0-9a-f]{64}$')
                     self.assertEqual(row['status'], 'ok' if ok else 'error')
                     self.assertEqual(row['prediction'], answer if ok else '')
                     if not ok:

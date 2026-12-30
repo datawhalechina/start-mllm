@@ -126,6 +126,17 @@ MODEL_ID=qwen2.5-vl-3b-instruct
 | 第八章 Agent | `openai, python-dotenv, pillow` | 见 `docs/chapter8/app/requirements.txt`，无需本地 GPU |
 | 第十一章从零搭模型 | `torch, torchvision`（CIFAR-10 选装）、`pillow` | 见 `docs/chapter11/code/requirements.txt`；内置合成集仅需 `torch` |
 
+### 同一个命令，为什么在两台电脑上结果不同
+
+先在仓库根目录运行下面两行。第一行记录实际执行脚本的解释器和进程所在目录，第二行只用标准库就能完成。如果环境里已有 PyTorch，模型模块还会尝试导入它。
+
+```bash
+python -c "import sys, pathlib; print(sys.executable); print(pathlib.Path.cwd()); print(pathlib.Path('docs/projects/receipt_lab.py').is_file())"
+python docs/projects/receipt_lab.py
+```
+
+最后一个布尔值应为 `True`。如果是 `False`，先定位仓库目录。若脚本打印两份 `4/6` 且错题不同，说明已跑通[小票实验](../projects/RECEIPT_LAB.md)的手算部分。接下来可以把环境记录贴在实验结果旁，方便同学复查。
+
 ## 0.9 本章自测与延伸文档
 
 1. 从仓库根目录运行 `python docs/foundation/code/00_path_check.py`，确认输出包含 `README.md` 与 `docs`。

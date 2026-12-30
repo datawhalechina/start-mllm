@@ -1,8 +1,8 @@
-"""P0 旗舰文档问答三路线评测器：对比整页（full_page）、OCR 辅助（ocr_assist）与按需裁剪（crop_zoom）。
+"""旗舰文档问答五路线评测器，支持整页、模拟与真实 OCR、标注框与自主裁剪。
 
 支持：
   - 连接任意 OpenAI 兼容接口（云端 API 或本地 vLLM 启动的 Qwen3-VL-4B-Instruct）
-  - --dry-run 离线冒烟校验（不发网络请求，验证数据读取、三路线消息构造与评分汇总）
+  - --dry-run 离线冒烟校验（不发网络请求，验证数据读取、所选路线消息构造与评分汇总）
   - --compare 汇总多条路线的 JSONL 结果并输出按题型分类准确率 + P50/P95 延迟对比表
 
 运行示例：
@@ -29,7 +29,9 @@ _DOCS = Path(__file__).resolve().parents[2]
 if str(_DOCS) not in sys.path:
     sys.path.insert(0, str(_DOCS))
 
+from learner_compare import is_dry_run, load_results, markdown_cell, paired_markdown
 from learner_io import to_data_url, validate_output_paths
+from learner_scoring import score_prediction
 
 ROUTES = ("full_page", "ocr_assist", "real_ocr", "crop_zoom", "auto_crop")
 
@@ -406,85 +408,6 @@ def build_messages_for_route(
     ]
 
 
-def _extract_final_segment(text: str) -> str:
-    """提取回答的最终结论片段，降低前文铺垫或否定项造成的误判。"""
-    markers = ("最终答案：", "最终答案:", "答案是：", "答案是:", "答案为：", "答案为:", "答案：", "答案:", "因此，", "因此", "所以，", "所以", "结论：", "结论:")
-    best_pos = -1
-    best_len = 0
-    for m in markers:
-        pos = text.rfind(m)
-        if pos > best_pos:
-            best_pos = pos
-            best_len = len(m)
-    if best_pos != -1:
-        tail = text[best_pos + best_len :].strip()
-        if tail:
-            return tail
-    lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
-    return lines[-1] if lines else text.strip()
-
-
-# 否定词与答案之间可能隔着 Markdown 标记、引号或括号，如“不是 **388.80**”。
-# 保留“编号非 …”这类写法，避免把“南非”等地区名的末字当成否定词。
-_NEGATION_PREFIX = (
-    r"(?:不是|不为|不等于|(?<![东南西北中])非|(?<![a-z])not|!=)"
-    r"""[\s"'`*（(“‘「『]*"""
-)
-_NUMBER = re.compile(
-    rf"(?P<negated>{_NEGATION_PREFIX}(?:[$¥￥]\s*)?)?"
-    r"(?P<value>[+-]?\d+(?:,\d{3})*(?:\.\d+)?)",
-    flags=re.IGNORECASE,
-)
-
-
-def score_prediction(prediction: str, reference: str, match_mode: str) -> bool:
-    """按题型匹配规则判分（substring / numeric / json_fields），防否定句误判。"""
-    pred = (prediction or "").strip()
-    ref = (reference or "").strip()
-    if not pred or not ref:
-        return False
-    if match_mode == "substring":
-        final_seg = _extract_final_segment(pred)
-        escaped = re.escape(ref)
-        neg_pattern = re.compile(_NEGATION_PREFIX + escaped, flags=re.IGNORECASE)
-        cleaned = neg_pattern.sub(" ", final_seg)
-        return re.search(rf"(?<![A-Za-z0-9_-]){escaped}(?![A-Za-z0-9_-])", cleaned, re.I) is not None
-    if match_mode == "numeric":
-        try:
-            ref_val = float(ref)
-        except ValueError:
-            return False
-        if not math.isfinite(ref_val):
-            return False
-        from decimal import Decimal
-        target = Decimal(ref)
-        # 从结论往前找最后一个肯定数值。可跳过解释性尾注和被排除的其他数值，
-        # 但若已明确否定参考值，就不能再用前文的同一候选值判对。
-        for segment in [_extract_final_segment(pred), *reversed(pred.splitlines())]:
-            for match in reversed(list(_NUMBER.finditer(segment))):
-                value = Decimal(match["value"].replace(",", ""))
-                if match["negated"]:
-                    if value == target:
-                        return False
-                    continue
-                return abs(value - target) <= Decimal("0.01")
-        return False
-    if match_mode == "json_fields":
-        cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", pred)
-        m = re.search(r"\{.*\}", cleaned, flags=re.DOTALL)
-        if not m:
-            return False
-        try:
-            pred_obj = json.loads(m.group(0))
-            ref_obj = json.loads(ref)
-        except json.JSONDecodeError:
-            return False
-        if not isinstance(pred_obj, dict) or not isinstance(ref_obj, dict):
-            return False
-        return all(str(pred_obj.get(k, "")).strip().lower() == str(v).strip().lower() for k, v in ref_obj.items())
-    raise ValueError(f"Unknown match_mode: {match_mode}")
-
-
 def percentile(values: list[float], p: float) -> float:
     if not values:
         return 0.0
@@ -493,22 +416,21 @@ def percentile(values: list[float], p: float) -> float:
     return xs[k]
 
 
-def _is_dry_run(items: list[dict]) -> bool:
-    """区分参考答案回放和模型评测，兼容未标记的历史评测日志。"""
-    flags = [item.get("dry_run", False) for item in items]
-    if not all(isinstance(flag, bool) for flag in flags):
-        raise ValueError("dry_run 必须为布尔值")
-    if any(flags) and not all(flags):
-        raise ValueError("不能混合汇总 dry-run 自检与模型评测结果，请分开比较")
-    return any(flags)
-
-
 def summarize_results(rows: list[dict]) -> dict:
-    dry_run = _is_dry_run(rows)
+    dry_run = is_dry_run(rows)
+    if len({r.get("route") for r in rows}) > 1:
+        raise ValueError("一个结果文件只能包含一条路线")
+    for row in rows:
+        if row.get("status") not in ("ok", "error") or not isinstance(row.get("correct"), bool):
+            raise ValueError(f"{row.get('id')} 需要有效的 status 和布尔值 correct")
     total = len(rows)
     ok_rows = [r for r in rows if r.get("status") == "ok"]
     correct = sum(1 for r in ok_rows if r.get("correct"))
-    latencies = [float(r["elapsed_ms"]) for r in ok_rows if "elapsed_ms" in r]
+    latencies = [
+        float(r["elapsed_ms"]) for r in ok_rows
+        if type(r.get("elapsed_ms")) in (int, float)
+        and math.isfinite(r["elapsed_ms"]) and r["elapsed_ms"] >= 0
+    ]
     by_cat: dict[str, dict[str, int]] = {}
     for r in rows:
         cat = r.get("category", "unknown")
@@ -523,20 +445,20 @@ def summarize_results(rows: list[dict]) -> dict:
         "ok": len(ok_rows),
         "errors": total - len(ok_rows),
         "accuracy": (correct / total) if total else 0.0,
-        "p50_ms": round(percentile(latencies, 0.50), 1),
-        "p95_ms": round(percentile(latencies, 0.95), 1),
+        "p50_ms": round(percentile(latencies, 0.50), 1) if latencies else None,
+        "p95_ms": round(percentile(latencies, 0.95), 1) if latencies else None,
         "by_category": by_cat,
     }
 
 
 def format_compare_markdown(summaries: list[dict]) -> str:
-    dry_run = _is_dry_run(summaries)
+    dry_run = is_dry_run(summaries)
     cats = sorted({c for s in summaries for c in s["by_category"]})
     if dry_run:
         header = ["路线 (dry-run)", "样本数", "错误数"] + cats
     else:
         header = ["路线", "总准确率", "错误数", "P50 (ms)", "P95 (ms)"] + cats
-    lines = ["| " + " | ".join(header) + " |", "| " + " | ".join(["---"] * len(header)) + " |"]
+    lines = ["| " + " | ".join(map(markdown_cell, header)) + " |", "| " + " | ".join(["---"] * len(header)) + " |"]
     if dry_run:
         lines[:0] = ["离线自检使用参考答案，未调用模型。各题型显示判分自检通过数 / 样本数。", ""]
     for s in summaries:
@@ -547,13 +469,13 @@ def format_compare_markdown(summaries: list[dict]) -> str:
                 s["route"],
                 f"{s['accuracy'] * 100:.1f}%",
                 str(s["errors"]),
-                f"{s['p50_ms']:.1f}",
-                f"{s['p95_ms']:.1f}",
+                f"{s['p50_ms']:.1f}" if s["p50_ms"] is not None else "n/a",
+                f"{s['p95_ms']:.1f}" if s["p95_ms"] is not None else "n/a",
             ]
         for c in cats:
             b = s["by_category"].get(c, {"total": 0, "correct": 0})
             row.append(f"{b['correct']}/{b['total']}")
-        lines.append("| " + " | ".join(row) + " |")
+        lines.append("| " + " | ".join(map(markdown_cell, row)) + " |")
     return "\n".join(lines)
 
 
@@ -683,6 +605,11 @@ def run_benchmark(
 
     rows: list[dict] = []
     for rec in records:
+        metadata = {
+            key: rec[key]
+            for key in ("id", "category", "evidence_page", "reference", "question", "match_mode", "dataset_version")
+            if key in rec
+        }
         t0 = time.perf_counter()
         try:
             predicted_crop = None
@@ -710,12 +637,9 @@ def run_benchmark(
                     raise ValueError("empty model reply")
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             row = {
-                "id": rec["id"],
+                **metadata,
                 "route": route,
                 "dry_run": dry_run,
-                "category": rec["category"],
-                "evidence_page": rec["evidence_page"],
-                "reference": rec["reference"],
                 "prediction": pred,
                 "correct": score_prediction(pred, rec["reference"], rec["match_mode"]),
                 "status": "ok",
@@ -735,12 +659,9 @@ def run_benchmark(
         except Exception as exc:
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
             rows.append({
-                "id": rec["id"],
+                **metadata,
                 "route": route,
                 "dry_run": dry_run,
-                "category": rec["category"],
-                "evidence_page": rec["evidence_page"],
-                "reference": rec["reference"],
                 "prediction": "",
                 "correct": False,
                 "status": "error",
@@ -766,7 +687,7 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--dry-run", action="store_true", help="离线冒烟校验，不调用真实接口（任一样本报错则返回非零退出码）")
     parser.add_argument("--fail-on-error", action="store_true", help="任一样本出现 error 时返回退出码 1")
-    parser.add_argument("--compare", nargs="+", type=Path, default=None, help="对比多个结果 JSONL 并输出 Markdown 表")
+    parser.add_argument("--compare", nargs="+", type=Path, default=None, help="按唯一 id 对比同一评测集的多个结果 JSONL，首个文件为基线")
     parser.add_argument("--backend", choices=("openai", "transformers"), default="openai", help="推理后端：openai（API/vLLM）或 transformers（本地单卡）")
     parser.add_argument("--max-ocr-chars", type=int, default=900, help="real_ocr 筛选后逐页最大字符预算（0 表示不限）")
     parser.add_argument("--max-image-side", type=int, default=0, help="transformers 后端图像最长边像素上限（0 表示不缩放，8GB 单卡建议 1280）")
@@ -777,14 +698,21 @@ def main() -> int:
 
     if args.compare:
         summaries = []
+        runs = []
         try:
             for p in args.compare:
-                rows = [json.loads(line) for line in p.read_text(encoding="utf-8").splitlines() if line.strip()]
-                if not rows:
-                    parser.error(f"empty results: {p}")
+                rows = load_results(p)
+                runs.append(rows)
                 summaries.append(summarize_results(rows))
-            print(format_compare_markdown(summaries))
-        except ValueError as exc:
+            # 同一路线的不同配置（如 real_ocr 的两档预算）用文件名区分。
+            routes = [s["route"] for s in summaries]
+            for i, (path, summary) in enumerate(zip(args.compare, summaries), 1):
+                if routes.count(summary["route"]) > 1:
+                    summary["route"] = f"{summary['route']} ({i} · {path.stem})"
+            names = [s["route"] for s in summaries]
+            paired = paired_markdown(names, runs, lambda r: r["correct"])
+            print(format_compare_markdown(summaries) + ("\n" + paired if paired else ""))
+        except (ValueError, OSError) as exc:
             parser.error(str(exc))
         return int(args.fail_on_error and any(s["errors"] for s in summaries))
 

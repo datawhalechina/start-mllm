@@ -193,6 +193,12 @@ loss₂ = -ln(0.3) ≈ 1.203973
 - **Base Model**：经大规模语料下一 token 预训练得到的底座，擅长续写，也能通过提示词做少样本问答（[Brown 等，2020](https://arxiv.org/abs/2005.14165)）。
 - **Instruct / Chat Model**：在 Base 之上经指令微调（SFT）和偏好对齐得到的对话模型，遵循 `system/user/assistant` 模板和用户指令。微调语境中说“冻结基座”，指保持加载的底座权重不变，底座既可以是 Base 也可以是 Instruct 版本。
 
+### 改掉答案，检查问题位置有没有偷看到未来
+
+设展开后的序列为 `[BOS, V1, V2, Q, A, EOS]`，下标从 0 开始。在因果注意力里，位置 3 的 Q 可以看见前四项。若掩码前六个分数全为 0，正确的注意力权重应是 `[0.25, 0.25, 0.25, 0.25, 0, 0]`。先对六项做 softmax 再把后两项直接清零，会让总和变成 `2/3`。
+
+再做一次可执行检查。关闭 dropout，仅改第 4 位 A 的输入 ID，比较两次 `logits[:, 3]`。它们应在数值误差内相同，`logits[:, 4]` 则允许变化。第 11 章用这个问题位置预测答案。可对照 [Raschka 第 3 章的因果注意力实现](https://github.com/rasbt/LLMs-from-scratch/blob/main/ch03/01_main-chapter-code/ch03.ipynb)。
+
 ---
 
 ## 6.6 运行与自测（因果反例 + 现代积木双重验证）

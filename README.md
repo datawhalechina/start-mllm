@@ -20,9 +20,12 @@
 
 ## 快速开始
 
+**先做一个不用下载模型的实验。** 从仓库根目录运行 `python docs/projects/receipt_lab.py`，看看两份同为 4/6 的答案为什么需要不同的修法。按[六张小票实验](./docs/projects/RECEIPT_LAB.md)生成图片，或从[书、论文和源码导读](./docs/READING_GUIDE.md)选一个问题继续。
+
 | 你的目标 | 第一步入口 | 推荐顺序 |
 | --- | --- | --- |
 | 零基础系统学透 | [基础篇总览](./docs/foundation/README.md) | `基础篇 00～09` → `第 1～10 章`（进阶接 `第 11～12 章`） |
+| 无 GPU、无 API，先看一次真实评测 | [两份同分的 OCR 归档](./docs/projects/docqa_flagship/README.md#ocr-paired-replay) | 一条命令找出答对与答错的变化 → [第六章评测实验](./docs/chapter6/第六章%20评测体系与工程选型.md#paired-eval) |
 | 无 GPU，30 分钟跑通 API | [基础篇 00（API 配置）](./docs/foundation/00-环境命令行与Python项目基础.md) | `基础篇 00` → `第 5～8 章`（按需回补 `第 1～4 章`） |
 | 已有 PyTorch / LLM 基础 | [第二章 视觉编码与对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | `第 2～6 章` → 按需选 `第 7～12 章` 与 `Extra01～12` |
 | 手写模型与多卡复现 | [底层实现路线](./docs/前言.md#advanced-build-route) | `第 1～6 章` → 联动 `happy-llm` → `第 11～12 章` |

@@ -31,21 +31,40 @@ from learner_io import to_data_url, validate_output_paths
 
 def percentile(values: list[float], p: float) -> float:
     if not values:
-        return 0.0
+        raise ValueError("空样本没有分位数")
     xs = sorted(values)
     k = max(0, min(len(xs) - 1, math.ceil(p * len(xs)) - 1))
     return xs[k]
 
 
+def _measurement(value: object, name: str) -> float:
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or value < 0:
+        raise ValueError(f"{name} 必须是非负有限数")
+    return float(value)
+
+
 def summarize_load(records: list[dict], wall_seconds: float, concurrency: int) -> dict:
+    """按成功请求统计延迟。QPS 的分母包含失败请求占用的整段墙钟时间。"""
+    if not records or concurrency < 1 or _measurement(wall_seconds, "wall_seconds") == 0:
+        raise ValueError("压测必须有请求记录、正并发数和正耗时")
+    if any(r.get("status") not in ("ok", "error") for r in records):
+        raise ValueError("请求 status 应为 ok 或 error")
+    if any("mock" in r and not isinstance(r["mock"], bool) for r in records):
+        raise ValueError("mock 必须是布尔值")
+    if len({r.get("mock") for r in records}) != 1:
+        raise ValueError("不能混合不同 mock 标记的请求")
     total = len(records)
     ok = [r for r in records if r["status"] == "ok"]
-    latencies = [float(r["elapsed_ms"]) for r in ok]
-    qps = (len(ok) / wall_seconds) if wall_seconds > 0 else 0.0
-    err_rate = ((total - len(ok)) / total) if total else 0.0
-    queue_vals = [float(r["queue_ms"]) for r in ok if r.get("queue_ms") is not None]
-    infer_vals = [float(r["infer_ms"]) for r in ok if r.get("infer_ms") is not None]
-    vram_vals = [float(r["peak_vram_mb"]) for r in ok if r.get("peak_vram_mb") is not None]
+    latencies = [_measurement(r.get("elapsed_ms"), "elapsed_ms") for r in ok]
+    qps = len(ok) / wall_seconds
+    err_rate = (total - len(ok)) / total
+
+    def measurements(name: str) -> list[float]:
+        return [_measurement(r[name], name) for r in ok if r.get(name) is not None]
+
+    queue_vals = measurements("queue_ms")
+    infer_vals = measurements("infer_ms")
+    vram_vals = measurements("peak_vram_mb")
     out = {
         "concurrency": concurrency,
         "requests": total,
@@ -55,8 +74,8 @@ def summarize_load(records: list[dict], wall_seconds: float, concurrency: int) -
         # 归档保留计算 QPS 时的原始耗时，避免短压测回放时放大舍入误差。
         "wall_seconds": wall_seconds,
         "qps": round(qps, 2),
-        "p50_ms": round(percentile(latencies, 0.50), 1),
-        "p95_ms": round(percentile(latencies, 0.95), 1),
+        "p50_ms": round(percentile(latencies, 0.50), 1) if ok else None,
+        "p95_ms": round(percentile(latencies, 0.95), 1) if ok else None,
     }
     if queue_vals:
         out["queue_p50_ms"] = round(percentile(queue_vals, 0.50), 1)
@@ -88,6 +107,8 @@ def run_load_test(
         raise ValueError("num_requests 与 concurrency 必须为正整数")
     if warmup_requests < 0:
         raise ValueError("warmup_requests 必须 >= 0")
+    if not question.strip():
+        raise ValueError("问题不能为空")
     if output_path is not None:
         summary_path = output_path.with_suffix(".summary.json")
         inputs = {image_path} if image_path is not None else set()
@@ -98,7 +119,9 @@ def run_load_test(
     data_url = None
     endpoint = ""
     hdrs: dict[str, str] = {"Content-Type": "application/json"}
-    if not mock:
+    if mock:
+        model_id = "mock"
+    else:
         if image_path is None:
             raise ValueError("非 mock 模式下必须提供 --image")
         data_url = to_data_url(image_path)
@@ -138,9 +161,11 @@ def run_load_test(
                 if not text:
                     raise ValueError("empty model reply")
                 xt = data.get("x_timing") or {}
-                queue_ms = xt.get("queue_ms")
-                infer_ms = xt.get("infer_ms")
-                peak_vram_mb = xt.get("peak_vram_mb")
+                # 服务端可省略扩展字段。若提供，拒绝异常值，保留该次失败记录。
+                queue_ms, infer_ms, peak_vram_mb = (
+                    _measurement(xt[k], k) if xt.get(k) is not None else None
+                    for k in ("queue_ms", "infer_ms", "peak_vram_mb")
+                )
             return {
                 "request_id": req_idx,
                 "mock": mock,
@@ -176,7 +201,7 @@ def run_load_test(
     summary = summarize_load(records, wall_s, concurrency)
     summary["mock"] = mock
     summary["warmup_requests"] = warmup_requests
-    summary["model"] = Path(model_id).name if model_id and Path(model_id).is_absolute() else model_id or "mock"
+    summary["model"] = Path(model_id).name if Path(model_id).is_absolute() else model_id
     summary["question"] = question
     summary["image"] = (image_path.name if image_path.is_absolute() else image_path.as_posix()) if image_path else None
     summary["max_tokens"] = max_tokens
@@ -205,9 +230,12 @@ def main() -> int:
     parser.add_argument("--max-tokens", type=int, default=128)
     parser.add_argument("--output", type=Path, default=None)
     parser.add_argument("--overwrite", action="store_true", help="允许覆盖已存在的输出文件")
-    parser.add_argument("--fail-on-error", action="store_true", help="任一请求失败时返回非零退出码")
+    parser.add_argument("--fail-on-error", action="store_true", help="任一请求失败时返回非零退出码，全部失败默认非零")
     parser.add_argument("--mock", action="store_true", help="离线自检模式，不请求真实服务")
     args = parser.parse_args()
+    # Python 接口允许给本地服务发送越界参数，测试服务端的错误响应。命令行压测提前拦截。
+    if args.max_tokens < 1:
+        parser.error("--max-tokens 必须为正整数")
 
     try:
         summary = run_load_test(
@@ -224,11 +252,10 @@ def main() -> int:
             output_path=args.output,
             overwrite=args.overwrite,
         )
-    except (FileExistsError, ValueError) as exc:
+    except (OSError, RuntimeError, ValueError) as exc:
         parser.error(str(exc))
     print(json.dumps(summary, ensure_ascii=False, indent=2))
-    return int((args.fail_on_error or args.mock) and summary["errors"] > 0)
-    return int(summary["errors"] > 0)
+    return int(not summary["ok"] or ((args.fail_on_error or args.mock) and summary["errors"] > 0))
 
 
 if __name__ == "__main__":
