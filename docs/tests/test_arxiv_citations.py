@@ -15,6 +15,13 @@ CHECKER_SPEC.loader.exec_module(CHECKER)
 
 # Verified arXiv IDs (4-digit prefix . 4 or 5-digit suffix) allowed across the repository.
 VERIFIED_ARXIV_IDS = {
+    # Controlled evaluation, documentation and compositionality
+    "1612.00837", # Complementary images in VQA v2
+    "1803.09010", # Datasheets for Datasets
+    "1810.03993", # Model Cards for Model Reporting
+    "2204.03162", # Winoground
+    "2306.14610", # SugarCrepe
+    "2407.06581", # Vision language models are blind
     # Foundations, math, optimization, systems
     "1301.3781",  # Word2Vec
     "1412.6980",  # Adam
@@ -165,19 +172,10 @@ class ArxivCitationAndDocTests(unittest.TestCase):
                 self.assertTrue(arxiv_abs_re.search(body), f"{path.name} missing inline https://arxiv.org/abs/... citation in body")
                 self.assertTrue(arxiv_abs_re.search(bib), f"{path.name} missing https://arxiv.org/abs/... citation in bibliography")
 
-    @staticmethod
-    def repo_markdown_files() -> list[Path]:
-        excluded = {"output", ".git", ".venv", "venv", "node_modules", "__pycache__"}
-        return [
-            p
-            for p in sorted(ROOT.rglob("*.md"))
-            if not any(part in excluded for part in p.relative_to(ROOT).parts)
-        ]
-
     def test_all_arxiv_urls_use_verified_ids(self):
         url_re = re.compile(r"https?://arxiv\.org/([^\s)>\"]+)")
         id_re = re.compile(r"^(?:abs|html)/(\d{4}\.\d{4,5})(?:v\d+)?(?:#.*)?$")
-        for path in self.repo_markdown_files():
+        for path in CHECKER.markdown_files(ROOT):
             text = path.read_text(encoding="utf-8")
             for m in url_re.finditer(text):
                 raw_tail = m.group(1)
@@ -188,7 +186,7 @@ class ArxivCitationAndDocTests(unittest.TestCase):
 
     def test_all_markdown_files_pass_local_link_and_fence_checks(self):
         all_errors = []
-        for path in self.repo_markdown_files():
+        for path in CHECKER.markdown_files(ROOT):
             _, errors = CHECKER.check_file(path, ROOT)
             all_errors.extend(errors)
         self.assertEqual(all_errors, [], "\n".join(all_errors))
