@@ -89,9 +89,16 @@ vllm serve output/qwen3vl_4b_merged \
   --port 8000
 ```
 
-服务启动后，可直接运行：
-1. **场景小评测（第六章）**：`python docs/chapter6/code/eval_vlm_dataset.py --model qwen3vl-merged` + `python docs/chapter6/code/summarize_eval_results.py eval_results.jsonl --match-mode numeric`；
-2. **标准基准（[VLMEvalKit](https://arxiv.org/abs/2407.11691) / [LMMs-Eval](https://arxiv.org/abs/2407.12772)）**：固定同套基线与微调权重跑 `MMBench_DEV_CN`、`OCRBench` 与 `POPE`，记录前后分差与耗时变化。
+服务启动后，在仓库根目录用[第六章的场景评测](../chapter6/第六章%20评测体系与工程选型.md#paired-eval)检查接口。示例集的三条参考答案均为文字，默认按子串粗筛。只有参考答案都是数值且单位统一时才加 `--match-mode numeric`。
+
+```bash
+python -m pip install -r docs/chapter6/code/requirements.txt
+python docs/chapter6/code/create_placeholder_images.py
+python docs/chapter6/code/eval_vlm_dataset.py --dataset docs/chapter6/code/sample_eval_dataset.jsonl --base-url http://127.0.0.1:8000/v1 --model qwen3vl-merged --output eval_results.jsonl
+python docs/chapter6/code/summarize_eval_results.py eval_results.jsonl
+```
+
+验证微调收益时，用相同题目分别评测基线与微调模型，保留两份结果再逐题对比。公开基准可用 [VLMEvalKit](https://arxiv.org/abs/2407.11691) 或 [LMMs-Eval](https://arxiv.org/abs/2407.12772) 跑 `MMBench_DEV_CN`、`OCRBench` 与 `POPE`，记录前后分差与耗时变化。
 
 ## 三、InternVL3.5 与 MiniCPM-V 4.x / Gemma 3 适配差异提示
 

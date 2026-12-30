@@ -20,6 +20,12 @@ docs/chapter5/code/images/*.png
 docs/chapter5/code/eval_results.jsonl
 docs/chapter6/code/images/*.png
 docs/chapter6/code/eval_results.jsonl
+docs/chapter6/code/eval_results_dry_run.jsonl
+/eval_results.jsonl
+/eval_results_dry_run.jsonl
+/model_a.jsonl
+/model_b.jsonl
+/eval_compare.md
 docs/projects/docqa_flagship/images/*.png
 docs/projects/docqa_flagship/dataset_v1.jsonl
 docs/projects/docqa_flagship/results_*.jsonl

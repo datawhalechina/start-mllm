@@ -1,4 +1,4 @@
-"""Offline tests for Chapter 5 academic benchmark protocol lab (standard library only)."""
+"""Offline tests for Chapter 6 academic benchmark protocol lab (standard library only)."""
 
 import contextlib
 import importlib.util
@@ -21,6 +21,17 @@ class BenchmarkProtocolTests(unittest.TestCase):
     def test_consistent_model_scores_full_on_circular_eval(self):
         qs = [{"shifts": [("A", "A"), ("B", "B"), ("C", "C"), ("D", "D")]}]
         self.assertEqual(lab.circular_eval_accuracy(qs), (1.0, 1.0))
+
+    def test_pope_never_counts_unparsed_answers_as_negative(self):
+        scores = lab.pope_metrics([" Yes. ", "NO！"], ["yes", "no"])
+        self.assertEqual(scores["accuracy"], 1.0)
+        self.assertEqual(scores["yes_ratio"], 0.5)
+        for invalid in ("", "unknown", "yesterday", "not sure", "yes or no"):
+            with self.subTest(invalid=invalid):
+                with self.assertRaisesRegex(ValueError, "yes/no"):
+                    lab.pope_metrics([invalid], ["no"])
+                with self.assertRaisesRegex(ValueError, "yes/no"):
+                    lab.pope_metrics(["no"], [invalid])
 
     def test_anls_threshold_cutoff(self):
         # 2/4 edits => sim = 0.5 (kept); 3/4 edits => sim = 0.25 < 0.5 -> 0.0

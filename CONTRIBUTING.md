@@ -6,8 +6,8 @@
 
 | 贡献类型 | 对应目录 | 独立验收命令与预期输出 |
 | --- | --- | --- |
-| **1. OCR 与文档理解专题** | `docs/projects/docqa_flagship/`、`docs/Extra-Chapter/Extra01-*` | `python -m unittest discover -s docs/projects/docqa_flagship/tests -v`（预期：`Ran 4 tests ... OK`） |
-| **2. 长图切块与多模态 Agent** | `docs/chapter8/app/`、`docs/Extra-Chapter/Extra03-*` | `python -m unittest discover -s docs/chapter8/app -v`（预期：`Ran 16 tests ... OK`，无 Pillow 亦通过） |
+| **1. OCR 与文档理解专题** | `docs/projects/docqa_flagship/`、`docs/Extra-Chapter/Extra01-*` | `python -m unittest discover -s docs/projects/docqa_flagship/tests -v`（预期 `OK`）。修改判分或对比逻辑时也运行 `python -m unittest discover -s docs/tests -p test_paired_eval.py -v` |
+| **2. 长图切块与多模态 Agent** | `docs/chapter8/app/`、`docs/Extra-Chapter/Extra03-*` | `python -m unittest discover -s docs/chapter8/app -v`（预期 `OK`，无 Pillow 亦通过） |
 | **3. Serving 配方与并发压测** | `docs/chapter9/`、`docs/projects/docqa_flagship/benchmark_vllm_load.py` | `python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests 6 --concurrency 3`（预期：`errors: 0` 并输出 P50/P95/QPS） |
 | **4. 模型训练、多卡与新配方复现** | `docs/chapter11~12/`、`docs/VERIFICATION_MATRIX.md` | `python scripts/release_preflight.py --docqa-smoke`（预期：全部 `PASS`）；提交「复现报告」或「毕业项目投稿」Issue |
 
