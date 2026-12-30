@@ -4,7 +4,7 @@
 完整演示：
   1. IMAGE_TOKEN_ID -> N_v 个连续视觉 embedding 的序列展开，以及 attention_mask / -100 labels 对齐
   2. 两阶段训练循环（Stage 1 仅训练 Connector 验证 LLM 无梯度 -> Stage 2 解冻 LLM 联合微调）
-  3. 视觉证据敏感度对照（原图 vs 换图 vs 全零遮图，证明模型确实读取图像）
+  3. 视觉证据敏感度对照（原图、换图与全零遮图，观察模型对图像变化的响应）
 
 从仓库根运行：python docs/chapter11/code/mini_llava.py --stage1-epochs 6 --stage2-epochs 12
 """
@@ -57,6 +57,10 @@ if torch is not None:
     if str(_HERE) not in sys.path:
         sys.path.insert(0, str(_HERE))
     from mini_vit import MiniViT, make_synthetic_shape_dataset
+
+    def make_minillava_splits():
+        """训练、推理和导出共用同一划分。合成器生成训练图后才开始抽取留出图的噪声。"""
+        return make_synthetic_shape_dataset(n_train=160, n_test=40, seed=42)
 
     class RMSNorm(nn.Module):
         def __init__(self, dim: int, eps: float = 1e-6) -> None:
@@ -248,6 +252,11 @@ if torch is not None:
                 p.requires_grad = (stage == 2)
 
         def prepare_multimodal_embeds(self, images: torch.Tensor, input_ids: torch.Tensor, labels: torch.Tensor):
+            if input_ids.ndim != 2 or labels.shape != input_ids.shape or len(images) != len(input_ids):
+                raise ValueError("单图批次要求 input_ids 和 labels 同为 [B,T]，每行对应一张图片")
+            is_image = input_ids.eq(self.image_token_id)
+            if not is_image.sum(dim=1).eq(1).all():
+                raise ValueError("每条单图样本要求恰好含 1 个 image_token_id")
             # 视觉编码器全冻结时用 no_grad 提特征；若 Stage 2 显式解冻视觉塔则保留梯度
             vis_trainable = any(p.requires_grad for p in self.vision_encoder.parameters())
             if vis_trainable:
@@ -258,16 +267,19 @@ if torch is not None:
             vis_embeds = self.connector(vis_feats)  # [B, N_v, D_lm]
             n_vis = vis_embeds.shape[1]
 
-            batch_embeds, batch_labels = [], []
-            for i in range(input_ids.shape[0]):
-                ids_list = input_ids[i].tolist()
-                lbl_list = labels[i].tolist()
-                pos, _, aligned_lbl = expand_multimodal_sequence_spec(ids_list, lbl_list, self.image_token_id, n_vis)
-                prefix_emb = self.llm.embed_tokens(input_ids[i, :pos])
-                suffix_emb = self.llm.embed_tokens(input_ids[i, pos + 1:])
-                batch_embeds.append(torch.cat([prefix_emb, vis_embeds[i], suffix_emb], dim=0))
-                batch_labels.append(torch.tensor(aligned_lbl, dtype=labels.dtype, device=labels.device))
-            return torch.stack(batch_embeds, dim=0), torch.stack(batch_labels, dim=0)
+            # 用同一张索引表展开 embedding 和监督标签。逐行参考答案见 expand_multimodal_sequence_spec。
+            # 先将占位符替换为合法 ID，允许使用词表外的图像标记。该位置的词向量不会被选中。
+            bsz, n_text = input_ids.shape
+            text = self.llm.embed_tokens(input_ids.masked_fill(is_image, 0))
+            source = torch.cat([text, vis_embeds], dim=1)
+            targets = torch.cat([labels, labels.new_full((bsz, n_vis), -100)], dim=1)
+            pos = is_image.long().argmax(dim=1, keepdim=True)
+            col = torch.arange(n_text + n_vis - 1, device=input_ids.device)[None, :]
+            offset = col - pos
+            # 前缀沿用原列，视觉区取末尾追加的特征，后缀跳过原占位符。
+            index = torch.where(offset < 0, col, torch.where(offset < n_vis, n_text + offset, col - n_vis + 1))
+            embeds = source.gather(1, index.unsqueeze(-1).expand(-1, -1, source.size(-1)))
+            return embeds, targets.gather(1, index)
 
         def forward(self, images: torch.Tensor, input_ids: torch.Tensor, labels: torch.Tensor):
             embeds, aligned_labels = self.prepare_multimodal_embeds(images, input_ids, labels)
@@ -294,6 +306,8 @@ if torch is not None:
 
     def load_cifar10_vqa_tensors(data_dir: str, max_train: int, max_test: int, device: torch.device):
         """加载经典真实自然图像数据集 CIFAR-10（优先读取本地 parquet 镜像，否则调用 torchvision）。"""
+        if max_train < 1 or max_test < 1:
+            raise ValueError("max_train 和 max_test 必须为正整数")
         import io
         from PIL import Image
 
@@ -305,9 +319,9 @@ if torch is not None:
             import pyarrow.parquet as pq  # type: ignore
 
             def _read_pq(path: Path, limit: int):
-                table = pq.read_table(path)
-                imgs_col = table["img"].to_pylist()[:limit]
-                lbls_col = table["label"].to_pylist()[:limit]
+                table = pq.read_table(path, columns=["img", "label"]).slice(0, limit)
+                imgs_col = table["img"].to_pylist()
+                lbls_col = table["label"].to_pylist()
                 tensors = []
                 for item in imgs_col:
                     raw = item["bytes"] if isinstance(item, dict) else item
@@ -346,10 +360,12 @@ if torch is not None:
         loss_normal: float,
         loss_swapped: float,
         loss_zero: float,
+        swapped_labels: int,
+        heldout_size: int,
         max_diff: float,
+        resumed: bool,
     ) -> None:
         card = f"""---
-license: apache-2.0
 tags:
   - multimodal
   - vision-language
@@ -373,18 +389,24 @@ datasets:
 
 - **数据集**：`{dataset_name}`
 - **训练轮次**：Stage 1 = `{stage1_epochs}` epochs（仅 Connector），Stage 2 = `{stage2_epochs}` epochs（Connector + LLM{' + Vision' if unfreeze_vision else ''}）
-- **训练前（随机初始化）→ 训练后对照**：
+- **本次训练前（{'恢复的检查点' if resumed else '随机初始化'}）→ 本次训练后**：
   - 留出集 Loss：`{loss_before:.4f}` → **`{loss_normal:.4f}`**
   - 留出集准确率：`{acc_before * 100:.2f}%` → **`{acc * 100:.2f}%`**
 - **视觉证据反事实检验**：`normal loss={loss_normal:.4f}` / `swapped={loss_swapped:.4f}` / `zero={loss_zero:.4f}`
+- **换图范围**：留出集循环移位一位，{swapped_labels}/{heldout_size} 条的图片类别发生变化。始终按原标签计损失。
 - **权重重载一致性**：`max_diff={max_diff:.2e}`
+
+## 使用范围
+
+固定问题、固定候选类别的教学模型。准确率只统计答案 token，损失还包含 EOS。
+不能据此推断开放式问答能力。发布前请单独核对数据与权重的授权范围。
 
 ## 加载与推理示例
 
 ```python
 from docs.chapter11.code.mini_llava import MiniLLaVA
 
-model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").eval()
+model = MiniLLaVA.from_pretrained("path/to/checkpoint", map_location="cpu").eval()
 ```
 """
         (saved_dir / "README.md").write_text(card, encoding="utf-8")
@@ -402,6 +424,13 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
         parser.add_argument("--resume-from", type=str, default="", help="可选：从已保存目录恢复 MiniLLaVA 权重与优化器状态继续训练")
         parser.add_argument("--overwrite", action="store_true", help="允许覆盖 --save-dir 中已存在的 checkpoint")
         args = parser.parse_args()
+
+        if args.batch_size < 1:
+            parser.error("--batch-size 必须为正整数")
+        if min(args.stage1_epochs, args.stage2_epochs) < 0:
+            parser.error("epochs cannot be negative")
+        if args.cifar10_dir.strip() and min(args.max_train, args.max_test) < 1:
+            parser.error("--max-train 和 --max-test 必须为正整数")
 
         if args.save_dir:
             _docs_dir = Path(__file__).resolve().parents[2]
@@ -427,13 +456,11 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
             )
             dataset_name = f"cifar10-{len(tr_imgs)}train-{len(te_imgs)}test"
         else:
-            train_ds, test_ds = make_synthetic_shape_dataset(n_train=160, n_test=40)
+            train_ds, test_ds = make_minillava_splits()
             tr_imgs, tr_cls = train_ds.tensors[0].to(device), train_ds.tensors[1].to(device)
             te_imgs, te_cls = test_ds.tensors[0].to(device), test_ds.tensors[1].to(device)
             dataset_name = "synthetic-shapes-4class"
 
-        if min(args.stage1_epochs, args.stage2_epochs) < 0:
-            parser.error("epochs cannot be negative")
         completed1 = completed2 = 0
         resumed_state: dict | None = None
         if args.resume_from:
@@ -441,9 +468,12 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
             model = MiniLLaVA.from_pretrained(resume_dir, map_location=device).to(device)
             state_path = resume_dir / "training_state.pt"
             resumed_state = torch.load(state_path, map_location=device, weights_only=True)
+            if "stage1_epochs" not in resumed_state or "stage2_epochs" not in resumed_state:
+                parser.error("需要第十一章的两阶段训练状态。第十二章的检查点请用 ddp_minillava_train.py 续训。")
             completed1 = resumed_state["stage1_epochs"]
             completed2 = resumed_state["stage2_epochs"]
-            if resumed_state.get("dataset", dataset_name) != dataset_name:
+            if (resumed_state.get("dataset", dataset_name) != dataset_name
+                    or model.config["num_classes"] != (10 if use_cifar else 4)):
                 parser.error("checkpoint dataset mismatch")
             if completed2:
                 if args.stage1_epochs:
@@ -478,7 +508,7 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
             history = resume_dir / "train_metrics.jsonl"
             if history.exists():
                 metrics_log = [json.loads(row) for row in history.read_text(encoding="utf-8").splitlines() if row]
-        bs = max(1, min(args.batch_size, len(tr_imgs)))
+        bs = min(args.batch_size, len(tr_imgs))
         pred_pos = 1 + model.vision_encoder.num_patches
 
         def _eval_split(imgs_eval: torch.Tensor) -> tuple[float, float]:
@@ -504,7 +534,6 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
             model.train()
             perm = torch.randperm(len(tr_imgs), device=device) if use_cifar else torch.arange(len(tr_imgs), device=device)
             total_loss = 0.0
-            n_steps = 0
             for start in range(0, len(tr_imgs), bs):
                 idx = perm[start : start + bs]
                 xb, yb = tr_imgs[idx], tr_cls[idx]
@@ -516,9 +545,9 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
                     assert all(p.grad is None for p in model.llm.parameters())
                     assert any(p.grad is not None and p.grad.abs().sum().item() > 0 for p in model.connector.parameters())
                 opt.step()
-                total_loss += float(loss.item())
-                n_steps += 1
-            return total_loss / max(1, n_steps)
+                # 每条样本都监督答案和 EOS 两个 token。短尾批按真实样本数加权。
+                total_loss += float(loss.item()) * len(idx)
+            return total_loss / len(tr_imgs)
 
         # Stage 1: 冻结 Vision + LLM，只训练 Connector
         model.set_training_stage(stage=1)
@@ -543,6 +572,7 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
 
         # 阶段 3 视觉证据敏感度对照：原图 vs 换图 vs 遮图（分批评测避免大 batch 占显存）
         swapped_imgs = torch.roll(te_imgs, shifts=1, dims=0)
+        swapped_labels = int(te_cls.ne(te_cls.roll(1)).sum().item())
         zero_imgs = torch.zeros_like(te_imgs)
 
         loss_normal, acc = _eval_split(te_imgs)
@@ -550,6 +580,7 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
         loss_zero, _ = _eval_split(zero_imgs)
 
         print(f"Visual evidence check ({dataset_name}): normal loss={loss_normal:.4f} (acc={acc*100:.1f}%), swapped={loss_swapped:.4f}, zero={loss_zero:.4f}")
+        print(f"swapped_label_changes={swapped_labels}/{len(te_cls)}")
         if args.save_dir:
             saved = model.save_pretrained(args.save_dir)
             torch.save(
@@ -589,9 +620,15 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
                 loss_normal=loss_normal,
                 loss_swapped=loss_swapped,
                 loss_zero=loss_zero,
+                swapped_labels=swapped_labels,
+                heldout_size=len(te_cls),
                 max_diff=max_diff,
+                resumed=resumed_state is not None,
             )
             print(f"[MiniLLaVA] Saved & verified reload consistency at {saved} (max_diff={max_diff:.2e}, training_state.pt + README.md saved)")
+        if swapped_labels == 0:
+            print("循环换图没有改变任何类别，无法验收异类图片对照。")
+            return
         if not use_cifar and args.stage2_epochs >= 10:
             assert acc >= 0.85
             assert loss_normal < loss_swapped
@@ -599,7 +636,10 @@ model = MiniLLaVA.from_pretrained("{saved_dir.as_posix()}", map_location="cpu").
         elif use_cifar and args.stage2_epochs >= 5:
             assert loss_normal < loss_swapped
             assert loss_normal < loss_zero
-        print("self-test: PASS (2-stage freeze/unfreeze grad flow + visual counterfactual test)")
+        else:
+            print("本次训练轮次较少，仅展示视觉对照结果，未执行阈值验收。")
+            return
+        print("self-test: PASS (visual counterfactual thresholds)")
 
 
 if __name__ == "__main__":

@@ -20,8 +20,8 @@ if str(_THIS_DIR) not in sys.path:
 import torch
 from transformers import PretrainedConfig, PreTrainedModel
 
-from mini_llava import MiniLLaVA, build_vqa_batch
-from mini_vit import make_synthetic_shape_dataset
+from mini_llava import MiniLLaVA, build_vqa_batch, make_minillava_splits
+from infer_minillava import resolve_label_names
 
 
 class MiniLLaVAConfig(PretrainedConfig):
@@ -74,30 +74,33 @@ class MiniLLaVAForConditionalGeneration(PreTrainedModel):
 
 
 def export_and_verify(ckpt_dir: Path | None, export_dir: Path, *, cifar10_dir: str = "") -> tuple[float, list[int]]:
+    if export_dir.exists() and (not export_dir.is_dir() or any(export_dir.iterdir())):
+        raise FileExistsError(f"请为导出选择新目录或空目录，避免覆盖已有权重：{export_dir}")
     torch.manual_seed(42)
     if ckpt_dir is not None:
         raw_model = MiniLLaVA.from_pretrained(ckpt_dir, map_location="cpu").eval()
     else:
+        print("未传入 --ckpt，仅验证随机初始化模型的导出与重载。")
         raw_model = MiniLLaVA(image_token_id=1, vocab_size=20, d_vis=64, d_lm=64).eval()
 
+    resolve_label_names(raw_model.config["num_classes"], use_cifar=bool(cifar10_dir), single_image=False)
     hf_cfg = MiniLLaVAConfig(**{k: v for k, v in raw_model.config.items() if k != "model_type"})
     hf_model = MiniLLaVAForConditionalGeneration(hf_cfg).eval()
     hf_model.core.load_state_dict(raw_model.state_dict())
 
-    export_dir.mkdir(parents=True, exist_ok=True)
-    hf_model.save_pretrained(export_dir)
-
-    reloaded = MiniLLaVAForConditionalGeneration.from_pretrained(export_dir).eval()
     if cifar10_dir:
         from mini_llava import load_cifar10_vqa_tensors
 
         _, _, te_imgs, te_cls = load_cifar10_vqa_tensors(cifar10_dir, max_train=8, max_test=8, device=torch.device("cpu"))
         imgs, cls_ids = te_imgs[:4], te_cls[:4]
     else:
-        _, test_ds = make_synthetic_shape_dataset(n_train=16, n_test=8)
+        _, test_ds = make_minillava_splits()
         imgs, cls_ids = test_ds.tensors[0][:4], test_ds.tensors[1][:4]
     ids, lbls = build_vqa_batch(imgs, cls_ids, image_token_id=raw_model.image_token_id)
 
+    export_dir.mkdir(parents=True, exist_ok=True)
+    hf_model.save_pretrained(export_dir)
+    reloaded = MiniLLaVAForConditionalGeneration.from_pretrained(export_dir).eval()
     with torch.no_grad():
         logits_raw, _ = raw_model(imgs, ids, lbls)
         logits_hf, _ = reloaded(imgs, ids, lbls)
@@ -118,7 +121,10 @@ def main() -> int:
     parser.add_argument("--export-dir", type=Path, default=Path("output/minillava_hf_export"))
     args = parser.parse_args()
 
-    max_diff, preds = export_and_verify(args.ckpt, args.export_dir, cifar10_dir=args.cifar10_dir)
+    try:
+        max_diff, preds = export_and_verify(args.ckpt, args.export_dir, cifar10_dir=args.cifar10_dir)
+    except (OSError, ValueError) as exc:
+        parser.error(str(exc))
     print(f"[HF Export] Saved standard PreTrainedModel to {args.export_dir} (max_diff={max_diff:.2e}, fixed_preds={preds})")
     return 0
 
