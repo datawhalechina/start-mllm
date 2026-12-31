@@ -1,0 +1,36 @@
+[
+  {
+    "backend": "gloo",
+    "world_size": 2,
+    "parameters": 198788,
+    "local_parameters": [
+      99970,
+      98818
+    ],
+    "local_momentum": [
+      42464,
+      42464
+    ],
+    "losses": [
+      3.0130844116210938,
+      2.8873443603515625
+    ],
+    "max_abs_diff": 5.960464477539063e-08
+  },
+  {
+    "backend": "nccl",
+    "world_size": 1,
+    "parameters": 198788,
+    "local_parameters": [
+      198788
+    ],
+    "local_momentum": [
+      84928
+    ],
+    "losses": [
+      3.0130844116210938,
+      2.8873443603515625
+    ],
+    "max_abs_diff": 0.0
+  }
+]
