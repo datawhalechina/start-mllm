@@ -17,7 +17,7 @@ def pcm16(samples):
     return np.rint(np.clip(values, -1, 1) * 32767).astype("<i2").tobytes()
 
 
-def decode_prefix(model, speaker, device):
+def decode_prefix(model, speaker, device, wave_steps):
     """保持官方声码器参数。额外的前缀解码不能改变下一枚语音码的随机采样。"""
     import torch
 
@@ -30,7 +30,7 @@ def decode_prefix(model, speaker, device):
     def decode(codes):
         with torch.random.fork_rng(devices=devices):
             audio = decoder(torch.tensor([codes], device=device),
-                            conditioning=cond, reference_mel=mel)
+                            conditioning=cond, reference_mel=mel, num_steps=wave_steps)
             return pcm16(audio.float().cpu().numpy())
 
     return decode

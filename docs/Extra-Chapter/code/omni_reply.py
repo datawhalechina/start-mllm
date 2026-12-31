@@ -38,15 +38,20 @@ def main():
     parser.add_argument("--wav-dir", type=Path, help="另存三段语音，默认只保留测量结果")
     parser.add_argument("--stream-dir", type=Path, help="生成途中逐包写入 24 kHz 单声道 s16le .pcm 文件")
     parser.add_argument("--block-codes", type=int, default=12, help="每个增量包的语音码数量")
+    parser.add_argument("--wave-steps", type=int, default=10, help="前缀及整段 Token2Wav 的积分时间点数")
     parser.add_argument("--stop-at-period", action="store_true",
                         help="单词题在英文句号处提前结束文字生成，不约束答案的颜色")
     args = parser.parse_args()
+    if args.wave_steps < 2:
+        parser.error("--wave-steps 至少需要两个时间点")
     if args.block_codes < 1 or (args.block_codes != 12 and not args.stream_dir):
         parser.error("--block-codes 需为正整数且只适用于 --stream-dir")
     cases = json.loads(CASES.read_text(encoding="utf-8"))
     inputs = [args.audio_dir / (r["id"] + ".wav") for r in cases]
     outputs = [args.wav_dir / p.name for p in inputs] if args.wav_dir else []
     streams = [args.stream_dir / (p.stem + ".pcm") for p in inputs] if args.stream_dir else []
+    if args.output and any(d and d.resolve() == args.output.resolve() for d in (args.wav_dir, args.stream_dir)):
+        parser.error("--output 必须与音频目录分开")
     validate_output_paths([CASES, *inputs], args.output, *outputs, *streams)
     signals = [read_pcm(p) for p in inputs]
     device = prepare(args, [CASES, *inputs])
@@ -84,7 +89,7 @@ def main():
     stream_options = {}
     if streams:
         args.stream_dir.mkdir(parents=True, exist_ok=True)
-        decode = decode_prefix(model, "Chelsie", device)
+        decode = decode_prefix(model, "Chelsie", device, args.wave_steps)
         stream_options = dict(block_codes=args.block_codes, lookahead_codes=12)
     rows = []
     for i, (case, pcm) in enumerate(zip(cases, signals)):
@@ -108,7 +113,7 @@ def main():
                 thinker_do_sample=False, thinker_max_new_tokens=16,
                 thinker_eos_token_id=stop_ids,
                 thinker_pad_token_id=processor.tokenizer.pad_token_id,
-                talker_max_new_tokens=128, **callbacks)
+                talker_max_new_tokens=128, token2wav_num_steps=args.wave_steps, **callbacks)
             samples = audio.float().cpu().numpy()
             raw_audio = pcm16(samples)
             if streams:
@@ -133,7 +138,7 @@ def main():
     report(args, device, transformers=transformers.__version__, numpy=np.__version__,
            model=name, revision=revision if not args.weights else None, question=QUESTION,
            streaming=bool(streams), stop_at_period=args.stop_at_period,
-           sample_rate_hz=RATE, seed=42, rows=rows, **stream_options)
+           sample_rate_hz=RATE, seed=42, wave_steps=args.wave_steps, rows=rows, **stream_options)
 
 
 if __name__ == "__main__":
