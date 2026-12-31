@@ -12,6 +12,7 @@ from learner_paths import resolve_image_path
 from learner_io import to_data_url
 from learner_runtime import first_message
 from learner_tools import knowledge_lookup as lookup_local_error
+from chapter8.app.receipt_ocr import read_receipt
 from openai import OpenAI
 
 
@@ -47,9 +48,11 @@ class MultimodalAgent:
                     ],
                 }
             ],
-            max_tokens=256,
+            temperature=0.0, max_tokens=256,
         )
         summary = first_message(response).content
+        if getattr(response.choices[0], "finish_reason", None) == "length":
+            raise ValueError("感知摘要被截断，停止工具路由。")
         if not isinstance(summary, str) or not summary.strip():
             raise ValueError("Model returned no perception summary.")
         return summary
@@ -66,7 +69,9 @@ class MultimodalAgent:
         """按完整演示错误码查询本地条目，未知代码返回 not_found。"""
         return json.dumps(lookup_local_error(error_keywords), ensure_ascii=False)
 
-    def structured_extract(self, summary: str) -> str:
+    def structured_extract(self, summary: str, *, image_path=None) -> str:
+        if os.getenv("AGENT_RECEIPT_OCR") == "1" and image_path:
+            return json.dumps(read_receipt(image_path, ["merchant", "date", "amount"]), ensure_ascii=False)
         return f"结构化提取占位结果：后续可接 OCR、规则抽取或表格解析工具。\n摘要：{summary}"
 
     def run(self, image_path: str, question: str) -> dict[str, object]:
@@ -84,7 +89,7 @@ class MultimodalAgent:
             if tool == "knowledge_lookup":
                 tool_outputs.append(self.knowledge_lookup(perception))
             elif tool == "structured_extract":
-                tool_outputs.append(self.structured_extract(perception))
+                tool_outputs.append(self.structured_extract(perception, image_path=image_path))
 
         final_response = {
             "status": "ok",

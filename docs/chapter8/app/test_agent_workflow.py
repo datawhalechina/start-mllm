@@ -4,6 +4,7 @@ import copy
 import importlib.util
 import io
 import json
+import os
 from pathlib import Path
 import sys
 import tempfile
@@ -26,6 +27,7 @@ def load_script(name):
 
 v1 = load_script('agent_workflow_demo')
 v2 = load_script('agent_workflow_v2')
+from chapter8.app.receipt_ocr import parse_receipt
 
 
 class Message:
@@ -80,6 +82,9 @@ def agent_with(*responses, cls=v2.MultimodalAgentV2):
 
 class AgentTests(unittest.TestCase):
     def setUp(self):
+        env = patch.dict(os.environ, {'AGENT_RECEIPT_OCR': '0'})
+        env.start()
+        self.addCleanup(env.stop)
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.image = Path(self.temp.name) / 'sample.png'
@@ -148,6 +153,45 @@ class AgentTests(unittest.TestCase):
         known = json.loads(agent.knowledge_lookup('E_DB_CONNECT'))
         self.assertEqual(known['status'], 'ok')
         self.assertTrue(known['matches'])
+
+    def test_receipt_uses_labels_and_pixel_evidence(self):
+        def block(text, y, x=0, score=1.0):
+            return {'text': text, 'bbox': [x, y, x + 60, y + 12], 'score': score}
+
+        fields = ['总金额', 'date', 'merchant_name']
+        rows = [block('TOTAL CNY 88.00', 62, score=0.72), block('SUBTOTAL CNY 23.45', 42),
+                block('DEMO STORE', 0), block('2025-02-29', 20)]
+        partial = parse_receipt(fields, rows)
+        self.assertEqual(partial['status'], 'partial')
+        self.assertEqual(partial['values'], {'总金额': None, 'date': None, 'merchant_name': 'DEMO STORE'})
+        self.assertIsNone(partial['evidence']['总金额'])
+        rows.extend([block('2024-02-29', 32), block('58.60', 80, 135),
+                     block('CNY', 79, 70), block('TOTAL', 80)])
+        result = parse_receipt(fields, rows)
+        self.assertEqual(result['status'], 'ok')
+        self.assertEqual(result['values']['总金额'], '58.60')
+        self.assertEqual(result['evidence']['总金额']['boxes'][2], [135, 80, 195, 92])
+        rows.append(block('TOTAL CNY 87.90', 100))
+        self.assertEqual(parse_receipt(['amount'], rows)['status'], 'not_found')
+
+    @patch.dict(os.environ, {'AGENT_RECEIPT_OCR': '1'})
+    def test_extract_uses_only_current_image(self):
+        args = json.dumps({'fields': ['amount'], 'image_path': 'other.png', 'amount': '999.99'})
+        agent, _ = agent_with(Message(None, [('x', 'structured_extract', args)]), Message('58.60'))
+        with patch.object(v2, 'read_receipt', return_value={'values': {'amount': '58.60'}}) as read:
+            result = agent.run(str(self.image), 'amount')
+        read.assert_called_once_with(str(self.image), ['amount'])
+        self.assertEqual(json.loads(result['tool_outputs'][0]['output'])['values']['amount'], '58.60')
+
+    def test_length_limited_tool_message_is_never_executed(self):
+        response = SimpleNamespace(choices=[SimpleNamespace(
+            message=Message(None, [('t', 'knowledge_lookup', '{"error_keywords":"E42"}')]),
+            finish_reason='length')])
+        agent, _ = agent_with()
+        with patch.object(agent.client.chat.completions, 'create', return_value=response), \
+                patch.object(agent, 'knowledge_lookup') as lookup, self.assertRaisesRegex(ValueError, '长度'):
+            agent.run(str(self.image), 'Explain')
+        lookup.assert_not_called()
 
     def test_missing_image_makes_no_request(self):
         agent, api = agent_with()
