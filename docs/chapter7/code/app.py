@@ -64,6 +64,8 @@ def ask_vlm(image_path: str, question: str, task_mode: str) -> tuple[str, str]:
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("接口未返回文本回答，请检查模型是否支持当前图文请求。")
         elapsed = time.perf_counter() - start
+        if getattr(response.choices[0], "finish_reason", None) == "length":
+            return answer, f"状态：达到输出上限，回答可能不完整，模式={task_mode}，耗时={elapsed:.2f}s"
         return answer, f"状态：已完成，模式={task_mode}，耗时={elapsed:.2f}s"
     except Exception as exc:
         elapsed = time.perf_counter() - start

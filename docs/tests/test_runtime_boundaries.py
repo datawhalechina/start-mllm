@@ -78,6 +78,11 @@ class RuntimeBoundaries(unittest.TestCase):
         self.assertEqual(answer, "40")
         self.assertIn("已完成", status)
         self.assertIn(create.call_args.kwargs["max_tokens"], range(1, 257))
+        create.return_value.choices[0].finish_reason = "length"
+        answer, status = module.ask_vlm("chart.png", "Q4?", "自由问答")
+        self.assertEqual(answer, "40")
+        self.assertIn("不完整", status)
+        self.assertNotIn("已完成", status)
 
     def test_agent_request_stages_reject_empty_choices(self):
         for relative, cls_name, methods in [

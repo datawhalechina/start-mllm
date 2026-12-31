@@ -41,10 +41,12 @@ class InferenceEngine:
         self.requests_total = 0
         self.errors_total = 0
         if mock:
-            self._call_fn = lambda _msgs, _rec: "MOCK_HTTP_OK"
+            self._call_fn = lambda _msgs, _rec: ("MOCK_HTTP_OK", "stop")
             self._peak_vram_fn = lambda: 0.0
         else:
-            self._call_fn, self._peak_vram_fn = _build_transformers_caller(model_id, max_image_side=max_image_side)
+            self._call_fn, self._peak_vram_fn = _build_transformers_caller(
+                model_id, max_image_side=max_image_side, return_finish_reason=True,
+            )
 
     def chat_completion(self, messages: list[dict], *, max_tokens: int = 256) -> dict:
         t_arrive = time.perf_counter()
@@ -55,7 +57,7 @@ class InferenceEngine:
             try:
                 if self.mock:
                     time.sleep(0.03)
-                answer = self._call_fn(messages, {"max_new_tokens": max_tokens})
+                answer, reason = self._call_fn(messages, {"max_new_tokens": max_tokens})
                 if not answer.strip():
                     raise RuntimeError("empty model reply")
                 infer_ms = round((time.perf_counter() - t_start) * 1000.0, 2)
@@ -69,7 +71,7 @@ class InferenceEngine:
                         {
                             "index": 0,
                             "message": {"role": "assistant", "content": answer},
-                            "finish_reason": "stop",
+                            "finish_reason": reason,
                         }
                     ],
                     "x_timing": {

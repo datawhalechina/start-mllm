@@ -479,7 +479,13 @@ def format_compare_markdown(summaries: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def _build_transformers_caller(model_id: str, *, max_image_side: int = 0):
+def _finish_reason(tokens, limit, eos_token_id):
+    """本地贪心解码只有 EOS 和长度上限两种停止条件。最后一位刚好是 EOS 也算正常结束。"""
+    eos = [eos_token_id] if isinstance(eos_token_id, int) else (eos_token_id or [])
+    return "length" if len(tokens) >= limit and tokens[-1] not in eos else "stop"
+
+
+def _build_transformers_caller(model_id: str, *, max_image_side: int = 0, return_finish_reason=False):
     """构建本地 Transformers 单卡推理回调（不依赖 vLLM 或 accelerate；支持 8GB 显存图像尺寸预算）。"""
     import io
     import torch
@@ -500,7 +506,7 @@ def _build_transformers_caller(model_id: str, *, max_image_side: int = 0):
             return img.resize((max(1, int(round(w * scale))), max(1, int(round(h * scale)))), Image.LANCZOS)
         return img
 
-    def _call(messages: list[dict], _rec: dict) -> str:
+    def _call(messages: list[dict], _rec: dict) -> str | tuple[str, str]:
         hf_messages = []
         for msg in messages:
             content = msg["content"]
@@ -531,14 +537,18 @@ def _build_transformers_caller(model_id: str, *, max_image_side: int = 0):
         inputs.pop("token_type_ids", None)
         inputs = inputs.to(device)
         try:
+            limit = _rec.get("max_new_tokens", 256)
             with torch.no_grad():
                 generated_ids = model.generate(
                     **inputs,
                     do_sample=False,
-                    max_new_tokens=_rec.get("max_new_tokens", 256),
+                    max_new_tokens=limit,
                 )
             trimmed = [out[len(inp):] for inp, out in zip(inputs.input_ids, generated_ids)]
             text = processor.batch_decode(trimmed, skip_special_tokens=True, clean_up_tokenization_spaces=False)[0]
+            if return_finish_reason:
+                reason = _finish_reason(trimmed[0].tolist(), limit, model.generation_config.eos_token_id)
+                return text.strip(), reason
             return text.strip()
         finally:
             del inputs

@@ -378,6 +378,19 @@ class DocQAFlagshipTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "empty dataset"):
                 bench_mod.run_benchmark(empty, route="full_page", output_path=Path(tmp)/"out", dry_run=True)
 
+    def test_generation_limit_and_eos(self):
+        import serve_transformers_http as srv
+
+        self.assertEqual(bench_mod._finish_reason([10, 11], 2, [1, 2]), "length")
+        self.assertEqual(bench_mod._finish_reason([10, 11], 2, None), "length")
+        self.assertEqual(bench_mod._finish_reason([10, 2], 2, [1, 2]), "stop")
+        self.assertEqual(bench_mod._finish_reason([10, 2], 2, 2), "stop")
+        self.assertEqual(bench_mod._finish_reason([10], 2, None), "stop")
+        engine = srv.InferenceEngine("mock-model", mock=True)
+        engine._call_fn = lambda *_: ("unfinished", "length")
+        response = engine.chat_completion([{"role": "user", "content": "test"}])
+        self.assertEqual(response["choices"][0]["finish_reason"], "length")
+
     def test_local_http_server_mock_concurrency(self):
         import threading
         import serve_transformers_http as srv
@@ -404,7 +417,7 @@ class DocQAFlagshipTests(unittest.TestCase):
                         max_tokens=invalid, base_url=f"http://127.0.0.1:{port}/v1")
                     self.assertEqual(failed["errors"], 1)
                 limits = []
-                engine._call_fn = lambda msgs, rec: limits.append(rec["max_new_tokens"]) or "ok"
+                engine._call_fn = lambda msgs, rec: limits.append(rec["max_new_tokens"]) or ("ok", "stop")
                 res = load_mod.run_load_test(
                     img,
                     "测试问题",
