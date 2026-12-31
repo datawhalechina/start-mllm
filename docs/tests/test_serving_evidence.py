@@ -12,6 +12,7 @@ ROOT = PROJECT / "results/rtx5060ti_vllm"
 sys.path[:0] = [str(PROJECT), str(DOCS / "chapter6/code")]
 from benchmark_vllm_load import summarize_load
 from rotated_mcq import score, variants
+from projects.docqa_flagship.build_docqa_dataset import question_records
 from run_docqa_benchmark import score_prediction, summarize_results
 
 
@@ -21,7 +22,7 @@ def read(path):
 
 class ServingEvidenceTests(unittest.TestCase):
     def test_rescore_answers_and_keep_truncation_separate(self):
-        records = {r["id"]: r for r in read(PROJECT / "dataset_v1.jsonl")}
+        records = {r["id"]: r for r in question_records()}
         routes = ["full_page", "ocr_assist", "crop_zoom", "auto_crop", "real_ocr"]
         results = {
             "2b": [(12, 2), (14, 2), (13, 2), (11, 3), (7, 7)],
@@ -80,10 +81,10 @@ class ServingEvidenceTests(unittest.TestCase):
 
     def test_each_question_has_all_four_positions(self):
         positions = {}
+        references = {r["id"]: r["reference"] for r in question_records()}
         for item in variants():
             key = item["tags"][0]
-            self.assertEqual(item["choices"][item["reference"]], next(
-                r["reference"] for r in read(PROJECT / "dataset_v1.jsonl") if r["id"] == key))
+            self.assertEqual(item["choices"][item["reference"]], references[key])
             positions.setdefault(key, set()).add(item["reference"])
         self.assertEqual(len(positions), 4)
         for refs in positions.values():

@@ -10,6 +10,7 @@ import sys
 DOCS = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(DOCS))
 from learner_io import validate_output_paths
+from projects.docqa_flagship.build_docqa_dataset import question_records
 
 DOCQA = DOCS / "projects" / "docqa_flagship"
 LETTERS = "ABCD"
@@ -24,8 +25,7 @@ ITEMS = {
 
 
 def variants():
-    lines = (DOCQA / "dataset_v1.jsonl").read_text(encoding="utf-8").splitlines()
-    corpus = {r["id"]: r for r in map(json.loads, lines)}
+    corpus = {r["id"]: r for r in question_records()}
     for key, (question, distractors) in ITEMS.items():
         record = corpus[key]
         options = (record["reference"], *distractors)
