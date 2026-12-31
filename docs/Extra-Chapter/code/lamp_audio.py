@@ -97,11 +97,16 @@ def responder(route, model_path, device):
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
     name, options = model_path(route)
+    stop = {}
     dtype = torch.bfloat16 if device == "cuda" and torch.cuda.is_bf16_supported() else torch.float32
     if route == "omni":
         from transformers import Qwen2_5OmniProcessor, Qwen2_5OmniThinkerForConditionalGeneration
 
         processor = Qwen2_5OmniProcessor.from_pretrained(name, **options)
+        # 单独加载 Thinker 时，generation_config 可能没有 EOS。
+        # 解码时隐藏特殊 token 无法阻止模型继续生成下一轮对话。
+        stop = dict(eos_token_id=processor.tokenizer.eos_token_id,
+                    pad_token_id=processor.tokenizer.pad_token_id)
         cls = Qwen2_5OmniThinkerForConditionalGeneration
     else:
         processor = AutoTokenizer.from_pretrained(name, **options)
@@ -122,7 +127,7 @@ def responder(route, model_path, device):
                 tokenize=False, add_generation_prompt=True, enable_thinking=False,
             )
             batch = processor(prompt, add_special_tokens=False, return_tensors="pt").to(device)
-        ids = model.generate(**batch, do_sample=False, max_new_tokens=16)
+        ids = model.generate(**batch, do_sample=False, max_new_tokens=16, **stop)
         reply = ids[:, batch["input_ids"].shape[1]:]
         return processor.batch_decode(reply, skip_special_tokens=True)[0].strip()
 
