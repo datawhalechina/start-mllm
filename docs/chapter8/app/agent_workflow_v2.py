@@ -39,7 +39,7 @@ from learner_paths import resolve_image_path
 from learner_io import to_data_url
 from learner_runtime import first_message
 from learner_tools import knowledge_lookup as lookup_local_error
-from chapter8.app.receipt_ocr import read_receipt
+from chapter8.app.receipt_ocr import format_receipt, read_receipt
 
 
 if load_dotenv:
@@ -342,11 +342,27 @@ class MultimodalAgentV2:
             content.extend({"type": "image_url", "image_url": {"url": url}} for url in crop_images)
             messages.append({"role": "user", "content": content})
 
+    @staticmethod
+    def _receipt_answer(outputs):
+        """启用 OCR 后，抽取是终止动作。其他工具结果仍保留在轨迹中。"""
+        if os.getenv("AGENT_RECEIPT_OCR") != "1":
+            return None
+        lines = [format_receipt(json.loads(out["output"])) for out in outputs
+                 if out["name"] == "structured_extract"]
+        if not lines:
+            return None
+        if len(lines) < len(outputs):
+            lines.append("其他工具结果见 tool_outputs。")
+        return "\n".join(lines)
+
     def summarize(self, original_question: str, perception: dict, tool_outputs: list[dict]) -> str:
         """
         第三步：汇总。
         把感知结果和工具执行结果发给模型，生成最终回答。
         """
+        grounded = self._receipt_answer(tool_outputs)
+        if grounded is not None:
+            return grounded
         # 延续原始图文上下文，并保留 assistant.tool_calls，才能匹配 tool_call_id。
         messages = list(perception["messages"])
         self._append_tool_messages(messages, tool_outputs)
@@ -398,6 +414,9 @@ class MultimodalAgentV2:
                 {k: v for k, v in item.items() if k != "image_data_url"} for item in step_outputs
             )
             self._append_tool_messages(messages, step_outputs)
+            final_answer = self._receipt_answer(all_tool_outputs)
+            if final_answer is not None:
+                break
 
             # 最后一轮不再提供 tools，强制模型汇总输出，防止死循环。
             kwargs = {"model": self.model_id, "messages": messages, "max_tokens": 256, "temperature": 0.0}

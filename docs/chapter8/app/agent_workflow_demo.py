@@ -40,8 +40,9 @@ class MultimodalAgent:
                         {
                             "type": "text",
                             "text": (
-                                "请先对图片做感知摘要，提取最关键的对象、文本、界面元素或异常信息。"
-                                f"\n用户目标：{question}"
+                                f"用户目标：{question}\n"
+                                "你只负责图像感知。用一句话概括图片类型和关键原文，"
+                                "遇到报错保留完整错误码，遇到小票保留可见金额。不要调用工具或给出排查建议。"
                             ),
                         },
                         {"type": "image_url", "image_url": {"url": data_url}},

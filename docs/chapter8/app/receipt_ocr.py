@@ -6,6 +6,30 @@ import re
 
 from learner_ocr import extract_real_ocr_blocks
 
+ALIASES = {
+    "amount": ("amount", "total", "total_amount", "金额", "总额", "总金额", "合计"),
+    "merchant": ("merchant", "merchant_name", "商户", "商户名", "商户名称", "店名"),
+    "date": ("date", "日期", "交易日期"),
+}
+
+
+def field_key(name):
+    return next((k for k, names in ALIASES.items() if name.strip().lower() in names), None)
+
+
+def format_receipt(result):
+    """只展示本地工具的已知字段，拒绝把小计、模型猜测或自造字段名写入答案。"""
+    if result.get("source") != "RapidOCR":
+        return "小票抽取未完成，未识别字段。"
+    values = {field_key(k): v for k, v in result["values"].items()}
+    lines = []
+    for key, name in (("merchant", "商户名"), ("date", "日期"), ("amount", "总金额")):
+        if key in values:
+            lines.append(f"{name}：{values[key] or '未识别'}")
+    if None in values:
+        lines.append("包含不支持的字段，未识别。")
+    return "\n".join(lines) or "未识别字段。"
+
 
 def _rows(blocks):
     """按框中心的纵坐标合并同一行，保留坐标供人工回看。"""
@@ -26,12 +50,7 @@ def _rows(blocks):
 
 def parse_receipt(fields, blocks):
     """只接受模板中明确标注的行。缺失、歧义和不支持的字段一律返回 null。"""
-    aliases = {
-        "amount": ("amount", "total", "total_amount", "金额", "总额", "总金额", "合计"),
-        "merchant": ("merchant", "merchant_name", "商户", "商户名", "商户名称", "店名"),
-        "date": ("date", "日期", "交易日期"),
-    }
-    candidates = {key: [] for key in aliases}
+    candidates = {key: [] for key in ALIASES}
     for text, boxes in _rows(blocks):
         total = re.fullmatch(r"TOTAL\s+CNY\s+(\d+\.\d{2})", text, re.I)
         if total:
@@ -50,7 +69,7 @@ def parse_receipt(fields, blocks):
 
     values, evidence = {}, {}
     for field in fields:
-        key = next((k for k, names in aliases.items() if field.strip().lower() in names), None)
+        key = field_key(field)
         matches = candidates.get(key, [])
         values[field], evidence[field] = matches[0] if len(matches) == 1 else (None, None)
     status = "ok" if all(values.values()) else "partial" if any(values.values()) else "not_found"

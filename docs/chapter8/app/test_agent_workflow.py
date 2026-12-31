@@ -178,10 +178,24 @@ class AgentTests(unittest.TestCase):
     def test_extract_uses_only_current_image(self):
         args = json.dumps({'fields': ['amount'], 'image_path': 'other.png', 'amount': '999.99'})
         agent, _ = agent_with(Message(None, [('x', 'structured_extract', args)]), Message('58.60'))
-        with patch.object(v2, 'read_receipt', return_value={'values': {'amount': '58.60'}}) as read:
+        with patch.object(v2, 'read_receipt', return_value={'source': 'RapidOCR', 'values': {'amount': '58.60'}}) as read:
             result = agent.run(str(self.image), 'amount')
         read.assert_called_once_with(str(self.image), ['amount'])
         self.assertEqual(json.loads(result['tool_outputs'][0]['output'])['values']['amount'], '58.60')
+        self.assertEqual(result['final_answer'], '总金额：58.60')
+
+    @patch.dict(os.environ, {'AGENT_RECEIPT_OCR': '1'})
+    def test_hidden_total_cannot_be_reintroduced_in_summary(self):
+        args = json.dumps({'fields': ['amount', 'total 123.00']})
+        agent, api = agent_with(Message(None, [('x', 'structured_extract', args)]), Message('58.60'))
+        result = parse_receipt(['amount', 'total 123.00'], [])
+        with patch.object(v2, 'read_receipt', return_value=result):
+            response = agent.run(str(self.image), 'amount')
+        self.assertEqual(len(api.requests), 1)
+        self.assertIn('总金额：未识别', response['final_answer'])
+        self.assertNotIn('58.60', response['final_answer'])
+        self.assertNotIn('123.00', response['final_answer'])
+        self.assertEqual(agent.summarize('amount', {}, response['tool_outputs']), response['final_answer'])
 
     def test_length_limited_tool_message_is_never_executed(self):
         response = SimpleNamespace(choices=[SimpleNamespace(
