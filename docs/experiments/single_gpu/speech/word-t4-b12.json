@@ -1,0 +1,165 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 11549.67
+  },
+  "transformers": "4.57.6",
+  "numpy": "2.2.6",
+  "model": "Qwen/Qwen2.5-Omni-3B",
+  "revision": null,
+  "question": "Which light flashed more times? Answer with one word only: blue or red.",
+  "streaming": true,
+  "stop_at_period": true,
+  "sample_rate_hz": 24000,
+  "seed": 42,
+  "wave_steps": 4,
+  "rows": [
+    {
+      "id": "blue",
+      "pcm_sha256": "b93593f5180560cab6165854860c4a3c2d6608dde9a7d8fe9c479da670072624",
+      "reply_pcm_sha256": "b87b1fdad8ad8afd762052452a69265cace714684b85d646ebc3cc07e4f95e9a",
+      "reference": "blue",
+      "text": "Blue.",
+      "text_correct": true,
+      "generated_tokens": 2,
+      "text_stop_found": true,
+      "samples": 19200,
+      "duration_s": 0.8,
+      "rms": 0.075923,
+      "complete_wav_s": 2.4145,
+      "first_code_s": 1.355225,
+      "talker_end_s": 2.210458,
+      "first_pcm_s": 1.869462,
+      "first_active_packet_s": 1.869462,
+      "last_pcm_s": 2.412211,
+      "packets": [
+        {
+          "codes_seen": 24,
+          "samples": 5760,
+          "ready_s": 1.869462,
+          "final": false,
+          "sha256": "b42b0ccd2d656233a0ec4c0b256eec4571c17e46b1d8c1e0f1a707a0846d5ef4"
+        },
+        {
+          "codes_seen": 36,
+          "samples": 5760,
+          "ready_s": 2.16924,
+          "final": false,
+          "sha256": "02e1f341be28c706f8cd7c669607f59fc8df201a7711342aea62ac96c5d606e3"
+        },
+        {
+          "codes_seen": 40,
+          "samples": 7680,
+          "ready_s": 2.412211,
+          "final": true,
+          "sha256": "cea5eea995f0b95774445a9dfbdecc0595dfa7471995123ed01e989ccc825388"
+        }
+      ],
+      "stall_s": 0.062749,
+      "full_pcm_sha256": "04bf6e9932b38a7c24003931421d1862aad99161391901107040c658a0e50d5b",
+      "pcm_rmse": 0.03273356,
+      "first_text_s": 1.19997,
+      "text_end_s": 1.248554
+    },
+    {
+      "id": "red",
+      "pcm_sha256": "1c651c587e48123a7769b4fb6f7c715c7e949a040fa59fa65296e527d5f52694",
+      "reply_pcm_sha256": "6cc10d2fd3c4a87e621e6a5a67f8276ae43f7eef31e1d06c7b1dd20c36ee6c32",
+      "reference": "red",
+      "text": "Red.",
+      "text_correct": true,
+      "generated_tokens": 2,
+      "text_stop_found": true,
+      "samples": 19680,
+      "duration_s": 0.82,
+      "rms": 0.065023,
+      "complete_wav_s": 1.0949,
+      "first_code_s": 0.173767,
+      "talker_end_s": 0.877239,
+      "first_pcm_s": 0.535838,
+      "first_active_packet_s": 0.535838,
+      "last_pcm_s": 1.094646,
+      "packets": [
+        {
+          "codes_seen": 24,
+          "samples": 5760,
+          "ready_s": 0.535838,
+          "final": false,
+          "sha256": "1cf98b890e0f0ba589fdc11f979b9f575237f99c9cbf88f078f0ec62820459c9"
+        },
+        {
+          "codes_seen": 36,
+          "samples": 5760,
+          "ready_s": 0.827955,
+          "final": false,
+          "sha256": "85006d3bd3894b45187ccdd6fc017281936c6302129c8fb6d63b1fec4ea90e28"
+        },
+        {
+          "codes_seen": 41,
+          "samples": 8160,
+          "ready_s": 1.094646,
+          "final": true,
+          "sha256": "d91e9239fbcf7c3a57b465dee6ac6d2b578d42c88945e9942195909c2a09677f"
+        }
+      ],
+      "stall_s": 0.078808,
+      "full_pcm_sha256": "bdb8da3887570c761e43e401b003d849350eb4ec18a741bfd2b7dc614dd72289",
+      "pcm_rmse": 0.02309839,
+      "first_text_s": 0.144974,
+      "text_end_s": 0.16334
+    },
+    {
+      "id": "question",
+      "pcm_sha256": "f70aa3306e92382da1a5c3c1c2a390c0672d324e254ab823e5e8d197b7abed4c",
+      "reply_pcm_sha256": "e02e795250aaf20b611e5bf4573d461ef89a02ea8d230095caa38ecf0dd0a8f1",
+      "reference": "blue",
+      "text": "Blue.",
+      "text_correct": true,
+      "generated_tokens": 2,
+      "text_stop_found": true,
+      "samples": 19200,
+      "duration_s": 0.8,
+      "rms": 0.076714,
+      "complete_wav_s": 1.0894,
+      "first_code_s": 0.187143,
+      "talker_end_s": 0.892063,
+      "first_pcm_s": 0.54866,
+      "first_active_packet_s": 0.54866,
+      "last_pcm_s": 1.089152,
+      "packets": [
+        {
+          "codes_seen": 24,
+          "samples": 5760,
+          "ready_s": 0.54866,
+          "final": false,
+          "sha256": "fccb260f5ec6a30f083bfca03434a70745a34c51cd1603309c9858b8a20855b0"
+        },
+        {
+          "codes_seen": 36,
+          "samples": 5760,
+          "ready_s": 0.850223,
+          "final": false,
+          "sha256": "021ba629713ab3aa6a67ec914d597ed64d15135196f5de2f6b71bd42108b8c6a"
+        },
+        {
+          "codes_seen": 40,
+          "samples": 7680,
+          "ready_s": 1.089152,
+          "final": true,
+          "sha256": "24a9823b5b24e6a03099e600f61c749fd7b1da76db640c1e77684e82ac033e9e"
+        }
+      ],
+      "stall_s": 0.061563,
+      "full_pcm_sha256": "3e040d5f411689571f31e061da9f99101e11a20a5ddd0b126839c34d1cfb4aac",
+      "pcm_rmse": 0.03372734,
+      "first_text_s": 0.156896,
+      "text_end_s": 0.17603
+    }
+  ],
+  "block_codes": 12,
+  "lookahead_codes": 12
+}

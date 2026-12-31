@@ -1,0 +1,129 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 9144.9
+  },
+  "transformers": "4.57.6",
+  "question": "Which word was spoken more loudly? Answer with one word only: blue or red.",
+  "models": [
+    "openai/whisper-tiny.en",
+    "Qwen/Qwen2.5-Omni-3B"
+  ],
+  "inputs": [
+    "53b1787ab24bf69a8c2a15039ad5f64837e9c58235d532ab9f07c592017c7595",
+    "c74c59161dee91cfadb3ecb290936b0674fcfadeada1df61f994f383da64a0fd"
+  ],
+  "correct": 5,
+  "both_correct": 1,
+  "same_transcript": 4,
+  "rows": [
+    {
+      "order": [
+        "blue",
+        "red"
+      ],
+      "gap_db": 6,
+      "first_minus_second_db": 6.0,
+      "target": "blue",
+      "pcm_sha256": "32198b1ca95b8323aabd3ca66d0230cae8c56471e41d6debe020038260728e55",
+      "transcript": "Blue. Red.",
+      "reply": "blue",
+      "correct": true
+    },
+    {
+      "order": [
+        "blue",
+        "red"
+      ],
+      "gap_db": 6,
+      "first_minus_second_db": -6.0,
+      "target": "red",
+      "pcm_sha256": "cda22800f44086b8734fc8d35cb94b7e6b81f8c400a8d30e3f3404c2ee3beaf3",
+      "transcript": "Blue. Red.",
+      "reply": "blue",
+      "correct": false
+    },
+    {
+      "order": [
+        "blue",
+        "red"
+      ],
+      "gap_db": 18,
+      "first_minus_second_db": 18.0,
+      "target": "blue",
+      "pcm_sha256": "2483ae7bae4f337252bfbb4a0022940195f9a64322a1aa88ef2ab87fa724ee46",
+      "transcript": "Blue. Red.",
+      "reply": "blue",
+      "correct": true
+    },
+    {
+      "order": [
+        "blue",
+        "red"
+      ],
+      "gap_db": 18,
+      "first_minus_second_db": -18.0,
+      "target": "red",
+      "pcm_sha256": "ff63b264115dd35d398b66a72cf94ef86897bbbee4ed6ac7a514b2f73fbf4328",
+      "transcript": "Blue. Red.",
+      "reply": "blue",
+      "correct": false
+    },
+    {
+      "order": [
+        "red",
+        "blue"
+      ],
+      "gap_db": 6,
+      "first_minus_second_db": 6.0,
+      "target": "red",
+      "pcm_sha256": "1aa0f826c219f4008abc4f2c2ab4e1530aa9a578cecb78ab04df536ce87eb1d5",
+      "transcript": "red blue",
+      "reply": "red",
+      "correct": true
+    },
+    {
+      "order": [
+        "red",
+        "blue"
+      ],
+      "gap_db": 6,
+      "first_minus_second_db": -6.0,
+      "target": "blue",
+      "pcm_sha256": "b9e5716af1e96815b6a4be25bca5fd5b75f4f37a38e4a4954df703e7ab8aeba2",
+      "transcript": "red blue",
+      "reply": "red",
+      "correct": false
+    },
+    {
+      "order": [
+        "red",
+        "blue"
+      ],
+      "gap_db": 18,
+      "first_minus_second_db": 18.0,
+      "target": "red",
+      "pcm_sha256": "aa265c1a3787ec0f318219708faca3f9a5d9e469f69de832ddbec61ab265cfbe",
+      "transcript": "Red. Blue.",
+      "reply": "red",
+      "correct": true
+    },
+    {
+      "order": [
+        "red",
+        "blue"
+      ],
+      "gap_db": 18,
+      "first_minus_second_db": -18.0,
+      "target": "blue",
+      "pcm_sha256": "b178fb2597581a6d958947927b29b3c68df6d1c30c4dee44385a7a296409cbb4",
+      "transcript": "red blue",
+      "reply": "blue",
+      "correct": true
+    }
+  ]
+}

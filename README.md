@@ -219,13 +219,13 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md">Extra06 音频语音与全模态</a></td>
-    <td valign="top">带噪音频问答、Omni 语音输出与 Whisper 回听</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">带噪问答、响度对照、<a href="./docs/experiments/single_gpu/speech/README.md">Omni 流式首包与 Whisper 回听</a></td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md">Extra07 统一理解与视觉生成</a></td>
-    <td valign="top">二维 Flow Matching 实验、DiT 与统一多模态模型</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">二维 Flow Matching、DiT 与<a href="./docs/experiments/single_gpu/visual/README.md">五条编辑指令的逐图验收</a></td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md">Extra08 多模态推理与 RLVR</a></td>

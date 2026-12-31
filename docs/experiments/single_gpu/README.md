@@ -23,8 +23,11 @@
 | 4B 教学脚本的训练能否重载 | `856d716`，[第 4 章](../../chapter4/第四章%20数据、训练与微调.md) | [重载差异与峰值显存](./lora_4b_excerpt.txt) |
 | 框架训练能否导出再服务 | `e912889` 数据转换，`0c24a08` 核对处理器，[Extra04](../../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) | [训练日志](./swift_4b.jsonl)、[重载与合并](./swift_reload.json)、[六题复核](../../projects/RECEIPT_LAB.md) |
 | 输出声音是否遵守单词要求 | `37bd996`，[语音输出与回听](../../Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#speech-output) | [原始波形指标](./omni_speech.json)、[句号停止后](./omni_period.json) |
+| 多久能交付首包，之后会不会断音 | `e49a875` 单词、`55aaa8a` 整句，[逐包解码](../../Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#streaming-pcm) | [10 组分包、整段与回听记录](./speech/README.md)，含首包时间、预计停顿和逐包摘要 |
+| 词序不变，只交换音量能答对吗 | `b5f164b`，[响度对照](../../Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#word-levels) | [8 段语音](./speech/levels.json)中有 7 次选了第一个词 |
 | NF4 能否重载 | `e912889` 数据转换，[ms-swift 3.12.6 与 bitsandbytes 0.49.1](../../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-run) | [训练两步](./swift_qlora.jsonl)和[回答](./qlora_reload.json) |
-| 扩散条件改变了哪些区域 | `3c5da21`，[五条指令](../../Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md#condition-probe) | [1 步](./condition_1.json)与 [10 步](./condition_10.json)的潜变量差值，未做视觉评分 |
+| 扩散条件改变了哪些区域 | `3c5da21`，[五条指令](../../Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md#condition-probe) | [1 步](./condition_1.json)与 [10 步](./condition_10.json)的潜变量差值 |
+| 生成图像满足了哪些要求 | `4616091`，[解码与复算](../../Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md#decoded-review) | [原图、空指令和五组逐图对照](./visual/README.md)，同时检查改动和保留项 |
 | MiniLLaVA 模型能否保存和续训 | `3856f9d`，单独执行下列三条 GPU 冒烟命令 | [保存、重载与续训记录](./mini_reload.txt) |
 
 ```bash
@@ -34,6 +37,7 @@ python docs/chapter12/code/ddp_minillava_train.py --epochs 2 --resume-from outpu
 ```
 
 第 11 章的 40 张合成图中，交换视觉输入后预测标签变化 40 次，保存重载的最大差值为零。第 12 章按 `world=1` 训练，留出损失从 0.1653 降到 0.0675。多卡同步和跨机通信仍需单独验证。
+
 ## 首轮环境与权重
 
 - CPU 端为 Windows 11、Core i7-1185G7、Python 3.12.16、PyTorch 2.6.0+cpu。语音由 Windows PowerShell 5.1 与 Microsoft Zira Desktop 生成，未录音。

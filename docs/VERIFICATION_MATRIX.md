@@ -28,8 +28,8 @@
 | **Extra01～03（OCR/多图/长图）** | ✅ | ✅ | — | — | — | 策略拆解、Prompt 与切块代码已补齐 |
 | **Extra04（单卡配方）** | ✅ | ✅ | ✅ 本机 | ✅ | — | [16GB 单卡](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb)已测 4B 的 ms-swift LoRA、适配器重载、合并和 vLLM 部署。24GB 配方待验 |
 | **Extra05（视频理解）** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通 2f/4f/8f 合成多图采样对照（`2/4 → 4/4 → 4/4`） |
-| **Extra06 音频与全模态** | ✅ | ✅ | — | ✅ | — | 3 段语音 × 3 档信噪条件，已测级联、Omni Thinker 与[无噪声语音输出和回听](./Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#speech-output)。语气与流式首包待测 |
-| **Extra07 统一理解与生成** | ✅ | ✅ | — | ✅ | — | 二维流匹配已跑 [CPU](./experiments/single_gpu/flow_cpu.json) 与 [GPU](./experiments/single_gpu/flow_gpu.json)。[五条指令的潜变量对照](./Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md#condition-probe)完成 1 步与 10 步，视觉结果待验 |
+| **Extra06 音频与全模态** | ✅ | ✅ | — | ✅ | — | 3 段输入 × 3 档信噪条件，另测[音量交换](./Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#word-levels)、[单词与整句流式交付](./experiments/single_gpu/speech/README.md)，10 组共 30 条输出均有回听记录。未测真人语气、设备出声与打断 |
+| **Extra07 统一理解与生成** | ✅ | ✅ | — | ✅ | — | 二维流匹配已跑 [CPU](./experiments/single_gpu/flow_cpu.json) 与 [GPU](./experiments/single_gpu/flow_gpu.json)。[潜变量对照](./Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md#condition-probe)做了 1 和 10 步。[10 和 50 步逐图复核](./experiments/single_gpu/visual/README.md)各有 1/5 同时满足改动与保留要求，单图单种子 |
 | **Extra08（多模态推理与 RLVR）** | ✅ | ✅ | — | ✅ | — | 离线 GRPO/IoU Notebook 已验；RTX 4060 已跑通 Direct vs Visual CoT vs Crop 对照（不同生成上限，裁剪使用标注框，未训练 RLVR） |
 | **Extra09（多模态 RAG 与视觉检索）** | ✅ | ✅ | — | ✅ | — | 离线 MaxSim Notebook 已验；RTX 4060 已跑通 BM25 (`91.7%`) vs 单向量 (`8.3%`) vs 多向量 MaxSim (`33.3%`) |
 | **Extra10（量化与视觉 Token 剪枝）** | ✅ | ✅ | — | ✅ | — | 4060 输入缩放 1280/768/512px，另有 [5060 Ti 的 4B NF4 训练与重载](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-run)。AWQ 和实际剪枝对照待验 |

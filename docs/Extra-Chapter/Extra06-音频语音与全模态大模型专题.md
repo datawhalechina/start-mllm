@@ -50,7 +50,7 @@ $$\text{Bitrate} = f \times K \times \log_2 V\ \text{bps}$$
 1. **Thinker-Talker 双轨解耦**：
    - **Thinker** 是主干大语言模型，负责接收文本、图像、视频、音频，完成深度推理并输出隐藏状态与文本 token；
    - **Talker** 是轻量双轨语音解码器，实时接收 Thinker 的高层隐藏表征与文本 token，流式自回归生成离散语音码，再由流式声码器还原波形。
-   - Thinker 产生中间结果后 Talker 即可开始工作。是否缩短了等待时间要测量输出端实际可播放的首包。
+   - 论文中的双轨设计允许流水执行。[Transformers 4.57.6 的实现](https://github.com/huggingface/transformers/blob/v4.57.6/src/transformers/models/qwen2_5_omni/modeling_qwen2_5_omni.py#L3884-L4006)先生成整段文字，再生成语音码，最后一次性解码波形。下面在 Talker 生成期间[分包解码](#streaming-pcm)，仍然等待 Thinker 完成。
 2. **音画同步位置编码（TMRoPE）**：
    - 模型按时间组织音视频 token，给相近时刻的声画线索提供可比较的位置。可以用音画错位版本作对照，检查模型是否真正用到了同步关系。
 
@@ -122,7 +122,7 @@ python docs/Extra-Chapter/code/lamp_audio.py output/lamps --weights output/model
 
 第一组都以正确颜色开头，随后又追问用户，三条文字都顶到了 16 token，得到的 2.54 秒波形也可能截断。第二组只增加一个结束符，未把颜色设成候选白名单。三段声音分别长 0.80、0.82、0.80 秒。只适合这道英文单词题，遇到小数或缩写时句号会过早终止。
 
-计时从预处理开始，到非流式接口返回、拷回 CPU 并编码为 24 kHz 单声道 PCM WAV 结束。排除权重加载、写盘和回听时间。每个进程首条含预热开销。没有测流式首包、扬声器延迟或打断能力。
+本组计时从预处理开始，到非流式接口返回、拷回 CPU 并编码为 24 kHz 单声道 PCM WAV 结束。排除权重加载、写盘和回听时间。每个进程首条含预热开销。下面单独测量流式首包。
 
 ```bash
 # output/lamps 沿用上面的三段输入，权重目录还需包含同一快照的 spk_dict.pt
@@ -138,6 +138,43 @@ python docs/Extra-Chapter/code/check_omni_speech.py output/audio-short --weights
 ```
 
 代码 `37bd996`，RTX 5060 Ti、Torch 2.9.1+cu128、Transformers 4.57.6、NumPy 2.2.6。采用默认音色 Chelsie，种子 42，Talker 上限 128 token。回听用 Windows CPU、Torch 2.6.0+cpu、SciPy 1.17.1。核对 `reply_pcm_sha256` 与回听行的 `pcm_sha256` 可以排除误把输入音频拿去转写。
+
+<a id="streaming-pcm"></a>
+### 第一包到得早，后面就能接上吗？
+
+一段 4.52 秒的回答，第一包在 1.886 秒交付。立刻播放，整句预计会停顿 1.744 秒。把每包从 24 枚语音码增到 48 枚，第一包改在 2.206 秒交付，预计停顿降为 0。两次都包含首条预热开销。可以从[逐包时间表和复算方法](../experiments/single_gpu/speech/README.md)检查这个取舍。
+
+[示例](./code/omni_stream.py)利用 [Transformers 的生成回调](https://github.com/huggingface/transformers/blob/v4.57.6/src/transformers/generation/utils.py#L2842)，跳过提示和结束符。每次收到足够的语音码，就解码当前前缀，留出末尾 12 码作右侧上下文，只交付尚未发送的区间。结束后用整段解码补齐尾部。每码 480 个采样点，对应 20 ms。收满 36 码发第一包 24 码，收到 60 码再发第二包。过短回答可能只有尾包。
+
+```bash
+# 使用同一批 16 kHz 输入。单词题把 --sentence free 去掉，--block-codes 改为 24。
+python docs/Extra-Chapter/code/omni_reply.py output/lamps --weights output/models \
+  --device cuda --stop-at-period --sentence free --block-codes 48 --wave-steps 4 \
+  --stream-dir output/live --wav-dir output/joined --output output/sentence.json
+# 回听逐包拼接的声音，并确认 PCM 与生成记录一致
+python docs/Extra-Chapter/code/check_omni_speech.py output/joined --device cpu \
+  --weights output/models --compare-text output/sentence.json --output output/heard.json
+```
+
+`--stream-dir` 下的原始 PCM 为 24 kHz、单声道、有符号 16 位小端序。程序每包写入并刷新一次，最后另存拼接 WAV。若 Talker 达到长度上限仍未遇到结束符，程序报错，已写前缀不能当作完整回答。计时覆盖输入预处理到本地文件刷新，没有经过网络、扬声器和麦克风。这里只测**输出流式交付**，没有做边听边说或中途打断。
+
+同样的三条录音改问“哪个灯闪得更多，闪了几次”。自由回答中三次颜色都对，只有一次给对了次数。改用 `--sentence template` 给出两个空位，颜色与次数都答对的变为两次，第一题却漏了次数。自由回答的回听稿与输出文字逐词一致，仍然缺失信息。分别核对[文字、实际发音和题目要求](../experiments/single_gpu/speech/README.md#meaning)，才能分清错误出在哪一步。
+
+<a id="word-levels"></a>
+### 同一句话，只交换音量
+
+把单独合成的 Blue 和 Red 放进两个等长时间窗。先归一化每个窗的均方根幅度，再制造 6 dB 或 18 dB 的差值。每组交换两词的增益，词序、原始读音和问题保持不变。再颠倒词序重复一次，共四对。给模型的输入只有波形和“哪个词说得更响”这个问题。
+
+```powershell
+.\docs\Extra-Chapter\code\make_lamp_audio.ps1 -OutputDir output/words -WordPairs
+```
+
+```bash
+python docs/Extra-Chapter/code/word_levels.py output/words --device cuda \
+  --weights output/models --output output/levels.json
+```
+
+[实测](../experiments/single_gpu/speech/levels.json)中，Whisper 去掉大小写与标点后，四对各自的转写都相同。Omni 逐条答对 5/8，要求交换前后都答对时只剩 1/4。它有 7/8 次选择了先出现的词。若固定猜第一项就能答对 4/8，因此要连同成对结果一起看。这里只改变电平，没有测试情绪、反讽或自然语言重音。
 
 ### 先把听错和推错拆开
 
