@@ -34,13 +34,15 @@ def create(**kwargs):
         return SimpleNamespace(choices=[SimpleNamespace(message=None)])
     content = {
         "success": "A small synthetic image.",
+        "truncated": "Incomplete",
         "null_content": None,
         "empty_content": "",
         "blank_content": " \n\t",
         "list_content": [],
         "number_content": 42,
     }[scenario]
-    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content))])
+    reason = "length" if scenario == "truncated" else "stop"
+    return SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=content), finish_reason=reason)])
 
 
 sys.modules["openai"] = SimpleNamespace(
@@ -91,6 +93,13 @@ class APIClientCLITests(unittest.TestCase):
         self.assertEqual(request["model"], "offline-model")
         self.assertEqual(request["messages"][0]["content"][0]["text"], "Describe")
         self.assertTrue(request["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,"))
+
+    def test_truncated_response_preserves_partial_output_and_fails(self):
+        result, request = self.run_cli("truncated")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Incomplete", result.stdout)
+        self.assertIn("MAX_TOKENS", result.stderr)
+        self.assertEqual(request["temperature"], 0)
 
     def test_positive_max_tokens_is_forwarded(self):
         result, request = self.run_cli(MAX_TOKENS=" 7 ")

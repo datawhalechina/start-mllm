@@ -48,6 +48,7 @@ def main() -> int:
                 }
             ],
             max_tokens=max_tokens,
+            temperature=0.0,
         )
 
         if not response.choices:
@@ -56,6 +57,9 @@ def main() -> int:
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("Model returned no text answer.")
         print(answer)
+        if getattr(response.choices[0], "finish_reason", None) == "length":
+            print("回答达到 MAX_TOKENS 上限，可能不完整。", file=sys.stderr)
+            return 1
         return 0
     except Exception as exc:
         print(f"Request failed: {exc}", file=sys.stderr)
