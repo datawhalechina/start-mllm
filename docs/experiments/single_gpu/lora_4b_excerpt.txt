@@ -1,0 +1,8 @@
+PyTorch version: 2.9.1+cu128
+GPU: NVIDIA GeForce RTX 5060 Ti (15.5 GB)
+trainable params: 33,030,144 || all params: 4,470,845,952 || trainable%: 0.7388
+Samples: 10, first sample tokens: 665, supervised: 33
+{'loss': 1.8499, 'grad_norm': 1.7186205387115479, 'learning_rate': 0.00011111111111111112, 'epoch': 1.8}
+{'train_runtime': 221.7904, 'train_samples_per_second': 0.135, 'train_steps_per_second': 0.041, 'train_loss': 1.4321681128607855, 'epoch': 3.0}
+[LoRA verify] {"steps": 9, "train_loss": 1.4321681128607855, "max_delta_vs_base": 18.75, "max_reload_error": 0.0}
+Peak GPU memory allocated: 10.19 GiB

@@ -72,6 +72,23 @@ python docs/projects/receipt_lab.py --results output/receipt-lab/run1.jsonl
 
 通用评分与本任务的严格抄写协议有区别。比如 `58.61` 对 `58.60` 的编辑相似度为 0.8，也在仓库通用数值容差内，但在本实验里错了一分。读[第六章](../chapter6/第六章%20评测体系与工程选型.md)时，先写出允许的格式，再决定评分器。
 
+### 把离线反例和真机结果分开
+
+2026-12-31，使用代码 `3d52166`、[5060 Ti 16GB 服务](./docqa_flagship/results/rtx5060ti_vllm/README.md#reproduce)和上面的六张图，温度 0，输出上限 32。下面三组均经本机 vLLM 服务实际请求，保留图片摘要、逐题原文和停止原因。
+
+| 模型 | 严格命中 | 有总额的四张 | 缺行时 A3 / B3 的原始回答 |
+| --- | ---: | ---: | --- |
+| [Qwen3-VL-2B](../experiments/single_gpu/receipts_2b.jsonl) | 6/6 | 4/4 | MISSING / MISSING |
+| [Qwen3-VL-4B](../experiments/single_gpu/receipts_4b.jsonl) | 4/6 | 4/4 | 55.28 / 82.92 |
+| [4B 合并版](../experiments/single_gpu/receipts_merged.jsonl) | 4/6 | 4/4 | 55.28 / 82.92 |
+
+两个 4B 版本都抄了小计，两次均正常结束。把生成预算调高并不能直接解决字段选择问题。这个测试复用了[训练样本](../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb)的模板，仅供回归检查。对比[第八章工具实测](../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md#receipt-ocr)，同一张图在其他提示词和处理流程下也会答错。
+
+```bash
+# 把上文的 eval_vlm_dataset.py 实测命令加上 --max-tokens 32 可重跑一组
+python docs/projects/receipt_lab.py --results docs/experiments/single_gpu/receipts_merged.jsonl
+```
+
 <a id="trace"></a>
 
 ## 四、倒着读第一次运行的输出

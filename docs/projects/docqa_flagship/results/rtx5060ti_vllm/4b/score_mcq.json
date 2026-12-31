@@ -1,0 +1,28 @@
+{
+  "strict": {
+    "model": "qwen4b",
+    "correct": 12,
+    "total": 16,
+    "all_rotations_correct": [],
+    "correct_by_reference": {
+      "A": 3,
+      "B": 3,
+      "C": 4,
+      "D": 2
+    },
+    "invalid": []
+  },
+  "can_infer": {
+    "model": "qwen4b",
+    "correct": 12,
+    "total": 16,
+    "all_rotations_correct": [],
+    "correct_by_reference": {
+      "A": 3,
+      "B": 3,
+      "C": 4,
+      "D": 2
+    },
+    "invalid": []
+  }
+}

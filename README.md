@@ -27,6 +27,7 @@
 | 已有 PyTorch / LLM 基础 | [第二章 视觉编码与对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | `第 2～6 章` → 按需选 `第 7～12 章` 与 `Extra01～12` |
 | 手写模型与多卡复现 | [底层实现路线](./docs/前言.md#advanced-build-route) | `第 1～6 章` → 联动 `happy-llm` → `第 11～12 章` |
 | 8GB 单卡直跑旗舰项目 | [DocQA 8GB 启动指南](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) | PDF 五路线对照 → Web Demo → 本地 HTTP 压测 |
+| 16GB 单卡部署与微调 | [三款模型同图对照与 vLLM](./docs/projects/docqa_flagship/results/rtx5060ti_vllm/README.md) | [LoRA 训练和导出](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) → 文档评测 → 并发压测 |
 
 ## 课程目录
 
@@ -139,7 +140,7 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter6/第六章%20评测体系与工程选型.md">第六章 评测体系与工程选型</a></td>
-    <td valign="top">双模型逐题对照、输出截断与标准基准评测</td>
+    <td valign="top">逐题对照、输出截断、选项轮换与基准评测</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
   <tr>
@@ -149,13 +150,13 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md">第八章 从单模态到多模态 Agent</a></td>
-    <td valign="top">图像感知、局部裁剪放大与受控工具循环</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">截图错误码、OCR 证据、局部裁剪与工具调用</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter9/第九章%20推理部署与%20Serving.md">第九章 推理部署与 Serving</a></td>
-    <td valign="top">推理引擎部署、显存预算、压测与可观测性</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">16GB vLLM 部署、并发压测与延迟分析</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter10/第十章%20学习路线与开源项目实战建议.md">第十章 学习路线与开源项目建议</a></td>
@@ -207,7 +208,7 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md">Extra04 主流 VLM 单卡配方</a></td>
-    <td valign="top">Qwen3-VL / InternVL3.5 / Gemma 3 单卡 24GB 配方</td>
+    <td valign="top">4B 单卡 16GB 训练与导出实测，24GB 配方待验</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
   <tr><td colspan="3"><strong>前沿扩展专题（Extra05～12）</strong></td></tr>
@@ -218,7 +219,7 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md">Extra06 音频语音与全模态</a></td>
-    <td valign="top">Whisper 级联与 Omni 音频问答的带噪对照</td>
+    <td valign="top">带噪音频问答、Omni 语音输出与 Whisper 回听</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
   <tr>
@@ -259,7 +260,7 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：DocQA 五路线评测</a></td>
-    <td valign="top">v1.1.0 + PDF 留出集、8GB 启动指南与本地 HTTP 压测</td>
+    <td valign="top">8GB PDF 留出集、16GB 双模型五路线与 vLLM 压测</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
   <tr>

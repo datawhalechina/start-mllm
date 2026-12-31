@@ -1,0 +1,30 @@
+{
+  "adapter": {
+    "model": "Qwen3-VL-4B-Instruct",
+    "adapter": true,
+    "devices": [
+      "0"
+    ],
+    "dtype": "torch.bfloat16",
+    "input_tokens": 636,
+    "generated_tokens": 29,
+    "prepare_s": 6.696,
+    "generate_s": 9.094,
+    "peak_allocated_mib": 8820.5,
+    "answer": "商户名称：DEMO STORE\n日期：2025-03-01\n总金额：58.60"
+  },
+  "merged": {
+    "model": "merged4b",
+    "adapter": false,
+    "devices": [
+      "0"
+    ],
+    "dtype": "torch.bfloat16",
+    "input_tokens": 636,
+    "generated_tokens": 31,
+    "prepare_s": 4.199,
+    "generate_s": 8.917,
+    "peak_allocated_mib": 8656.9,
+    "answer": "商户名称：DEMO STORE\n日期：2025-03-01\n总金额：58.60 CNY"
+  }
+}

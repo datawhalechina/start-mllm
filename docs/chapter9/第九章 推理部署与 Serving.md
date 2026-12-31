@@ -64,9 +64,9 @@ flowchart LR
 
 **选型建议**：先核对目标模型与多模态接口支持，再在相同硬件、输入图像、上下文长度和并发下测首 token 延迟、吞吐与峰值显存。PagedAttention、RadixAttention 与底层的 IO 感知精确注意力（[FlashAttention-2](https://arxiv.org/abs/2307.08691)）共同决定 KV cache 与长上下文推理解码效率。
 
-#### 启动后 10 秒验证服务是否就绪（`vLLM` 示例）
+#### 从服务就绪到第一条有效回答
 
-服务在 `:8000` 端口就绪后，先用下面这条命令检查模型列表，再用第五章脚本发一条真实图文请求验证端到端链路：
+先确认端口与模型名，再发送一条有已知答案的图文请求。冷启动的首条请求还可能触发算子编译。不能只凭 `/health` 返回 200 判断能否完成看图任务。
 
 ```bash
 # 1. 确认引擎已暴露 OpenAI 兼容接口与模型名
@@ -74,9 +74,18 @@ curl http://127.0.0.1:8000/v1/models
 
 # 2. 直接用第五章脚本发一条图文请求
 OPENAI_BASE_URL=http://127.0.0.1:8000/v1 OPENAI_API_KEY=EMPTY \
-MODEL_ID=Qwen/Qwen3-VL-4B-Instruct IMAGE_PATH=docs/chapter6/code/images/sample_ui.png \
+MODEL_ID=Qwen/Qwen3-VL-4B-Instruct IMAGE_PATH=docs/chapter4/code/images/sample_receipt.png \
+QUESTION="请只回答小票总金额。" MAX_TOKENS=32 \
 python docs/chapter5/code/openai_compatible_client.py
 ```
+
+示例图片由 `python docs/chapter4/code/create_placeholder_images.py` 生成，预期金额为 58.60。若用了 `--served-model-name`，`MODEL_ID` 也要改为同一别名。客户端对空回答和 `finish_reason=length` 返回非零退出码。
+
+#### 16GB 实测与容量边界
+
+[单卡启动脚本](../projects/docqa_flagship/serve_vllm_single_gpu.sh)在回环地址提供 vLLM 服务。多页裁剪会同时发送两张原页和一张局部图。第一次把图片数限制为 2，三道跨页题都返回 HTTP 400，改为 3 后才通过。遇到类似错误先数请求里的图片，增加显存预算解决不了图片数量上限。
+
+[实测负载和原始记录](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#load)中，4B 从并发 4 提到 8，吞吐从 17.84 升到 19.87 请求/秒，P95 从 272.0 增到 409.8 ms。服务仅允许同时调度 4 条序列。练习时可先定一个 P95 目标，再选并发数。相同问题的热缓存结果无法预测长尾文档的速度。
 
 #### 单卡 24GB 显存 OOM 时优先调这 3 个启动参数
 

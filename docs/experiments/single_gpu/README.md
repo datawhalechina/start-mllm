@@ -1,6 +1,6 @@
 # 从合成样本到真实权重的复现实验
 
-2026-12-31，代码版本 `761d016feeb622f965d5bb1126896cce1a86a945`。下面每组记录只回答一个有限的问题。合成图片与合成语音都没有覆盖真实用户的数据分布。
+2026-12-31，首轮代码版本 `761d016feeb622f965d5bb1126896cce1a86a945`。下面每组记录只回答一个有限的问题。合成图片与合成语音都没有覆盖真实用户的数据分布。
 
 | 要核对什么 | CPU 记录 | RTX 5060 Ti 记录 | GPU 峰值分配 |
 | --- | --- | --- | ---: |
@@ -10,7 +10,21 @@
 
 峰值用各自独立进程的 `torch.cuda.max_memory_allocated()` 记录，含模型权重和计算张量，不含驱动、CUDA 上下文和缓存分配器保留的空闲块。不能据此直接推算最低显存。固定种子后，不同设备的随机数流和低精度算子仍可能不同。CPU 与 GPU 的 20 步投影距离分别为 0.06162 和 0.08412，均低于各自的 5 步结果。
 
-## 环境与权重
+## 第二轮，单卡能支持哪些实际任务？
+
+同日使用相同硬件和驱动。第二轮模型端使用 Python 3.12.3、PyTorch 2.9.1+cu128、Transformers 4.57.6、Accelerate 1.12.0、PEFT 0.18.0、NumPy 2.2.6 和 Pillow 11.3.0。各实验的版本以本表和对应章节为准。生成音频仅在本机回听，仓库保留输入与输出 PCM 摘要。
+
+| 问题 | 代码版本与复现入口 | 核对材料 |
+| --- | --- | --- |
+| 三款模型看同一张图，各要多少显存 | `699eb3f`，[原生推理](../../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native) | [设备、长度和输出](../../projects/docqa_flagship/results/rtx5060ti_vllm/native.json) |
+| 并发与切图能改善什么 | `12d2ce9`，[本地 vLLM](../../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#reproduce) | 2 个模型 × 5 条路线 × 16 题，另有 120 条固定负载和 2B 长回答复测 |
+| 选项顺序与评分规则是否影响结果 | `d778a2d`，[选项轮换](../../chapter6/第六章%20评测体系与工程选型.md#rotated-mcq) | [2B](../../projects/docqa_flagship/results/rtx5060ti_vllm/2b/score_mcq.json) 与 [4B](../../projects/docqa_flagship/results/rtx5060ti_vllm/4b/score_mcq.json) |
+| 抽取结果为何又被改写 | `9aafc88` → `3d52166`，[工具调用](../../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md#receipt-ocr) | [两版 Agent 的问题、调用和工具证据](./receipt_tools.json) |
+| 4B 教学脚本的训练能否重载 | `856d716`，[第 4 章](../../chapter4/第四章%20数据、训练与微调.md) | [重载差异与峰值显存](./lora_4b_excerpt.txt) |
+| 框架训练能否导出再服务 | `e912889` 数据转换，`0c24a08` 核对处理器，[Extra04](../../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) | [训练日志](./swift_4b.jsonl)、[重载与合并](./swift_reload.json)、[六题复核](../../projects/RECEIPT_LAB.md) |
+| 输出声音是否遵守单词要求 | `37bd996`，[语音输出与回听](../../Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#speech-output) | [原始波形指标](./omni_speech.json)、[句号停止后](./omni_period.json) |
+
+## 首轮环境与权重
 
 - CPU 端为 Windows 11、Core i7-1185G7、Python 3.12.16、PyTorch 2.6.0+cpu。语音由 Windows PowerShell 5.1 与 Microsoft Zira Desktop 生成，未录音。
 - 单卡端为 Ubuntu 24.04、GeForce RTX 5060 Ti（16,311 MiB）、驱动 595.99.02、Python 3.12.3、PyTorch 2.9.1+cu128、torchvision 0.24.1+cu128。训练还使用 PEFT 0.18.0、Accelerate 1.12.0。

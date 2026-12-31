@@ -95,6 +95,20 @@ python docs/chapter5/code/transformers_chat.py
 - chat template 是怎么把图文消息拼接成输入的
 - 生成后怎样把 prompt 部分裁掉，只保留模型新增输出
 
+### 同一张图，为什么两款 4B 的输入长度相差五倍？
+
+在仓库根目录生成小票，换用现有的模型路径。`SHOW_RUNTIME=1` 将设备、数据类型、输入长度、生成长度和计时写入标准错误，标准输出保留答案，方便接到自己的脚本中。
+
+```bash
+python docs/chapter4/code/create_placeholder_images.py
+IMAGE_PATH=docs/chapter4/code/images/sample_receipt.png \
+  QUESTION='请只输出小票上的商户名称、日期、总金额，不要解释。' \
+  MODEL_ID=OpenGVLab/InternVL3_5-4B-HF MAX_NEW_TOKENS=64 SHOW_RUNTIME=1 \
+  python docs/chapter5/code/transformers_chat.py
+```
+
+[5060 Ti 同图记录](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native)中，Qwen3-VL-4B 和 InternVL3.5-4B 都读对了 58.60。输入长度分别为 636 和 3356，PyTorch 峰值分别为 8656.9 和 9814.0 MiB。比较前，打印两款处理器的分块数、视觉标记和聊天模板，区分图像处理与文本分词带来的差异。换成两页长文档后，先估计输入和回复能否同时放进上下文。
+
 ## 三、方式二：调用 OpenAI 兼容接口
 
 很多时候你的模型并不直接由业务代码加载，而是由某个服务提供 OpenAI 兼容接口。这时候应用层只需要做两件事：

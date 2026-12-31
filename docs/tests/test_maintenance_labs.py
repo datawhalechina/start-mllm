@@ -1,6 +1,8 @@
 """选做实验的边界测试，不需要网络、GPU 或模型权重。"""
 
 import importlib.util
+import io
+import json
 import math
 import sys
 import tempfile
@@ -17,6 +19,7 @@ import check_demo
 import clip_similarity_demo
 from flow_matching_2d import euler
 from lamp_audio import mix, read_pcm, summarize, word_errors
+from omni_reply import encode_wav
 
 
 class LabTests(unittest.TestCase):
@@ -66,6 +69,39 @@ class LabTests(unittest.TestCase):
                 else:
                     with self.assertRaises(ValueError):
                         read_pcm(path)
+
+    @unittest.skipUnless(importlib.util.find_spec("numpy"), "波形编码选装 NumPy")
+    def test_omni_wav_rejects_non_audio_and_clips_pcm(self):
+        for invalid in ([], [0, 0], [1e-15], [float("nan")], [float("inf")]):
+            with self.assertRaises(ValueError):
+                encode_wav(invalid)
+        with wave.open(io.BytesIO(encode_wav([-2, 0, 2])), "rb") as f:
+            self.assertEqual((f.getnchannels(), f.getsampwidth(), f.getframerate()), (1, 2, 24000))
+            self.assertEqual(f.readframes(3), b"\x01\x80\x00\x00\xff\x7f")
+
+    def test_speech_round_trip_matches_the_output_pcm(self):
+        root = DOCS / "experiments/single_gpu"
+        inputs = None
+        for name, ok in (("omni_speech", False), ("omni_period", True)):
+            generation = json.loads((root / f"{name}.json").read_text(encoding="utf-8"))
+            asr = json.loads((root / f"{name}_asr.json").read_text(encoding="utf-8"))
+            self.assertFalse(generation["streaming"])
+            self.assertEqual(generation["stop_at_period"], ok)
+            self.assertEqual(len(generation["rows"]), 3)
+            self.assertEqual(len(asr["rows"]), 3)
+            fingerprints = [row["pcm_sha256"] for row in generation["rows"]]
+            if inputs is not None:
+                self.assertEqual(fingerprints, inputs)
+            inputs = fingerprints
+            for row, check in zip(generation["rows"], asr["rows"]):
+                self.assertEqual(row["id"], check["id"])
+                self.assertEqual(row["reply_pcm_sha256"], check["pcm_sha256"])
+                self.assertAlmostEqual(row["duration_s"], row["samples"] / 24000, places=4)
+                self.assertGreater(row["complete_wav_s"], 0)
+                self.assertGreater(row["rms"], 0)
+                self.assertIs(row["text_stop_found"], ok)
+                self.assertIs(row["text_correct"], ok)
+                self.assertIs(check["single_word_correct"], ok)
 
     @unittest.skipUnless(importlib.util.find_spec("numpy"), "加噪实验选装 NumPy")
     def test_noise_level_and_peak(self):

@@ -108,7 +108,36 @@ python docs/Extra-Chapter/code/lamp_audio.py output/lamps --weights output/model
 
 **先检查模型何时停止。** [首次运行](../experiments/single_gpu/omni_before_eos.json) 的九条回答均未通过单词判分。查看首条原始 token，`Blue` 后已经出现轮次结束符 `<|im_end|>`（ID 151645），但单独加载的 Thinker 没有配置生成停止 ID，又续写了一轮 `Human:`。`skip_special_tokens=True` 只能在解码时隐藏标记。显式把 tokenizer 的 `eos_token_id` 传给 `generate` 后重跑，保留相同输入和判分规则。
 
-两个方案的模型规模、提示模板和计算量不同。这里能观察同一条录音的失败模式，不能给两种架构排名。测语气还需要重音对照，测首包出声还需要接入语音输出、记录可播放时间。两项均未实测。
+两个方案的模型规模、提示模板和计算量不同。这里能观察同一条录音的失败模式，不能给两种架构排名。测语气还需要重音对照。
+
+<a id="speech-output"></a>
+### 把“说一个词”变成可以复查的测试
+
+继续用三条无噪声输入，开启 [Qwen2.5-Omni-3B](https://huggingface.co/Qwen/Qwen2.5-Omni-3B) 的 Talker 和波形合成模块。先看 Thinker 的原文，再用独立的 Whisper Tiny English 对**实际输出**做转写。两边都按小写英文单词分词，恰好一个词且等于参考颜色才通过。听写错误也可能来自 Whisper，判断音质仍需人听。
+
+| 停止条件 | 文字通过 | 回听转写通过 | 完整 WAV 就绪时间，按 blue / red / question 顺序 | PyTorch 峰值 |
+| --- | ---: | ---: | --- | ---: |
+| 只看模型的 EOS | [0/3](../experiments/single_gpu/omni_speech.json) | [0/3](../experiments/single_gpu/omni_speech_asr.json) | 3.819 / 2.513 / 2.535 秒 | 11552.13 MiB |
+| EOS 或英文句号 | [3/3](../experiments/single_gpu/omni_period.json) | [3/3](../experiments/single_gpu/omni_period_asr.json) | 2.404 / 1.094 / 1.064 秒 | 11549.55 MiB |
+
+第一组都以正确颜色开头，随后又追问用户，三条文字都顶到了 16 token，得到的 2.54 秒波形也可能截断。第二组只增加一个结束符，未把颜色设成候选白名单。三段声音分别长 0.80、0.82、0.80 秒。只适合这道英文单词题，遇到小数或缩写时句号会过早终止。
+
+计时从预处理开始，到非流式接口返回、拷回 CPU 并编码为 24 kHz 单声道 PCM WAV 结束。排除权重加载、写盘和回听时间。每个进程首条含预热开销。没有测流式首包、扬声器延迟或打断能力。
+
+```bash
+# output/lamps 沿用上面的三段输入，权重目录还需包含同一快照的 spk_dict.pt
+python docs/Extra-Chapter/code/omni_reply.py output/lamps --weights output/models \
+  --device cuda --wav-dir output/audio-long --output output/long.json
+python docs/Extra-Chapter/code/omni_reply.py output/lamps --weights output/models \
+  --device cuda --stop-at-period --wav-dir output/audio-short --output output/short.json
+# 另在 CPU 环境安装 scipy，降采样到 16 kHz 后回听
+python docs/Extra-Chapter/code/check_omni_speech.py output/audio-long --weights output/models \
+  --device cpu --output output/long-asr.json
+python docs/Extra-Chapter/code/check_omni_speech.py output/audio-short --weights output/models \
+  --device cpu --output output/short-asr.json
+```
+
+代码 `37bd996`，RTX 5060 Ti、Torch 2.9.1+cu128、Transformers 4.57.6、NumPy 2.2.6。采用默认音色 Chelsie，种子 42，Talker 上限 128 token。回听用 Windows CPU、Torch 2.6.0+cpu、SciPy 1.17.1。核对 `reply_pcm_sha256` 与回听行的 `pcm_sha256` 可以排除误把输入音频拿去转写。
 
 ### 先把听错和推错拆开
 

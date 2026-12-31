@@ -58,7 +58,17 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformer
 python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --route crop_zoom  --output output/docqa_crop.jsonl
 ```
 
-### 入口 C：本地单卡 24GB Linux GPU（`vLLM` 服务化）
+### 入口 C：Linux 16GB，先验证一次端到端请求
+
+[RTX 5060 Ti 实测与完整命令](./results/rtx5060ti_vllm/README.md#reproduce)使用 vLLM 0.14.1 和 BF16。启动脚本默认绑定回环地址。另开终端使用相同的 `MODEL_ID`，再运行下文的评测命令。
+
+```bash
+MODEL_ID=qwen4b bash docs/projects/docqa_flagship/serve_vllm_single_gpu.sh Qwen/Qwen3-VL-4B-Instruct
+# 第二个终端
+export OPENAI_BASE_URL=http://127.0.0.1:8000/v1 OPENAI_API_KEY=EMPTY MODEL_ID=qwen4b
+```
+
+### 入口 D：Linux 24GB，保留原始 vLLM 配方待验
 
 ```bash
 vllm serve Qwen/Qwen3-VL-4B-Instruct \
@@ -187,13 +197,15 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 > - 24 条输出已人工核对。OCR 归因仅按字符串命中和计算题标记生成，不能证明因果。示例中 `holdout-006`（`550` 匹配 `550.0`）与 `holdout-007`（`75` 匹配 `75.0`）均正确判分；跨页计算错题 `holdout-007`（`real_ocr` 误算为 `17.5`）按规则标为 `computed_reasoning_error` 而非误怪 OCR 引擎。
 > - `real_ocr` 其余 3 错题归因：`holdout-001/002` 为 `filter_dropped_evidence`（逐页 900 字符预算裁掉 `AST-018` 行），`holdout-005` 为 `ocr_engine_error`（RapidOCR 误识 `SVT→SUT`）；同时 `auto_crop` 救回了跨页差值 `holdout-007`，`real_ocr` 救回了第 2 页微缩签批码 `holdout-008`（`ENR-6590-D3`），再次验证两者在 8GB 显卡上形成互补。
 
-#### 2）24GB 单卡 `Qwen/Qwen3-VL-4B-Instruct`（`vLLM` 路线，🚧 待 24GB Linux 单卡实跑回填）
+#### 2）RTX 5060 Ti 16GB，Qwen3-VL-2B 与 4B
 
-| 路线 | 总准确率 | `plain_text` | `dense_table` | `scanned_doc` | `cross_page` | P50 (ms) | P95 (ms) | 峰值显存 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `full_page`（整页图像） | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
-| `ocr_assist`（OCR 文本辅助） | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
-| `crop_zoom`（按需裁剪放大） | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
+[五路线全量记录](./results/rtx5060ti_vllm/README.md#docqa)各有 16 条。4B 的整页和自动裁剪分别通过 14 和 16 题，P95 从 2502 增至 3490 ms。2B 则从 12 题降到 11 题。自动裁剪要先定位再回答，即便解析出了合法框，也要看框是否截全证据。
+
+实测给每次生成 128 个 token。用 `--max-tokens` 显式设定预算，定位和回答分别计数。比较 `finish_reason` 与 `locate_finish_reason` 后再检查错题。重复实验用新输出名，需要替换旧结果时传入 `--overwrite`。
+
+#### 3）24GB 单卡 Qwen3-VL-4B-Instruct
+
+此配置仍待实测。提交记录时请报告同版评测集的五条路线，包含 `fine_print_hard` 四题，以及服务配置、端到端 P50/P95 和显存测量口径。
 
 ---
 
@@ -208,7 +220,7 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests
 # 真实单卡压测（并发 1 / 4 / 8 各跑一组并保留原始 JSONL）
 python docs/projects/docqa_flagship/benchmark_vllm_load.py \
   --image docs/projects/docqa_flagship/images/invoice_table_p1.png \
-  --num-requests 20 --concurrency 4 \
+  --warmup 2 --num-requests 20 --max-tokens 32 --concurrency 4 \
   --output docs/projects/docqa_flagship/vllm_load_c4.jsonl
 ```
 
@@ -216,9 +228,10 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py \
 | --- | ---: | ---: | ---: | ---: | --- | --- | --- | ---: |
 | RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=2`) | 1（串行） | 20 | `0.0%` | `1.17` | `0.0 / 0.0` | `828.7 / 928.2` | `834.7 / 932.8` | `4154.7 MiB` |
 | RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=2`) | 2（并发 2） | 20 | `0.0%` | `1.18` | `839.3 / 916.6` | `844.5 / 924.5` | `1659.9 / 1816.9` | `4154.7 MiB` |
+| [RTX 5060 Ti 16GB · vLLM 0.14.1](./results/rtx5060ti_vllm/README.md#load)（Qwen3-VL-4B） | 4 | 20 | 0.0% | 17.84 | 无 | 无 | 199.2 / 272.0 | 未采集 |
 | 24GB Linux 单卡 · `vLLM`（`Qwen3-VL-4B`） | 1 / 4 / 8 | 20 | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
 
-> 上表为修复后重新实测，每组预热 2 次，生成上限 32。修复后仅支持同名模型、1～256 个新 token、温度 0 和非流式请求。显存为进程累计峰值。
+> 每组预热 2 次，生成上限 32。表中 4060 的教学 HTTP 服务仅支持同名模型、1～256 个新 token、温度 0 和非流式请求。显存为进程累计峰值。vLLM 另记录输出 token 数、吞吐和长度截断。
 >
 > 本机 HTTP 压测逐请求日志与整轮汇总 JSON（含 `wall_seconds`、`warmup_requests` 与配置，可直接复算 QPS）已完整归档：[load_c1.jsonl](./results/rtx4060_http_load/load_c1.jsonl) · [load_c1.summary.json](./results/rtx4060_http_load/load_c1.summary.json) · [load_c2.jsonl](./results/rtx4060_http_load/load_c2.jsonl) · [load_c2.summary.json](./results/rtx4060_http_load/load_c2.summary.json)；完整离线实操步骤见 [可离线本地实验讲义](../OFFLINE_LAB_MANUAL.md)。
 

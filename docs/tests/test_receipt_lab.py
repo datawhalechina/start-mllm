@@ -14,6 +14,44 @@ from sample_images import render_sample
 
 
 class ReceiptLabTests(unittest.TestCase):
+    def test_local_models_and_merged_snapshot_share_the_cases(self):
+        root = DOCS / "experiments/single_gpu"
+        fingerprints = {}
+        for name, wrong in (("2b", []), ("4b", ["A3", "B3"]), ("merged", ["A3", "B3"])):
+            path = root / f"receipts_{name}.jsonl"
+            rows = [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()]
+            self.assertEqual(len(rows), 6)
+            self.assertEqual({r["id"] for r in rows}, lab.CASES.keys())
+            for row in rows:
+                self.assertIs(row["dry_run"], False)
+                self.assertEqual((row["status"], row["finish_reason"]), ("ok", "stop"))
+                self.assertEqual(fingerprints.setdefault(row["id"], row["image_sha256"]), row["image_sha256"])
+            result = lab.report({r["id"]: r["prediction"] for r in rows})
+            self.assertEqual(result["错题"], wrong)
+
+    def test_tool_trace_honors_missing_total_even_when_the_model_did_not(self):
+        path = DOCS / "experiments/single_gpu/receipt_tools.json"
+        runs = json.loads(path.read_text(encoding="utf-8"))
+        bad = runs["before"]["qwen2b"]["v2_hidden"]
+        self.assertIsNone(json.loads(bad["tool_outputs"][0]["output"])["values"]["amount"])
+        self.assertIn("58.60", bad["final_answer"])
+        for model in ("qwen2b", "qwen4b"):
+            run = runs["after"][model]
+            for agent in ("demo", "v2"):
+                self.assertEqual(run[agent + "_error"]["status"], "ok")
+                for sample, expected in (("original", "58.60"), ("more", "87.90"), ("hidden", None)):
+                    record = run[f"{agent}_{sample}"]
+                    self.assertEqual(record["status"], "ok")
+                    output = record["tool_outputs"][0]
+                    result = json.loads(output if agent == "demo" else output["output"])
+                    self.assertEqual(result["values"]["amount"], expected)
+                    self.assertEqual(result["evidence"]["amount"] is None, expected is None)
+                    if agent == "v2":
+                        self.assertEqual(output["tool_call_id"], record["tool_calls"][0]["id"])
+                        self.assertIn(expected or "未识别", record["final_answer"])
+                        if expected is None:
+                            self.assertNotIn("58.60", record["final_answer"])
+
     def test_tied_scores_need_different_fixes(self):
         calculated = lab.report(dict(zip(lab.CASES, ["58.60", "87.90"] * 3)))
         fixed_box = lab.report(dict(zip(lab.CASES, ["58.60", "87.90"] + ["MISSING"] * 4)))
