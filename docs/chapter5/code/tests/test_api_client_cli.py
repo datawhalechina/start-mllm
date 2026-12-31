@@ -22,6 +22,11 @@ from types import SimpleNamespace
 def create(**kwargs):
     Path(os.environ["REQUEST_LOG"]).write_text(json.dumps(kwargs), encoding="utf-8")
     scenario = os.environ["SCENARIO"]
+    if scenario.startswith("stream_"):
+        return [SimpleNamespace(choices=[]), SimpleNamespace(choices=[SimpleNamespace(
+            delta=SimpleNamespace(content="partial"),
+            finish_reason={"stream_ok": "stop", "stream_cut": "length", "stream_broken": None}[scenario],
+        )])]
     if scenario == "api_error":
         raise RuntimeError("offline API failure")
     if scenario == "empty_choices":
@@ -70,6 +75,7 @@ class APIClientCLITests(unittest.TestCase):
                    MODEL_ID="offline-model", IMAGE_PATH=str(self.image), QUESTION="Describe",
                    REQUEST_LOG=str(self.log), SCENARIO=scenario)
         env.pop("MAX_TOKENS", None)
+        env.pop("STREAM", None)
         env.update(overrides)
         result = subprocess.run(
             [sys.executable, "-c", RUNNER, str(SCRIPT)], env=env,
@@ -93,6 +99,15 @@ class APIClientCLITests(unittest.TestCase):
         self.assertEqual(request["model"], "offline-model")
         self.assertEqual(request["messages"][0]["content"][0]["text"], "Describe")
         self.assertTrue(request["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,"))
+
+    def test_streaming_cli_keeps_partial_text_and_reports_missing_end(self):
+        for scenario, code, message in (("stream_ok", 0, ""), ("stream_cut", 1, "MAX_TOKENS"),
+                                        ("stream_broken", 1, "finish_reason")):
+            result, request = self.run_cli(scenario, STREAM="1")
+            self.assertTrue(request["stream"])
+            self.assertEqual(result.returncode, code)
+            self.assertEqual(result.stdout.strip(), "partial")
+            self.assertIn(message, result.stderr)
 
     def test_truncated_response_preserves_partial_output_and_fails(self):
         result, request = self.run_cli("truncated")

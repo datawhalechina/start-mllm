@@ -11,7 +11,7 @@ from unittest.mock import Mock, patch
 
 DOCS = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(DOCS))
-from learner_runtime import positive_env_int
+from learner_runtime import positive_env_int, stream_text
 
 
 def load(relative):
@@ -28,6 +28,34 @@ def load(relative):
 
 
 class RuntimeBoundaries(unittest.TestCase):
+    @staticmethod
+    def delta(text=None, reason=None):
+        choice = SimpleNamespace(delta=SimpleNamespace(content=text), finish_reason=reason)
+        return SimpleNamespace(choices=[choice])
+
+    def test_stream_requires_nonblank_text_and_a_terminal_chunk(self):
+        events = [self.delta(), SimpleNamespace(choices=[]), self.delta("A"), self.delta(" B", "stop")]
+        self.assertEqual(list(stream_text(events)), [("A", None), (" B", None), ("", "stop")])
+        for broken in ([self.delta("partial")], [self.delta("  ", "stop")],
+                       [self.delta({}, "stop")], [self.delta("a", "content_filter")]):
+            with self.assertRaises(ValueError):
+                list(stream_text(broken))
+
+    def test_gradio_keeps_partial_text_and_closes_stream(self):
+        module = load("chapter7/code/app.py")
+        module.to_data_url = lambda _: "data:image/png;base64,AA=="
+        create = module.OpenAI.return_value.chat.completions.create
+        for reason, marker in (("length", "不完整"), (None, "失败"), ("stop", "已完成")):
+            events = create.return_value = Mock()
+            events.__iter__ = Mock(return_value=iter([self.delta("4"), self.delta("0", reason)]))
+            with patch.dict(os.environ, {"MAX_TOKENS": "2"}):
+                rows = list(module.stream_vlm("chart.png", "Q4?", "自由问答"))
+            self.assertEqual([r[0] for r in rows], ["4", "40", "40"])
+            self.assertIn(marker, rows[-1][1])
+            self.assertTrue(create.call_args.kwargs["stream"])
+            self.assertEqual(create.call_args.kwargs["max_tokens"], 2)
+            events.close.assert_called_once()
+
     def test_empty_and_invalid_numeric_config(self):
         for value in ("", "  ", "25", "0", "-1", "bad", "65536"):
             with self.subTest(value=value), patch.dict(os.environ, {"TEST_PORT": value}):

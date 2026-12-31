@@ -10,6 +10,7 @@ if str(_DOCS) not in sys.path:
     sys.path.insert(0, str(_DOCS))
 from learner_paths import resolve_image_path
 from learner_io import to_data_url
+from learner_runtime import first_message, stream_text
 
 load_dotenv()
 
@@ -19,8 +20,6 @@ API_KEY = os.getenv("OPENAI_API_KEY", "EMPTY")
 MODEL_ID = os.getenv("MODEL_ID", "your-vlm")
 IMAGE_PATH = os.getenv("IMAGE_PATH", "").strip()
 QUESTION = os.getenv("QUESTION", "请详细描述这张图，并说明你判断的依据。")
-
-
 
 
 def main() -> int:
@@ -36,6 +35,7 @@ def main() -> int:
         image_file = str(resolve_image_path(IMAGE_PATH or None, script_file=__file__))
         data_url = to_data_url(image_file)
 
+        streaming = os.getenv("STREAM", "0").strip() == "1"
         response = client.chat.completions.create(
             model=MODEL_ID,
             messages=[
@@ -49,15 +49,19 @@ def main() -> int:
             ],
             max_tokens=max_tokens,
             temperature=0.0,
+            **({"stream": True} if streaming else {}),
         )
 
-        if not response.choices:
-            raise ValueError("Model returned no choices.")
-        answer = response.choices[0].message.content
-        if not isinstance(answer, str) or not answer.strip():
-            raise ValueError("Model returned no text answer.")
-        print(answer)
-        if getattr(response.choices[0], "finish_reason", None) == "length":
+        if streaming:
+            for text, reason in stream_text(response):
+                print(text, end="" if reason is None else "\n", flush=True)
+        else:
+            answer = first_message(response).content
+            if not isinstance(answer, str) or not answer.strip():
+                raise ValueError("Model returned no text answer.")
+            print(answer)
+            reason = getattr(response.choices[0], "finish_reason", None)
+        if reason == "length":
             print("回答达到 MAX_TOKENS 上限，可能不完整。", file=sys.stderr)
             return 1
         return 0

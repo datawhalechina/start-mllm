@@ -169,6 +169,31 @@ vllm serve Qwen/Qwen3-VL-4B-Instruct --dtype bfloat16 --port 8000
 
 服务就绪后，在第六～八章的 `.env` 中设置 `OPENAI_BASE_URL=http://127.0.0.1:8000/v1`、`OPENAI_API_KEY=EMPTY` 与 `MODEL_ID=Qwen/Qwen3-VL-4B-Instruct` 即可直接对接。
 
+<a id="context-8192"></a>
+### 4. 16GB 单卡上，怎样确认长上下文真的可用？
+
+只看启动参数容易漏掉两个问题。服务可能根本留不出一条长请求所需的 KV 缓存，客户端也可能悄悄截断输入。下面用同一张图做一次正常请求和一次超限请求。
+
+Linux 服务端使用 [vLLM 0.14.1 的分块预填充](https://docs.vllm.ai/en/v0.14.1/configuration/optimization/)。单条请求的输入与输出合计上限设为 8192，每次调度先处理至多 2048 个 token。后者控制单次计算量，长提示可以分几次送入模型。
+
+```bash
+MODEL_ID=qwen4b MAX_MODEL_LEN=8192 MAX_BATCHED_TOKENS=2048 GPU_MEMORY_UTILIZATION=0.72 \
+  bash docs/projects/docqa_flagship/serve_vllm_single_gpu.sh Qwen/Qwen3-VL-4B-Instruct \
+  --enable-chunked-prefill --mm-processor-kwargs '{"max_pixels":1638400}'
+```
+
+另开终端。服务只监听回环地址，跨机器可用 SSH 本地端口转发，客户端端口不同时给脚本传 `--port`。此处的合成图由程序生成，无需上传自己的数据。
+
+```bash
+python docs/chapter5/code/check_context.py --model qwen4b
+```
+
+[5060 Ti 实测记录](../experiments/single_gpu/extended/context.json)中，第一条请求包含 7442 个输入 token，模型返回 Q4 柱顶数字 `40` 并正常停止。第二条请求超过 8192，服务返回与长度相关的 HTTP 400。若两条都返回 200，先核对分词器、实际服务上限和自动截断行为。这项检查只验证输入长度和图表读取，不能据此推断模型能理解任意长文。
+
+**遇到启动失败时先看日志。** 同一台机器上，按 0.70 显存比例、8192 批预算和默认图像预算启动，日志只剩 0.05 GiB 的 KV 缓存，一条满长请求需要 1.12 GiB。使用上面三处一起调整的配置，缓存为 2.28 GiB，可放 16560 个 token。实际余量取决于其他进程、模型版本与图片大小，不能从两次启动单独推算某一项的贡献。
+
+如果后端支持流式输出，可在运行 [API 客户端](./code/openai_compatible_client.py) 前设置 `STREAM=1`。用第六章的 `sample_error.png` 只问报错码，`MAX_TOKENS=32` 时拿到 `E_DB_CONNECT`。改成 1 时保留了 `E`，进程以 1 退出。批处理时应检查退出码，不能凭标准输出非空就当成完整答案。
+
 ## 四、实践时最常见的报错
 
 先按现象粗分一层，再进下面的细项（与第二章 Debug 顺序一致：先模型与模板，再协议，再资源）：

@@ -1,0 +1,59 @@
+[
+  {
+    "image": null,
+    "answer": "请先上传一张图片。",
+    "status": "状态：未执行"
+  },
+  {
+    "image": "chart",
+    "question": "图里 Q4 柱子上方的数字是多少？只输出这个数字。",
+    "answer": "40",
+    "status": "状态：已完成，模式=自由问答，耗时=0.85s",
+    "expected": "40",
+    "passed": true
+  },
+  {
+    "image": "error",
+    "question": "图里以 E_ 开头的错误代码是什么？只输出代码。",
+    "answer": "E_DB_CONNECT",
+    "status": "状态：已完成，模式=自由问答，耗时=0.33s",
+    "expected": "E_DB_CONNECT",
+    "passed": true
+  },
+  {
+    "mode": "自由问答",
+    "image": "chart",
+    "evidence": "40",
+    "updates": 2,
+    "answer": "40",
+    "status": "状态：已完成，模式=自由问答，耗时=0.13s",
+    "passed": true
+  },
+  {
+    "mode": "截图报错分析",
+    "image": "error",
+    "evidence": "E_DB_CONNECT",
+    "updates": 48,
+    "answer": "错误码：E_DB_CONNECT  \n原因：数据库连接失败，服务 DEMO-DB 无法建立连接。  \n排查建议：检查数据库服务是否运行、网络连通性、连接字符串配置、权限或防火墙规则。",
+    "status": "状态：已完成，模式=截图报错分析，耗时=1.22s",
+    "passed": true
+  },
+  {
+    "mode": "关键信息提取",
+    "image": "receipt",
+    "evidence": "58.60",
+    "updates": 145,
+    "answer": "根据图片内容，提取的关键信息如下：\n\n- 门店名称：DEMO STORE\n- 交易日期：2025-03-01\n- 商品明细：\n  - 商品名称：BOX\n  - 数量（QTY）：2\n  - 单价（PRICE）：27.64\n- 小计（SUBTOTAL）：55.28\n- 税率（TAX）：6%\n- 税额（TAX 6%）：3.32\n- 含税总金额（TOTAL CNY）：58.60\n\n注：票据的含税总金额为 58.60 CNY。",
+    "status": "状态：已完成，模式=关键信息提取，耗时=3.47s",
+    "passed": true
+  },
+  {
+    "mode": "商品图卖点总结",
+    "image": "product",
+    "evidence": "DESK ORGANIZER",
+    "updates": 77,
+    "answer": "英文商品名：**DESK ORGANIZER**\n\n三条简洁卖点：\n\n1. 三格分隔设计，高效收纳文具与小物件，保持桌面整洁有序。\n2. 简约现代外观，蓝色配色百搭，适合办公桌或学习区使用。\n3. 作为教学样品，结构清晰，便于演示收纳原理与空间规划。",
+    "status": "状态：已完成，模式=商品图卖点总结，耗时=1.94s",
+    "passed": true
+  }
+]

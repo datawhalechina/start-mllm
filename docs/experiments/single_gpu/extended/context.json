@@ -1,0 +1,32 @@
+{
+  "model": "Qwen/Qwen3-VL-4B-Instruct",
+  "revision": "ebb281ec70b05090aa6165b016eac8ec08e71b17",
+  "vllm": "0.14.1",
+  "dtype": "bfloat16",
+  "max_model_len": 8192,
+  "max_num_batched_tokens": 2048,
+  "mm_processor_kwargs": {
+    "max_pixels": 1638400
+  },
+  "gpu_memory_utilization": 0.72,
+  "kv_cache_gib": 2.28,
+  "kv_cache_tokens": 16560,
+  "chart": {
+    "prompt_tokens": 7442,
+    "answer": "40",
+    "finish_reason": "stop"
+  },
+  "overflow_http_status": 400,
+  "stream": [
+    {
+      "max_tokens": 32,
+      "answer": "E_DB_CONNECT",
+      "exit_code": 0
+    },
+    {
+      "max_tokens": 1,
+      "answer": "E",
+      "exit_code": 1
+    }
+  ]
+}
