@@ -1,0 +1,140 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 4101.83
+  },
+  "model": "timbrooks/instruct-pix2pix",
+  "revision": null,
+  "diffusers": "0.36.0",
+  "scheduler": "EulerAncestralDiscreteScheduler",
+  "input_sha256": "0924278a938c8ea1e7ed19ced44bcbce29aea65073076f634d9288cdfb64cd43",
+  "size": [
+    920,
+    680
+  ],
+  "seed": 42,
+  "steps": 10,
+  "control": {
+    "id": "empty",
+    "prompt": "",
+    "forwards": 10,
+    "branch_evaluations": 30,
+    "elapsed_s": 3.4361,
+    "file": "empty.webp",
+    "sha256": "8d9229412034204a0204811185790ca5165397af2b0cf7ec7223be74f2dbbec6",
+    "rgb_mae": [
+      52.431,
+      52.761,
+      52.762
+    ],
+    "orange_fraction": [
+      0.0,
+      0.0,
+      0.0
+    ]
+  },
+  "rows": [
+    {
+      "id": "left",
+      "prompt": "Change only the leftmost compartment to orange.",
+      "forwards": 10,
+      "branch_evaluations": 30,
+      "elapsed_s": 2.7841,
+      "file": "left.webp",
+      "sha256": "951ec0cba2eb0121e1063350c37b00b09fdf6cea645687d99edc8f8592ea0baa",
+      "rgb_mae": [
+        134.544,
+        134.562,
+        134.553
+      ],
+      "orange_fraction": [
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "cup",
+      "prompt": "Replace the organizer with a drinking cup.",
+      "forwards": 10,
+      "branch_evaluations": 30,
+      "elapsed_s": 2.7778,
+      "file": "cup.webp",
+      "sha256": "a17a6c2693b61145b6421585abbdca0e5bfc83a08cea0968c8e0b5e7ba2714c7",
+      "rgb_mae": [
+        20.358,
+        20.225,
+        19.756
+      ],
+      "orange_fraction": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "title",
+      "prompt": "Change the title to 文具盒.",
+      "forwards": 10,
+      "branch_evaluations": 30,
+      "elapsed_s": 2.7993,
+      "file": "title.webp",
+      "sha256": "0d2d4c3686519977cec66d10de2f818ade730f33c1f3f4b092d8b9677a5a2423",
+      "rgb_mae": [
+        35.107,
+        35.044,
+        35.155
+      ],
+      "orange_fraction": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "sketch",
+      "prompt": "Turn the organizer into a pencil sketch.",
+      "forwards": 10,
+      "branch_evaluations": 30,
+      "elapsed_s": 2.8543,
+      "file": "sketch.webp",
+      "sha256": "df82e82f3726249fe7747ff4ce925cb4ba290b36c2f15914aa44a54efa9d3dcf",
+      "rgb_mae": [
+        30.634,
+        30.505,
+        30.631
+      ],
+      "orange_fraction": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    },
+    {
+      "id": "pen",
+      "prompt": "Put one red pen in the middle compartment only.",
+      "forwards": 10,
+      "branch_evaluations": 30,
+      "elapsed_s": 2.7823,
+      "file": "pen.webp",
+      "sha256": "daa14314f199c2f4a9c24c584f8785ffe0a97d0421310cd0edf231b2efe45aee",
+      "rgb_mae": [
+        125.634,
+        128.103,
+        128.143
+      ],
+      "orange_fraction": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ],
+  "format": "WebP q95",
+  "guidance_scale": 7.5,
+  "image_guidance_scale": 1.5
+}

@@ -85,7 +85,7 @@ python docs/Extra-Chapter/code/flow_matching_2d.py --device cpu --output output/
 <a id="condition-probe"></a>
 ### 扩展实验：模型对指令有响应，能说明改对了吗？
 
-用 `render_sample("product")` 的[合成商品图](../sample_images.py)做起点。以 [InstructPix2Pix 的固定快照](https://huggingface.co/timbrooks/instruct-pix2pix/tree/31519b5cb02a7fd89b906d88731cd4d6a7bbf88d)为例，每轮把输入和种子重置为相同值。以下五条指令都跑到了去噪结束。这次只比较潜变量，下面两列视觉要求仍待解码后逐项复核。
+用 `render_sample("product")` 的[合成商品图](../sample_images.py)做起点。以 [InstructPix2Pix 的固定快照](https://huggingface.co/timbrooks/instruct-pix2pix/tree/31519b5cb02a7fd89b906d88731cd4d6a7bbf88d)为例，每轮把输入和种子重置为相同值。先写下五条指令各自的改动和保留要求，再比较潜变量，最后用[解码后的图片](../experiments/single_gpu/visual/README.md)逐项验收。
 
 | 指令 | 必须改对 | 应保持 |
 | --- | --- | --- |
@@ -117,11 +117,26 @@ done
 
 对每条指令，在 `4 × 85 × 115` 的末步潜变量上计算与同一步数空指令的平均绝对差。按原图三格坐标向内缩 8 像素，以网格中心选区域。10 步时，“左格橙色”的左、中、右差值约为 1.442、1.439、1.443。三格都在变化，仅凭差值不能断言颜色、汉字或局部保持是否合格。
 
-### 一个编辑任务需要两张评分表
+<a id="decoded-review"></a>
+### 逐图验收，增加步数救回了哪一项？
 
-在合成商品图上只改一个属性，例如把三个格子中**最左侧**改成橙色。预先圈出允许改动的区域。第一张表记录是否改对对象、颜色和数量。第二张表检查右侧两个格子、标题、画布尺寸和背景是否保持。
+看下面的红笔题。要求只在中间格放一支红笔。多跑 40 步后，图中终于有了笔，为什么两张图都要判错？
 
-令原图直接返回作对照。它的保留项可能全部通过，目标改动却为零。若用像素误差检查区域外变化，先对齐尺寸与位置，单列边缘过渡带，并附上人工复核。读 [DiT](https://arxiv.org/abs/2212.09748) 时分清生成骨干的实验与这里的指令编辑评测，二者需要不同数据。
+| 输入 | 10 步 | 50 步 |
+| --- | --- | --- |
+| ![蓝色收纳盒](../experiments/single_gpu/visual/source.png) | ![染红的盒子](../experiments/single_gpu/visual/10/pen.webp) | ![边框变成多支笔](../experiments/single_gpu/visual/50/pen.webp) |
+
+10 步染红了盒子，50 步把多支笔放在了边框上。两次都没达到指定的位置和数量要求，盒子也没有保持原样。在[五项逐图验收表](../experiments/single_gpu/visual/README.md)中，两档均只有线稿通过改动与保留两项检查。左格改色一题尤其适合写回归测试。若只查左格是否为橙色，两档都能得分。检查另外两格才会发现三个窗口全变成橙色。
+
+```bash
+# 沿用上一节的环境，另需带 WebP 支持的 Pillow。本次使用 11.3.0。
+for n in 10 50; do
+  python docs/Extra-Chapter/code/edit_condition_probe.py --device cuda --steps "$n" \
+    --review-dir "output/review-$n" --output "output/review-$n.json"
+done
+```
+
+代码 `4616091`，同卡、同快照和种子，文本引导 7.5，图像引导 1.5。实测用 `--weights` 指向本地快照。两档峰值均为 4101.83 MiB。传入 `--review-dir` 后重新运行管线，计时包括 VAE 解码和安全检查，排除保存和读回。每档保存原图、空指令和五张结果，遇到旧文件拒绝覆盖。可对照 [InstructPix2Pix 论文](https://arxiv.org/abs/2211.09800)与 [Diffusers 的两个引导参数](https://huggingface.co/docs/diffusers/v0.36.0/en/api/pipelines/pix2pix)，试着固定步数只改图像引导，再用同一张表验收。
 
 ---
 

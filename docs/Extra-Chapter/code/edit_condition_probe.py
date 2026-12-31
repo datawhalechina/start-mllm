@@ -51,7 +51,8 @@ def review_pixels(source, image):
         mae.append(round(sum(ImageStat.Stat(diff.crop(box)).mean) / 3, 3))
         # Pillow 的 HSV 各通道均在 [0, 255]。颜色只用作定位线索。
         region = image.crop(box).convert("HSV")
-        count = sum(11 <= h <= 32 and s >= 115 and v >= 102 for h, s, v in region.getdata())
+        pixels = region.get_flattened_data() if hasattr(region, "get_flattened_data") else region.getdata()
+        count = sum(11 <= h <= 32 and s >= 115 and v >= 102 for h, s, v in pixels)
         orange.append(round(count / (region.width * region.height), 5))
     return dict(rgb_mae=mae, orange_fraction=orange)
 
@@ -82,6 +83,8 @@ def main():
     if args.steps < 1:
         parser.error("--steps 需要正整数")
     if args.review_dir:
+        if args.output and args.output.resolve() == args.review_dir.resolve():
+            parser.error("--output 需要文件名，不能与 --review-dir 相同")
         paths = [args.review_dir / "source.png"]
         paths.extend(args.review_dir / f"{name}.webp" for name in ("empty", *PROMPTS))
         validate_output_paths([], args.output, *paths)
