@@ -163,6 +163,7 @@ done
 4. Chameleon Team，2024，[Chameleon: Mixed-Modal Early-Fusion Foundation Models](https://arxiv.org/abs/2405.09818)（纯离散 token 早期融合统一多模态模型）。
 5. Zhou 等，2024，[Transfusion: Predict the Next Token and Diffuse Images with One Multi-Modal Model](https://arxiv.org/abs/2408.11039)（单骨干自回归 + 扩散混合统一范式）。
 6. Wang 等，2024，[Emu3: Next-Token Prediction is All You Need](https://arxiv.org/abs/2409.18869)（以纯自回归下一词预测统一图像、视频与文本生成）。
+7. Brooks、Holynski 与 Efros，2022，[InstructPix2Pix: Learning to Follow Image Editing Instructions](https://arxiv.org/abs/2211.09800)（本章逐图实验所用的指令编辑模型）。
 
 ## 专题导航
 
