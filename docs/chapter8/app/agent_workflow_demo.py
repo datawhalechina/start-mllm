@@ -62,7 +62,7 @@ class MultimodalAgent:
         tools = []
         if "报错" in summary or "error" in summary.lower() or lookup_local_error(summary)["status"] == "ok":
             tools.append("knowledge_lookup")
-        if "表格" in summary or "金额" in summary:
+        if any(marker in summary.upper() for marker in ("表格", "金额", "小票", "SUBTOTAL", "TOTAL CNY")):
             tools.append("structured_extract")
         return tools
 

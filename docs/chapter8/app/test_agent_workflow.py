@@ -248,6 +248,12 @@ class AgentTests(unittest.TestCase):
                 with patch.dict('os.environ', {'QUESTION': question}), patch.object(module, 'resolve_image_path', return_value=self.image), patch.object(module, cls.__name__, return_value=agent), contextlib.redirect_stdout(io.StringIO()):
                     self.assertEqual(module.main(), expected)
 
+    def test_v1_can_route_a_receipt_with_only_english_amount_labels(self):
+        agent, _ = agent_with(cls=v1.MultimodalAgent)
+        for label in ('SUBTOTAL，55.28，TAX 6%，3.32', 'Total CNY 87.90', '小票'):
+            self.assertEqual(agent.decide_tools(label), ['structured_extract'])
+        self.assertEqual(agent.decide_tools('DEMO STORE 招牌'), [])
+
     def test_v1_rejects_missing_perception(self):
         agent, _ = agent_with(Message(None), cls=v1.MultimodalAgent)
         with self.assertRaisesRegex(ValueError, 'no perception summary'):
