@@ -32,6 +32,7 @@ if str(_DOCS) not in sys.path:
 from learner_compare import is_dry_run, load_results, markdown_cell, paired_markdown
 from learner_io import to_data_url, validate_output_paths
 from learner_scoring import score_prediction
+from learner_ocr import extract_real_ocr_blocks
 
 ROUTES = ("full_page", "ocr_assist", "real_ocr", "crop_zoom", "auto_crop")
 
@@ -181,28 +182,6 @@ def parse_predicted_crop(raw_text: str, num_pages: int) -> tuple[int, list[float
         except (ValueError, TypeError, OverflowError):
             pass
     return 1, [0.0, 0.0, 1.0, 1.0], False
-
-
-_REAL_OCR_ENGINE = None
-
-
-def extract_real_ocr_blocks(img_path: Path) -> list[dict]:
-    """调用本地开源 RapidOCR (ONNX) 真实识别整页文本与边界框（非预填模拟 OCR）。"""
-    global _REAL_OCR_ENGINE
-    if _REAL_OCR_ENGINE is None:
-        try:
-            from rapidocr_onnxruntime import RapidOCR  # type: ignore
-        except ImportError as exc:
-            raise RuntimeError("real_ocr 路线需要安装本地 OCR 引擎：pip install rapidocr-onnxruntime") from exc
-        _REAL_OCR_ENGINE = RapidOCR()
-    result, _ = _REAL_OCR_ENGINE(str(img_path))
-    blocks: list[dict] = []
-    for item in result or []:
-        box, text, score = item[0], str(item[1]), float(item[2])
-        xs = [int(pt[0]) for pt in box]
-        ys = [int(pt[1]) for pt in box]
-        blocks.append({"bbox": [min(xs), min(ys), max(xs), max(ys)], "text": text, "score": round(score, 3)})
-    return blocks
 
 
 def _ocr_line(block: dict) -> str:
@@ -576,7 +555,11 @@ def run_benchmark(
     max_ocr_chars: int = 900,
     max_image_side: int = 0,
     call_fn=None,
+    max_tokens: int = 256,
+    overwrite: bool = False,
 ) -> dict:
+    if type(max_tokens) is not int or max_tokens < 1:
+        raise ValueError("max_tokens 必须为正整数")
     dataset_dir = dataset_path.parent
     records = [json.loads(line) for line in dataset_path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
@@ -587,14 +570,16 @@ def run_benchmark(
         pages = rec.get("pages")
         if isinstance(pages, list):
             inputs.update(dataset_dir / p for p in pages if isinstance(p, str))
-    validate_output_paths(inputs, output_path, overwrite=True, flag_name="--output")
+    validate_output_paths(inputs, output_path, overwrite=overwrite, flag_name="--output")
 
-    client = None
+    client = local_call = None
     peak_vram_fn = None
     if not dry_run and call_fn is None:
         model_id = model_id or os.getenv("MODEL_ID", "Qwen/Qwen3-VL-4B-Instruct")
         if backend == "transformers":
-            call_fn, peak_vram_fn = _build_transformers_caller(model_id, max_image_side=max_image_side)
+            local_call, peak_vram_fn = _build_transformers_caller(
+                model_id, max_image_side=max_image_side, return_finish_reason=True,
+            )
         else:
             from openai import OpenAI
             client = OpenAI(
@@ -602,16 +587,21 @@ def run_benchmark(
                 api_key=api_key or os.getenv("OPENAI_API_KEY", "EMPTY"),
             )
 
-    def _invoke(msgs: list[dict], rec: dict) -> str:
+    def _invoke(msgs: list[dict], rec: dict) -> tuple[str, str | None]:
+        if local_call is not None:
+            return local_call(msgs, {**rec, "max_new_tokens": max_tokens})
         if call_fn is not None:
-            return call_fn(msgs, rec)
+            return call_fn(msgs, rec), None
         resp = client.chat.completions.create(
             model=model_id,
             messages=msgs,
             temperature=0.0,
-            max_tokens=256,
+            max_tokens=max_tokens,
         )
-        return (resp.choices[0].message.content or "").strip()
+        if not resp.choices:
+            raise ValueError("Model returned no choices.")
+        choice = resp.choices[0]
+        return (choice.message.content or "").strip(), getattr(choice, "finish_reason", None)
 
     rows: list[dict] = []
     for rec in records:
@@ -621,13 +611,14 @@ def run_benchmark(
             if key in rec
         }
         t0 = time.perf_counter()
+        finish_reason = locate_finish_reason = None
         try:
             predicted_crop = None
             crop_parsed = None
             ocr_stats: dict = {}
             if route == "auto_crop" and not dry_run:
                 loc_msgs = build_auto_crop_locate_messages(rec, dataset_dir)
-                loc_raw = _invoke(loc_msgs, rec)
+                loc_raw, locate_finish_reason = _invoke(loc_msgs, rec)
                 pred_page, pred_bbox, crop_parsed = parse_predicted_crop(loc_raw, len(rec["pages"]))
                 predicted_crop = (pred_page, pred_bbox)
             messages = build_messages_for_route(
@@ -642,7 +633,7 @@ def run_benchmark(
             if dry_run:
                 pred = rec["reference"]
             else:
-                pred = _invoke(messages, rec)
+                pred, finish_reason = _invoke(messages, rec)
                 if not pred or not pred.strip():
                     raise ValueError("empty model reply")
             elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 2)
@@ -656,7 +647,10 @@ def run_benchmark(
                 "elapsed_ms": elapsed_ms,
                 "error": None,
             }
+            if not dry_run:
+                row["finish_reason"] = finish_reason
             if predicted_crop is not None:
+                row["locate_finish_reason"] = locate_finish_reason
                 row["predicted_page"] = predicted_crop[0]
                 row["predicted_bbox"] = predicted_crop[1]
                 row["crop_parsed"] = crop_parsed
@@ -695,6 +689,8 @@ def main() -> int:
     parser.add_argument("--dataset", type=Path, default=Path(__file__).resolve().parent / "dataset_v1.jsonl")
     parser.add_argument("--route", choices=ROUTES, default="full_page")
     parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--overwrite", action="store_true", help="允许替换已有结果，仍保护输入数据与图片")
+    parser.add_argument("--max-tokens", type=int, default=256, help="每次生成的 token 上限，定位与回答分别计算")
     parser.add_argument("--dry-run", action="store_true", help="离线冒烟校验，不调用真实接口（任一样本报错则返回非零退出码）")
     parser.add_argument("--fail-on-error", action="store_true", help="任一样本出现 error 时返回退出码 1")
     parser.add_argument("--compare", nargs="+", type=Path, default=None, help="按唯一 id 对比同一评测集的多个结果 JSONL，首个文件为基线")
@@ -739,6 +735,8 @@ def main() -> int:
         model_id=args.model,
         max_ocr_chars=args.max_ocr_chars,
         max_image_side=args.max_image_side,
+        max_tokens=args.max_tokens,
+        overwrite=args.overwrite,
     )
     print(format_compare_markdown([summary]))
     if summary.get("peak_vram_mb") is not None:

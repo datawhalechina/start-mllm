@@ -20,6 +20,49 @@ import run_docqa_benchmark as bench_mod
 
 
 class DocQAFlagshipTests(unittest.TestCase):
+    def test_load_reports_only_complete_token_measurements(self):
+        ok = {"status": "ok", "elapsed_ms": 25, "finish_reason": "stop", "completion_tokens": 3}
+        cut = dict(ok, finish_reason="length", completion_tokens=5)
+        rows = [ok, cut, {"status": "error"}]
+        stats = load_mod.summarize_load(rows, wall_seconds=2, concurrency=2)
+        self.assertEqual(stats["length_stops"], 1)
+        self.assertEqual(stats["completion_tokens"], 8)
+        self.assertEqual(stats["output_tokens_per_second"], 4)
+        partial = load_mod.summarize_load([ok, {"status": "ok", "elapsed_ms": 10}], 1, 1)
+        self.assertNotIn("output_tokens_per_second", partial)
+        self.assertNotIn("length_stops", partial)
+        with self.assertRaises(ValueError):
+            load_mod.summarize_load([dict(ok, completion_tokens=True)], 1, 1)
+
+    def test_docqa_stops_and_output_protection(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            ds_mod.build_dataset(root)
+            sample = (root / "dataset_v1.jsonl").read_text(encoding="utf-8").splitlines()[0]
+            dataset = root / "one.jsonl"
+            dataset.write_text(sample, encoding="utf-8")
+            out = root / "trial.jsonl"
+            out.write_text("keep", encoding="utf-8")
+            with self.assertRaises(FileExistsError):
+                bench_mod.run_benchmark(dataset, "full_page", out, dry_run=True)
+            self.assertEqual(out.read_text(encoding="utf-8"), "keep")
+            with self.assertRaises(ValueError):
+                bench_mod.run_benchmark(dataset, "full_page", dataset, dry_run=True, overwrite=True)
+            seen = []
+
+            def local_call(messages, rec):
+                seen.append(rec["max_new_tokens"])
+                return ("invalid bbox", "length") if len(seen) == 1 else ("answer", "stop")
+
+            with patch.object(bench_mod, "_build_transformers_caller", return_value=(local_call, lambda: 0)):
+                bench_mod.run_benchmark(dataset, "auto_crop", out, overwrite=True,
+                                        backend="transformers", max_tokens=32)
+            row = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(seen, [32, 32])
+            self.assertEqual(row["locate_finish_reason"], "length")
+            self.assertEqual(row["finish_reason"], "stop")
+            self.assertFalse(row["crop_parsed"])
+
     def test_ocr_budget_keeps_split_cells_of_the_requested_row(self):
         # 行号和数值分成不同框，OCR 返回顺序也未必是阅读顺序。
         blocks = [

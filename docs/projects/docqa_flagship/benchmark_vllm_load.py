@@ -85,6 +85,15 @@ def summarize_load(records: list[dict], wall_seconds: float, concurrency: int) -
         out["infer_p95_ms"] = round(percentile(infer_vals, 0.95), 1)
     if vram_vals:
         out["peak_vram_mb"] = round(max(vram_vals), 1)
+    # 缺少 usage 或停止原因时保持未报告，不能当成 0。兼容已有的旧版记录。
+    if ok and all(r.get("finish_reason") for r in ok):
+        out["length_stops"] = sum(r["finish_reason"] == "length" for r in ok)
+    if ok and all(r.get("completion_tokens") is not None for r in ok):
+        counts = [r["completion_tokens"] for r in ok]
+        if any(type(n) is not int or n < 0 for n in counts):
+            raise ValueError("completion_tokens 必须为非负整数")
+        out["completion_tokens"] = sum(counts)
+        out["output_tokens_per_second"] = round(sum(counts) / wall_seconds, 2)
     return out
 
 
@@ -138,6 +147,7 @@ def run_load_test(
             queue_ms = None
             infer_ms = None
             peak_vram_mb = None
+            generation = {}
             if mock:
                 time.sleep(0.005)
                 text = f"mock-ok-{req_idx}"
@@ -160,6 +170,12 @@ def run_load_test(
                 text = (data["choices"][0]["message"].get("content") or "").strip()
                 if not text:
                     raise ValueError("empty model reply")
+                generation["finish_reason"] = data["choices"][0].get("finish_reason")
+                tokens = (data.get("usage") or {}).get("completion_tokens")
+                if tokens is not None:
+                    if type(tokens) is not int or tokens < 0:
+                        raise ValueError("invalid completion_tokens")
+                    generation["completion_tokens"] = tokens
                 xt = data.get("x_timing") or {}
                 # 服务端可省略扩展字段。若提供，拒绝异常值，保留该次失败记录。
                 queue_ms, infer_ms, peak_vram_mb = (
@@ -175,6 +191,7 @@ def run_load_test(
                 "infer_ms": infer_ms,
                 "peak_vram_mb": peak_vram_mb,
                 "output_chars": len(text),
+                **generation,
                 "answer_preview": text[:80],
                 "error": None,
             }
