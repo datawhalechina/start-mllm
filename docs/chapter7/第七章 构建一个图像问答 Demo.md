@@ -62,7 +62,7 @@ DEFAULT_MODE=自由问答
 python docs/chapter7/code/app.py
 ```
 
-运行后会启动本地页面：**页眉会显示当前 `OPENAI_BASE_URL` 与 `MODEL_ID`**，终端里也会打印同一行，改 `.env` 后记得重启进程。上传图片并输入问题即可，例如：
+运行后会启动本地页面。页眉和终端会显示当前 `OPENAI_BASE_URL` 与 `MODEL_ID`，修改 `.env` 后请重启进程。上传图片后可以试试下面几个问题。
 
 - 请描述这张图的主要内容
 - 这张截图里报了什么错误
@@ -76,11 +76,19 @@ python docs/chapter7/code/app.py
 - 关键信息提取
 - 商品图卖点总结
 
-页面里还会显示一个简单的运行状态，便于你区分：
+状态栏会区分未上传图片、正常完成、输出达到长度上限和接口调用失败。
 
-- 未上传图片
-- 正常完成
-- 接口调用失败
+### 从 Gradio 客户端复查整条链路
+
+若使用仓库的本机服务，请先按[复现步骤](../experiments/single_gpu/README.md#local-http) 启动后端，再启动 `app.py`。在安装 Gradio 的环境中另开一个终端。
+
+```bash
+python docs/chapter7/code/check_demo.py --port 7860
+```
+
+[检查脚本](./code/check_demo.py) 先空提交，再经 `/ask_vlm` 上传一张图表和一张报错图，用临时目录生成输入。后两次会调用当前后端，若连接计费服务会消耗额度。脚本严格核对原始文本去掉首尾空白后的值，额外解释也会导致失败。
+
+[初次联调](../experiments/single_gpu/gradio_before.json) 中，两张图都被 HTTP 400 拒绝。原来的 `max_tokens=512` 超过自带服务的 256 上限。修正后 [Qwen3-VL-2B 的实测记录](../experiments/single_gpu/gradio_after.json) 分别返回 `40` 和 `E_DB_CONNECT`，空提交未触发模型。若提示 `unknown model`，核对服务的 `--model` 和 Demo 的 `MODEL_ID` 是否完全相同，包括本地目录前缀。这一检查覆盖文件上传、事件回调、模型和状态返回，页面排版仍需单独查看。
 
 ## 六、请求处理流程（对应 `app.py` 代码）
 
@@ -89,11 +97,11 @@ python docs/chapter7/code/app.py
 | 1. 上传图片与选择模式 | Gradio `gr.Image(type="filepath")` + `TASK_PROMPTS` | 拿到本地临时文件路径与对应任务提示词 |
 | 2. 图片编码为 data URL | `to_data_url()`（复用 `docs/learner_io.py`） | 校验文件可读并编码为带 MIME 前缀的 base64 `data:` URL |
 | 3. 发送图文请求 | `ask_vlm()` 内调用 `client.chat.completions.create()` | 构造含 `text` 与 `image_url` 的 `messages` 并记录起止耗时 |
-| 4. 校验并展示结果 | `first_message()` + 状态栏输出 | 区分未上传图片、正常返回与调用异常，并展示耗时 |
+| 4. 校验并展示结果 | `first_message()` 与状态栏 | 检查非空文本及停止原因，保留截断回答并提示可能不完整 |
 
 ### 核心源码拆解（摘自 `app.py`）
 
-如果把整个网页应用去掉注释，真正跑通“上传图 → 调模型 → 页面展示”的骨架只有下面这 30 行：
+以下代码展示从图片路径到模型回答的主要步骤。
 
 ```python
 def ask_vlm(image_path: str, question: str, task_mode: str) -> tuple[str, str]:
@@ -115,9 +123,13 @@ def ask_vlm(image_path: str, question: str, task_mode: str) -> tuple[str, str]:
                     {"type": "image_url", "image_url": {"url": data_url}},
                 ],
             }],
-            max_tokens=512,
+            max_tokens=256,
         )
         answer = first_message(response).content
+        if not isinstance(answer, str) or not answer.strip():
+            raise ValueError("接口未返回文本回答")
+        if getattr(response.choices[0], "finish_reason", None) == "length":
+            return answer, "状态：达到输出上限，回答可能不完整"
         return answer, f"状态：已完成，模式={task_mode}，耗时={time.perf_counter() - start:.2f}s"
     except Exception as exc:
         return f"请求失败：{exc}", f"状态：失败，模式={task_mode}，耗时={time.perf_counter() - start:.2f}s"
@@ -125,6 +137,7 @@ def ask_vlm(image_path: str, question: str, task_mode: str) -> tuple[str, str]:
 # 用 Gradio Blocks 把按钮点击绑定到 ask_vlm(inputs -> outputs)
 submit_btn.click(
     fn=ask_vlm,
+    api_name="ask_vlm",
     inputs=[image_input, question_input, task_mode],
     outputs=[answer_output, status_output],
 )

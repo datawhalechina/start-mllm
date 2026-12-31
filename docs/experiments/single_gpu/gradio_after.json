@@ -1,0 +1,23 @@
+[
+  {
+    "image": null,
+    "answer": "请先上传一张图片。",
+    "status": "状态：未执行"
+  },
+  {
+    "image": "chart",
+    "question": "图里 Q4 柱子上方的数字是多少？只输出这个数字。",
+    "answer": "40",
+    "status": "状态：已完成，模式=自由问答，耗时=7.79s",
+    "expected": "40",
+    "passed": true
+  },
+  {
+    "image": "error",
+    "question": "图里以 E_ 开头的错误代码是什么？只输出代码。",
+    "answer": "E_DB_CONNECT",
+    "status": "状态：已完成，模式=自由问答，耗时=7.56s",
+    "expected": "E_DB_CONNECT",
+    "passed": true
+  }
+]

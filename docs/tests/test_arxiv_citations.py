@@ -15,6 +15,8 @@ CHECKER_SPEC.loader.exec_module(CHECKER)
 
 # Verified arXiv IDs (4-digit prefix . 4 or 5-digit suffix) allowed across the repository.
 VERIFIED_ARXIV_IDS = {
+    "2410.13848", # Janus
+    "2505.14683", # BAGEL
     # Controlled evaluation, documentation and compositionality
     "1612.00837", # Complementary images in VQA v2
     "1803.09010", # Datasheets for Datasets

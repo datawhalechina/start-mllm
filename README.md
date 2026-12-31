@@ -30,7 +30,7 @@
 
 ## 课程目录
 
-> 状态说明：`✅ 已完成` 表示正文与离线/单卡验证已就绪；`🚧 建设中` 表示含待补跑的 24GB / 多卡 / 云端 API 实验（详见 [验证状态矩阵](./docs/VERIFICATION_MATRIX.md)）。
+> `✅ 已完成` 表示正文和主要离线或单卡实验已验证。`🚧 建设中` 表示还有专项、云端或硬件实验待跑。各项覆盖范围和复现入口见[验证状态矩阵](./docs/VERIFICATION_MATRIX.md)。
 
 ### 一、主线课程（0→1 系统学习）
 
@@ -119,7 +119,7 @@
   <tr>
     <td valign="top"><a href="./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md">第二章 视觉编码器与跨模态对齐</a></td>
     <td valign="top">视觉 token、动态分辨率、CLIP 与对齐训练</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter3/第三章%20多模态生成架构.md">第三章 多模态生成架构</a></td>
@@ -129,7 +129,7 @@
   <tr>
     <td valign="top"><a href="./docs/chapter4/第四章%20数据、训练与微调.md">第四章 数据、训练与微调</a></td>
     <td valign="top">SFT、LoRA/QLoRA、DPO/mDPO/GRPO 与显存优化</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr><td colspan="3"><strong>实战篇（第 5～10 章）</strong></td></tr>
   <tr>
@@ -139,12 +139,12 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter6/第六章%20评测体系与工程选型.md">第六章 评测体系与工程选型</a></td>
-    <td valign="top">场景小评测与 VLMEvalKit / lmms-eval 标准基准</td>
+    <td valign="top">双模型逐题对照、输出截断与标准基准评测</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter7/第七章%20构建一个图像问答%20Demo.md">第七章 构建一个图像问答 Demo</a></td>
-    <td valign="top">基于 Gradio 搭建交互式图文问答界面</td>
+    <td valign="top">Gradio 图像问答与本机模型接口联调</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
   <tr>
@@ -166,7 +166,7 @@
   <tr>
     <td valign="top"><a href="./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md">第十一章 手写 ViT/CLIP/MiniLLaVA</a></td>
     <td valign="top">从零手写两阶段 VLM、CIFAR-10 训练与 HF 导出</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md">第十二章 经典复现与多卡分布式</a></td>
@@ -218,12 +218,12 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md">Extra06 音频语音与全模态</a></td>
-    <td valign="top">Whisper / RVQ 音频表征与 Thinker-Talker 架构</td>
+    <td valign="top">Whisper 级联与 Omni 音频问答的带噪对照</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md">Extra07 统一理解与视觉生成</a></td>
-    <td valign="top">DDPM / Flow Matching / DiT 与统一多模态流派</td>
+    <td valign="top">二维 Flow Matching 实验、DiT 与统一多模态模型</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
   <tr>

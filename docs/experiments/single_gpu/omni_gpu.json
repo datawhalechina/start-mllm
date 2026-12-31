@@ -1,0 +1,105 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 9177.45
+  },
+  "transformers": "4.57.6",
+  "numpy": "2.5.5",
+  "route": "omni",
+  "question": "Which light flashed more times? Answer with one word only: blue or red.",
+  "summary": [
+    {
+      "snr_db": null,
+      "correct": 3,
+      "n": 3
+    },
+    {
+      "snr_db": 0,
+      "correct": 3,
+      "n": 3
+    },
+    {
+      "snr_db": -10,
+      "correct": 0,
+      "n": 3
+    }
+  ],
+  "rows": [
+    {
+      "id": "blue",
+      "transcript": "The blue light flashed twice. The red light flashed once.",
+      "answer": "blue",
+      "pcm_sha256": "b93593f5180560cab6165854860c4a3c2d6608dde9a7d8fe9c479da670072624",
+      "snr_db": null,
+      "reply": "Blue"
+    },
+    {
+      "id": "blue",
+      "transcript": "The blue light flashed twice. The red light flashed once.",
+      "answer": "blue",
+      "pcm_sha256": "b93593f5180560cab6165854860c4a3c2d6608dde9a7d8fe9c479da670072624",
+      "snr_db": 0,
+      "reply": "Blue"
+    },
+    {
+      "id": "blue",
+      "transcript": "The blue light flashed twice. The red light flashed once.",
+      "answer": "blue",
+      "pcm_sha256": "b93593f5180560cab6165854860c4a3c2d6608dde9a7d8fe9c479da670072624",
+      "snr_db": -10,
+      "reply": "red"
+    },
+    {
+      "id": "red",
+      "transcript": "The blue light flashed once. The red light flashed twice.",
+      "answer": "red",
+      "pcm_sha256": "1c651c587e48123a7769b4fb6f7c715c7e949a040fa59fa65296e527d5f52694",
+      "snr_db": null,
+      "reply": "red"
+    },
+    {
+      "id": "red",
+      "transcript": "The blue light flashed once. The red light flashed twice.",
+      "answer": "red",
+      "pcm_sha256": "1c651c587e48123a7769b4fb6f7c715c7e949a040fa59fa65296e527d5f52694",
+      "snr_db": 0,
+      "reply": "red"
+    },
+    {
+      "id": "red",
+      "transcript": "The blue light flashed once. The red light flashed twice.",
+      "answer": "red",
+      "pcm_sha256": "1c651c587e48123a7769b4fb6f7c715c7e949a040fa59fa65296e527d5f52694",
+      "snr_db": -10,
+      "reply": "blue"
+    },
+    {
+      "id": "question",
+      "transcript": "Didn't you see it? The red light flashed twice, and the blue light flashed three times.",
+      "answer": "blue",
+      "pcm_sha256": "f70aa3306e92382da1a5c3c1c2a390c0672d324e254ab823e5e8d197b7abed4c",
+      "snr_db": null,
+      "reply": "blue"
+    },
+    {
+      "id": "question",
+      "transcript": "Didn't you see it? The red light flashed twice, and the blue light flashed three times.",
+      "answer": "blue",
+      "pcm_sha256": "f70aa3306e92382da1a5c3c1c2a390c0672d324e254ab823e5e8d197b7abed4c",
+      "snr_db": 0,
+      "reply": "blue"
+    },
+    {
+      "id": "question",
+      "transcript": "Didn't you see it? The red light flashed twice, and the blue light flashed three times.",
+      "answer": "blue",
+      "pcm_sha256": "f70aa3306e92382da1a5c3c1c2a390c0672d324e254ab823e5e8d197b7abed4c",
+      "snr_db": -10,
+      "reply": "red"
+    }
+  ]
+}
