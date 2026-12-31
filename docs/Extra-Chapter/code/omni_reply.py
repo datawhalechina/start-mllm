@@ -15,6 +15,10 @@ from omni_stream import EOS, RATE, SpeechStream, Tokens, decode_prefix, pcm16
 # 官方语音输出模板。只使用随模型提供的默认音色，不需要用户录音做声纹参考。
 SYSTEM = ("You are Qwen, a virtual human developed by the Qwen Team, Alibaba Group, "
           "capable of perceiving auditory and visual inputs, as well as generating text and speech.")
+SENTENCE = ("Which light flashed more times? Answer in one complete English sentence, "
+            "including the winning color and how many times it flashed.")
+TEMPLATE = ("Which light flashed more times? Fill in the two blanks and say only the completed "
+            "sentence in English: The ___ light flashed ___ times. Write the count as a word.")
 
 
 def encode_wav(samples):
@@ -39,8 +43,10 @@ def main():
     parser.add_argument("--stream-dir", type=Path, help="生成途中逐包写入 24 kHz 单声道 s16le .pcm 文件")
     parser.add_argument("--block-codes", type=int, default=12, help="每个增量包的语音码数量")
     parser.add_argument("--wave-steps", type=int, default=10, help="前缀及整段 Token2Wav 的积分时间点数")
+    parser.add_argument("--sentence", nargs="?", const="free", choices=["free", "template"],
+                        help="用完整英文句子回答，可选自由回答或填空模板")
     parser.add_argument("--stop-at-period", action="store_true",
-                        help="单词题在英文句号处提前结束文字生成，不约束答案的颜色")
+                        help="在英文句号处提前结束文字生成，不约束答案的颜色")
     args = parser.parse_args()
     if args.wave_steps < 2:
         parser.error("--wave-steps 至少需要两个时间点")
@@ -81,9 +87,10 @@ def main():
     dtype = torch.bfloat16 if device == "cuda" else torch.float32
     model = Qwen2_5OmniForConditionalGeneration.from_pretrained(
         path, local_files_only=True, dtype=dtype, device_map={"": device}).eval()
+    question = {"free": SENTENCE, "template": TEMPLATE, None: QUESTION}[args.sentence]
     messages = [
         {"role": "system", "content": [{"type": "text", "text": SYSTEM}]},
-        {"role": "user", "content": [{"type": "audio"}, {"type": "text", "text": QUESTION}]},
+        {"role": "user", "content": [{"type": "audio"}, {"type": "text", "text": question}]},
     ]
     prompt = processor.apply_chat_template(messages, tokenize=False, add_generation_prompt=True)
     stream_options = {}
@@ -110,10 +117,11 @@ def main():
             batch["input_features"] = batch["input_features"].to(dtype)
             ids, audio = model.generate(
                 **batch, return_audio=True, speaker="Chelsie",
-                thinker_do_sample=False, thinker_max_new_tokens=16,
+                thinker_do_sample=False, thinker_max_new_tokens=32 if args.sentence else 16,
                 thinker_eos_token_id=stop_ids,
                 thinker_pad_token_id=processor.tokenizer.pad_token_id,
-                talker_max_new_tokens=128, token2wav_num_steps=args.wave_steps, **callbacks)
+                talker_max_new_tokens=384 if args.sentence else 128,
+                token2wav_num_steps=args.wave_steps, **callbacks)
             samples = audio.float().cpu().numpy()
             raw_audio = pcm16(samples)
             if streams:
@@ -126,7 +134,8 @@ def main():
         text = processor.batch_decode(reply, skip_special_tokens=True)[0].strip()
         rows.append(dict(id=case["id"], pcm_sha256=hashlib.sha256(pcm).hexdigest(),
                          reply_pcm_sha256=hashlib.sha256(raw_audio).hexdigest(),
-                         reference=case["answer"], text=text, text_correct=words(text) == [case["answer"]],
+                         reference=case["answer"], text=text,
+                         text_correct=None if args.sentence else words(text) == [case["answer"]],
                          generated_tokens=int(reply.shape[1]), text_stop_found=int(reply[0, -1]) in stop_ids,
                          samples=int(samples.size), duration_s=round(samples.size / RATE, 4),
                          rms=round(float(np.sqrt(np.mean(samples ** 2))), 6),
@@ -136,7 +145,7 @@ def main():
             with outputs[i].open("xb") as f:
                 f.write(data)
     report(args, device, transformers=transformers.__version__, numpy=np.__version__,
-           model=name, revision=revision if not args.weights else None, question=QUESTION,
+           model=name, revision=revision if not args.weights else None, question=question,
            streaming=bool(streams), stop_at_period=args.stop_at_period,
            sample_rate_hz=RATE, seed=42, wave_steps=args.wave_steps, rows=rows, **stream_options)
 
