@@ -69,6 +69,21 @@ class RuntimeBoundaries(unittest.TestCase):
         self.assertIn("no choices", answer)
         self.assertIn("失败", status)
 
+    def test_demo_respects_local_server_output_budget(self):
+        module = load("chapter7/code/app.py")
+        module.to_data_url = lambda _: "data:image/png;base64,AA=="
+        create = module.OpenAI.return_value.chat.completions.create
+        create.return_value = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="40"))])
+        answer, status = module.ask_vlm("chart.png", "Q4?", "自由问答")
+        self.assertEqual(answer, "40")
+        self.assertIn("已完成", status)
+        self.assertIn(create.call_args.kwargs["max_tokens"], range(1, 257))
+        create.return_value.choices[0].finish_reason = "length"
+        answer, status = module.ask_vlm("chart.png", "Q4?", "自由问答")
+        self.assertEqual(answer, "40")
+        self.assertIn("不完整", status)
+        self.assertNotIn("已完成", status)
+
     def test_agent_request_stages_reject_empty_choices(self):
         for relative, cls_name, methods in [
             ("chapter8/app/agent_workflow_demo.py", "MultimodalAgent", ["perceive"]),

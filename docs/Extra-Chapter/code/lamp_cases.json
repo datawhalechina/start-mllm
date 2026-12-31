@@ -1,0 +1,17 @@
+[
+  {
+    "id": "blue",
+    "transcript": "The blue light flashed twice. The red light flashed once.",
+    "answer": "blue"
+  },
+  {
+    "id": "red",
+    "transcript": "The blue light flashed once. The red light flashed twice.",
+    "answer": "red"
+  },
+  {
+    "id": "question",
+    "transcript": "Didn't you see it? The red light flashed twice, and the blue light flashed three times.",
+    "answer": "blue"
+  }
+]

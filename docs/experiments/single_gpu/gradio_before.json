@@ -1,0 +1,23 @@
+[
+  {
+    "image": null,
+    "answer": "请先上传一张图片。",
+    "status": "状态：未执行"
+  },
+  {
+    "image": "chart",
+    "question": "图里 Q4 柱子上方的数字是多少？只输出这个数字。",
+    "answer": "请求失败：Error code: 400 - {'error': 'max_tokens must be an integer in [1, 256]'}",
+    "status": "状态：失败，模式=自由问答，耗时=1.09s",
+    "expected": "40",
+    "passed": false
+  },
+  {
+    "image": "error",
+    "question": "图里以 E_ 开头的错误代码是什么？只输出代码。",
+    "answer": "请求失败：Error code: 400 - {'error': 'max_tokens must be an integer in [1, 256]'}",
+    "status": "状态：失败，模式=自由问答，耗时=0.02s",
+    "expected": "E_DB_CONNECT",
+    "passed": false
+  }
+]

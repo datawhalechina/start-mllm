@@ -1,0 +1,37 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 18.54
+  },
+  "seed": 42,
+  "updates": 1500,
+  "held_out": 2048,
+  "zero_velocity_mse": 3.06639,
+  "validation_mse": 1.53618,
+  "target": {
+    "mean_projected_w1": 0.0,
+    "right_fraction": 0.48242
+  },
+  "by_nfe": {
+    "0": {
+      "mean_projected_w1": 0.71117,
+      "right_fraction": 0.48682
+    },
+    "1": {
+      "mean_projected_w1": 1.06131,
+      "right_fraction": 0.51807
+    },
+    "5": {
+      "mean_projected_w1": 0.22532,
+      "right_fraction": 0.51367
+    },
+    "20": {
+      "mean_projected_w1": 0.08412,
+      "right_fraction": 0.50195
+    }
+  }
+}

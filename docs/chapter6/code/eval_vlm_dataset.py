@@ -223,6 +223,7 @@ def main() -> None:
                     answer = response.choices[0].message.content
                     if not isinstance(answer, str) or not answer.strip():
                         raise ValueError("Model returned no text answer.")
+                    result["finish_reason"] = getattr(response.choices[0], "finish_reason", None)
                 result["prediction"] = answer
                 result["status"] = "ok"
             except Exception as exc:

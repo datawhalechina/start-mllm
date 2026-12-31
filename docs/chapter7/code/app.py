@@ -57,12 +57,15 @@ def ask_vlm(image_path: str, question: str, task_mode: str) -> tuple[str, str]:
                     ],
                 }
             ],
-            max_tokens=512,
+            # 与仓库自带的 Transformers HTTP 服务（上限 256）兼容。
+            max_tokens=256,
         )
         answer = first_message(response).content
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("接口未返回文本回答，请检查模型是否支持当前图文请求。")
         elapsed = time.perf_counter() - start
+        if getattr(response.choices[0], "finish_reason", None) == "length":
+            return answer, f"状态：达到输出上限，回答可能不完整，模式={task_mode}，耗时={elapsed:.2f}s"
         return answer, f"状态：已完成，模式={task_mode}，耗时={elapsed:.2f}s"
     except Exception as exc:
         elapsed = time.perf_counter() - start
@@ -100,6 +103,7 @@ def build_demo(default_mode):
 
         submit_btn.click(
             fn=ask_vlm,
+            api_name="ask_vlm",
             inputs=[image_input, question_input, task_mode],
             outputs=[answer_output, status_output],
         )

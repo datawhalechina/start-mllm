@@ -1,90 +1,75 @@
-"""
-最小可运行的 CLIP 图文相似度示例
-================================
-体验"跨模态对齐"的最短路径：把图片和文字编码到同一语义空间，计算余弦相似度。
+"""真实 CLIP 检索实验。默认用仓库的五张合成图，可用 --image 和多次 --text 自选。"""
 
-依赖：
-    pip install transformers pillow torch
-
-运行：
-    python clip_similarity_demo.py
-
-说明：
-    首次运行会自动下载 openai/clip-vit-base-patch32（约 600MB）。
-    如果网络受限，可先用 HF-Mirror：
-        export HF_ENDPOINT=https://hf-mirror.com   # Linux/macOS
-        $env:HF_ENDPOINT = "https://hf-mirror.com"  # Windows (PowerShell)
-"""
-
+import io
+import sys
 from pathlib import Path
 
-from PIL import Image
-import torch
-from transformers import CLIPProcessor, CLIPModel
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+from lab_runtime import lab_parser, prepare, report
+from sample_images import render_sample
+
+MODEL = "openai/clip-vit-base-patch32"
+REVISION = "3d74acf9a28c67741b2f4f2ea7635f0aaf6f0268"
+CAPTIONS = {
+    "receipt": "a store receipt",
+    "error": "a database error message",
+    "ui": "a screenshot of a task list",
+    "chart": "a bar chart of sales",
+    "product": "a desk organizer with three compartments",
+}
 
 
 def main():
-    # 1. 准备图片（用占位图或你自己的图片）
-    # 如果没有图片，先运行 docs/chapter4/code/create_placeholder_images.py 生成一张
-    img_candidates = [
-        Path(__file__).with_name("sample_receipt.png"),
-        Path(__file__).parents[2] / "chapter4" / "code" / "images" / "sample_receipt.png",
-        Path("cat.jpg"),
-    ]
-    image_path = None
-    for p in img_candidates:
-        if p.exists():
-            image_path = p
-            break
+    parser = lab_parser(__doc__)
+    parser.add_argument("--model", default=MODEL, help="Hugging Face ID 或本地 CLIP 目录")
+    parser.add_argument("--image", type=Path)
+    parser.add_argument("--text", action="append", help="重复传入多条候选文本")
+    args = parser.parse_args()
+    if args.text and (len(args.text) < 2 or any(not s.strip() for s in args.text)):
+        parser.error("请给出至少两条非空的 --text 候选")
+    if args.image and not args.image.is_file():
+        parser.error("找不到 --image 文件")
+    device = prepare(args, [args.image])
 
-    if image_path is None:
-        print("No image found. Please run: python docs/chapter4/code/create_placeholder_images.py")
-        return
+    import torch
+    import transformers
+    from PIL import Image
+    from transformers import CLIPModel, CLIPProcessor
 
-    image = Image.open(image_path).convert("RGB")
-    print(f"Using image: {image_path}")
+    if args.image:
+        with Image.open(args.image) as image:
+            images = {"custom": image.convert("RGB")}
+    else:
+        images = {key: Image.open(io.BytesIO(render_sample(key))).convert("RGB") for key in CAPTIONS}
+    texts = args.text or list(CAPTIONS.values())
+    options = {"revision": REVISION} if args.model == MODEL else {}
+    processor = CLIPProcessor.from_pretrained(args.model, use_fast=False, **options)
+    model = CLIPModel.from_pretrained(args.model, **options).to(device).eval()
+    inputs = processor(text=texts, images=list(images.values()), return_tensors="pt", padding=True)
+    if inputs.input_ids.shape[1] > model.config.text_config.max_position_embeddings:
+        parser.error("候选文本超过模型的上下文长度，请缩短 --text")
 
-    # 2. 图片可读取后，再加载模型和 processor
-    print("Loading CLIP model...")
-    model = CLIPModel.from_pretrained("openai/clip-vit-base-patch32")
-    processor = CLIPProcessor.from_pretrained("openai/clip-vit-base-patch32")
+    with torch.inference_mode():
+        outputs = model(**inputs.to(device))
+        # CLIPModel 返回归一化后的两个向量。点积是余弦，乘学习到的尺度才得到 logits。
+        cosine = outputs.image_embeds @ outputs.text_embeds.T
+        logits = outputs.logits_per_image
+        probs = logits.softmax(dim=1)
+        # 只复制首选项的 logit。原图和原句均未改变，分母里多了一项。
+        top = logits.argmax(dim=1, keepdim=True)
+        expanded = torch.cat([logits, logits.gather(1, top)], dim=1)
+        after = expanded.softmax(dim=1).gather(1, top)
 
-    # 3. 候选文本；默认使用合成票据教学图 sample_receipt.png，也可替换为真实业务图片
-    texts = [
-        "a receipt",
-        "an invoice",
-        "a screenshot of a website",
-        "a document with text",
-        "a product photo",
-    ]
-
-    # 4. 编码
-    inputs = processor(text=texts, images=image, return_tensors="pt", padding=True)
-    with torch.no_grad():
-        outputs = model(**inputs)
-
-    # 5. 计算相似度
-    logits = outputs.logits_per_image[0]
-    probs = logits.softmax(dim=0)
-
-    # 6. 输出结果
-    print("\n图文相似度（CLIP  logits）：")
-    for text, logit in zip(texts, logits):
-        print(f"  {text:30s}  logit={logit:7.3f}")
-
-    print("\nSoftmax 概率分布：")
-    for text, prob in zip(texts, probs):
-        print(f"  {text:30s}  prob={prob:.4f}")
-
-    # 7. 最匹配的文本
-    best_idx = int(probs.argmax())
-    print(f"\n最匹配的描述：\"{texts[best_idx]}\"（概率 {probs[best_idx]:.2%}）")
-
-    # 8. 扩展实验建议
-    print("\n扩展实验：")
-    print("  1. 换一张截图，问 'error message' / 'login page' / 'dashboard'，观察概率变化")
-    print("  2. 换一张票据图，问 'invoice' / 'receipt' / 'contract'，验证 OCR 相关语义")
-    print("  3. 自己写 10 条描述，跑一遍，理解 CLIP 的'判别式'边界在哪里")
+    rows = []
+    for i, name in enumerate(images):
+        scores = [dict(text=text, cosine=round(float(cosine[i, j]), 6),
+                       logit=round(float(logits[i, j]), 6), probability=round(float(probs[i, j]), 6))
+                  for j, text in enumerate(texts)]
+        rows.append(dict(image=name, scores=scores, top_text=texts[top[i].item()],
+                         top_probability_after_duplicate=round(after[i].item(), 6)))
+    report(args, device, transformers=transformers.__version__,
+           model=args.model if not Path(args.model).is_dir() else Path(args.model).name,
+           scale=round(model.logit_scale.exp().item(), 6), rows=rows)
 
 
 if __name__ == "__main__":

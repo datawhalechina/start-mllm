@@ -1,0 +1,200 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 600.79
+  },
+  "transformers": "4.57.6",
+  "model": "clip-vit-base-patch32",
+  "scale": 100.0,
+  "rows": [
+    {
+      "image": "receipt",
+      "scores": [
+        {
+          "text": "a store receipt",
+          "cosine": 0.270629,
+          "logit": 27.062899,
+          "probability": 0.954053
+        },
+        {
+          "text": "a database error message",
+          "cosine": 0.224902,
+          "logit": 22.49025,
+          "probability": 0.009856
+        },
+        {
+          "text": "a screenshot of a task list",
+          "cosine": 0.232644,
+          "logit": 23.264444,
+          "probability": 0.021376
+        },
+        {
+          "text": "a bar chart of sales",
+          "cosine": 0.228879,
+          "logit": 22.887928,
+          "probability": 0.014669
+        },
+        {
+          "text": "a desk organizer with three compartments",
+          "cosine": 0.171205,
+          "logit": 17.120453,
+          "probability": 4.6e-05
+        }
+      ],
+      "top_text": "a store receipt",
+      "top_probability_after_duplicate": 0.488243
+    },
+    {
+      "image": "error",
+      "scores": [
+        {
+          "text": "a store receipt",
+          "cosine": 0.186199,
+          "logit": 18.619871,
+          "probability": 1e-06
+        },
+        {
+          "text": "a database error message",
+          "cosine": 0.324501,
+          "logit": 32.450104,
+          "probability": 0.999917
+        },
+        {
+          "text": "a screenshot of a task list",
+          "cosine": 0.230402,
+          "logit": 23.040232,
+          "probability": 8.2e-05
+        },
+        {
+          "text": "a bar chart of sales",
+          "cosine": 0.177238,
+          "logit": 17.723778,
+          "probability": 0.0
+        },
+        {
+          "text": "a desk organizer with three compartments",
+          "cosine": 0.095035,
+          "logit": 9.503475,
+          "probability": 0.0
+        }
+      ],
+      "top_text": "a database error message",
+      "top_probability_after_duplicate": 0.499979
+    },
+    {
+      "image": "ui",
+      "scores": [
+        {
+          "text": "a store receipt",
+          "cosine": 0.163002,
+          "logit": 16.30019,
+          "probability": 4e-06
+        },
+        {
+          "text": "a database error message",
+          "cosine": 0.242347,
+          "logit": 24.23472,
+          "probability": 0.010999
+        },
+        {
+          "text": "a screenshot of a task list",
+          "cosine": 0.287335,
+          "logit": 28.733456,
+          "probability": 0.98889
+        },
+        {
+          "text": "a bar chart of sales",
+          "cosine": 0.195887,
+          "logit": 19.588709,
+          "probability": 0.000106
+        },
+        {
+          "text": "a desk organizer with three compartments",
+          "cosine": 0.143376,
+          "logit": 14.337641,
+          "probability": 1e-06
+        }
+      ],
+      "top_text": "a screenshot of a task list",
+      "top_probability_after_duplicate": 0.497207
+    },
+    {
+      "image": "chart",
+      "scores": [
+        {
+          "text": "a store receipt",
+          "cosine": 0.173927,
+          "logit": 17.3927,
+          "probability": 8e-06
+        },
+        {
+          "text": "a database error message",
+          "cosine": 0.17982,
+          "logit": 17.982044,
+          "probability": 1.5e-05
+        },
+        {
+          "text": "a screenshot of a task list",
+          "cosine": 0.198388,
+          "logit": 19.8388,
+          "probability": 9.5e-05
+        },
+        {
+          "text": "a bar chart of sales",
+          "cosine": 0.291027,
+          "logit": 29.102663,
+          "probability": 0.999881
+        },
+        {
+          "text": "a desk organizer with three compartments",
+          "cosine": 0.156776,
+          "logit": 15.677641,
+          "probability": 1e-06
+        }
+      ],
+      "top_text": "a bar chart of sales",
+      "top_probability_after_duplicate": 0.49997
+    },
+    {
+      "image": "product",
+      "scores": [
+        {
+          "text": "a store receipt",
+          "cosine": 0.174877,
+          "logit": 17.487682,
+          "probability": 3.5e-05
+        },
+        {
+          "text": "a database error message",
+          "cosine": 0.227273,
+          "logit": 22.727345,
+          "probability": 0.006608
+        },
+        {
+          "text": "a screenshot of a task list",
+          "cosine": 0.26601,
+          "logit": 26.600975,
+          "probability": 0.317937
+        },
+        {
+          "text": "a bar chart of sales",
+          "cosine": 0.227946,
+          "logit": 22.794573,
+          "probability": 0.007067
+        },
+        {
+          "text": "a desk organizer with three compartments",
+          "cosine": 0.273439,
+          "logit": 27.343941,
+          "probability": 0.668354
+        }
+      ],
+      "top_text": "a desk organizer with three compartments",
+      "top_probability_after_duplicate": 0.400607
+    }
+  ]
+}

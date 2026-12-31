@@ -1,0 +1,34 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "torch": "2.6.0+cpu",
+    "device": "cpu"
+  },
+  "seed": 42,
+  "updates": 1500,
+  "held_out": 2048,
+  "zero_velocity_mse": 3.03306,
+  "validation_mse": 1.49352,
+  "target": {
+    "mean_projected_w1": 0.0,
+    "right_fraction": 0.49805
+  },
+  "by_nfe": {
+    "0": {
+      "mean_projected_w1": 0.69734,
+      "right_fraction": 0.50244
+    },
+    "1": {
+      "mean_projected_w1": 1.10102,
+      "right_fraction": 0.56934
+    },
+    "5": {
+      "mean_projected_w1": 0.15937,
+      "right_fraction": 0.479
+    },
+    "20": {
+      "mean_projected_w1": 0.06162,
+      "right_fraction": 0.49707
+    }
+  }
+}
