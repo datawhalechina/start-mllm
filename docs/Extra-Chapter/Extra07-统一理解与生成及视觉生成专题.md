@@ -40,7 +40,7 @@ $$\mathcal{L}_{\text{FM}} = \mathbb{E}_{t, x_0, x_1} \left\| v_\theta(x_t, t, c)
 
 ```mermaid
 flowchart TD
-    U --> A["视觉码是否离散？Chameleon / Janus"]
+    U["统一理解与生成 (Unified MLLM)"] --> A["视觉码是否离散？Chameleon / Janus"]
     U --> B["语言和图像各用什么损失？Transfusion"]
     U --> C["理解和生成是否共享视觉编码？Janus / BAGEL"]
 ```
@@ -93,6 +93,7 @@ python docs/Extra-Chapter/code/flow_matching_2d.py --device cpu --output output/
 | 把标题改为“文具盒” | 逐字核对三个汉字 | 盒子和下方说明 |
 | 把盒子画成铅笔线稿 | 线稿风格 | 三格布局和两处文字 |
 | 只在中间格放一支红笔 | 位置、数量和颜色 | 两侧格和盒子轮廓 |
+
 ### 一个编辑任务需要两张评分表
 
 在合成商品图上只改一个属性，例如把三个格子中**最左侧**改成橙色。预先圈出允许改动的区域。第一张表记录是否改对对象、颜色和数量。第二张表检查右侧两个格子、标题、画布尺寸和背景是否保持。
