@@ -202,6 +202,8 @@ def parse_args(argv=None):
 
     parser = argparse.ArgumentParser(description="多模态 LoRA 微调教学脚本（支持 --dry-run 离线数据预检）")
     parser.add_argument("--model-id", default=MODEL_ID, help="基座多模态模型 ID 或本地路径")
+    parser.add_argument("--gradient-checkpointing", action="store_true",
+                        help="反向传播时重算部分激活，降低显存占用，增加计算量")
     parser.add_argument("--data-path", type=_Path, default=DATA_PATH, help="训练 JSONL 路径")
     parser.add_argument("--output-dir", type=_Path, default=OUTPUT_DIR, help="输出目录（默认相对脚本所在目录）")
     mode = parser.add_mutually_exclusive_group()
@@ -265,12 +267,16 @@ def main(argv=None):
     print(f"Samples: {len(dataset)}, first sample tokens: {probe['input_ids'].numel()}, "
           f"supervised: {(probe['labels'] != -100).sum().item()}")
 
-    # 4. 训练参数
+    # 4. 非重入检查点允许首层输入不需要梯度，适用于冻结基座的 LoRA。
+    if args.gradient_checkpointing:
+        model.config.use_cache = False
     training_args = TrainingArguments(
         output_dir=str(OUTPUT_DIR),
         num_train_epochs=NUM_EPOCHS,
         per_device_train_batch_size=BATCH_SIZE,
         gradient_accumulation_steps=GRAD_ACCUM,
+        gradient_checkpointing=args.gradient_checkpointing,
+        gradient_checkpointing_kwargs={"use_reentrant": False} if args.gradient_checkpointing else None,
         learning_rate=LR,
         logging_steps=5,
         save_steps=50,
