@@ -93,6 +93,36 @@ swift infer --adapters "${quant_ckpts[0]}" --use_hf true \
 
 [重载探针](../experiments/single_gpu/qlora_reload.json)保留原回答和参考标注，三个字段一致，格式有差别。它只用了首条训练样本。下面的权重合并流程回到第 2 步的 BF16 适配器。
 
+<a id="nf4-8b"></a>
+#### 8B 的 16GB 单卡路线，检查一次保存和两次加载
+
+这里改用第四章的 Transformers 脚本。单独准备训练环境，使用本页记录的 PyTorch、Transformers、PEFT 和 Accelerate 版本，加装 `bitsandbytes==0.49.1`。先停止占用同一张卡的推理服务。基座使用 [Qwen3-VL-8B-Instruct 固定版本](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/tree/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b)。以下命令从仓库根目录执行，假定权重已在本地。
+
+```bash
+export CUDA_VISIBLE_DEVICES=0 PYTORCH_ALLOC_CONF=expandable_segments:True
+M=output/models/Qwen3-VL-8B-Instruct
+T=output/nf4-8b
+python docs/chapter4/code/create_placeholder_images.py
+python docs/chapter4/code/lora_finetune_minimal.py --model-id "$M" --nf4 --epochs 1 --dry-run
+python docs/chapter4/code/lora_finetune_minimal.py --model-id "$M" --nf4 --epochs 1 \
+  --gradient-checkpointing --verify-reload --output-dir "$T"
+```
+
+[实测日志摘要](../experiments/single_gpu/extended/nf4_8b.json)记录了 252 个 NF4 文本线性层。视觉塔与输出头保持 BF16。LoRA 的秩为 16，缩放参数为 32，训练参数共 43646976 个。图片也占序列预算，首条样本展开后有 665 个 token，其中 33 个参与监督。
+
+- **训练**　10 条样本，单步微批 1，梯度累积 4，最后两条也贡献一次更新，共 3 步。训练用时 89.22 秒，训练损失 2.2494，PyTorch 峰值分配 8.82 GiB。缓存、驱动和其他进程另占显存，不宜按此数值购买显卡。
+- **同进程重载**　禁用适配器后，首个答案位置的整行 logits 与训练后最大绝对差为 7.40625。在同一基座上重新加载磁盘中的适配器和处理器，最大绝对差为 0。
+- **新进程重载**　下面的脚本重新量化基座，加载适配器后依次禁用和启用它，以贪心解码对照[六张小票](../projects/RECEIPT_LAB.md)。输出目录必须是新目录。
+
+```bash
+python docs/chapter4/code/check_nf4_receipts.py --model-id "$M" \
+  --adapter "$T/lora_adapter" --output-dir "$T/probes"
+python docs/projects/receipt_lab.py --results "$T/probes/receipts_base.jsonl"
+python docs/projects/receipt_lab.py --results "$T/probes/receipts_adapter.jsonl"
+```
+
+新进程中，[禁用适配器](../experiments/single_gpu/extended/receipts_base.jsonl)和[启用适配器](../experiments/single_gpu/extended/receipts_adapter.jsonl)均命中 6/6。两对金额变化、两对位置平移全部答对，两张缺行票据均回答 `MISSING`。A1 和训练图片一致，其他五张共用模板。这组题只验证重载与行为回归，没有测出泛化提升。以下合并步骤继续使用第 2 步的 BF16 适配器。
+
 ### 第 3 步：挂载对比与权重合并
 
 找到本轮日志中的 `last_model_checkpoint`。下面的 Bash 命令仅在新输出目录中有唯一匹配时继续。先挂载适配器，再导出到独立目录。将路径传给单条命令，避免 `ADAPTER_PATH` 残留使合并权重重复挂载适配器。
@@ -119,7 +149,7 @@ python docs/chapter4/code/compare_processors.py "$MODEL_ID" output/swift/merged
 MODEL_ID=qwen3vl-merged bash docs/projects/docqa_flagship/serve_vllm_single_gpu.sh output/swift/merged
 ```
 
-24GB 计划把最大上下文改为 8192 并重新测量。需要工具调用时，同步启用与模型兼容的工具解析器。先确认模型名、图片数上限和一条实际图文请求，再开始评测。
+[第五章的单卡实验](../chapter5/第五章%20动手跑通你的第一个%20VLM.md#context-8192)用 16GB 跑通了 8192 上下文，另测了超限请求。24GB 的可用并发仍需单独测量。需要工具调用时，同步启用与模型兼容的工具解析器。先确认模型名、图片数上限和一条实际图文请求，再开始评测。
 
 服务启动后，在仓库根目录用[第六章的场景评测](../chapter6/第六章%20评测体系与工程选型.md#paired-eval)检查接口。示例集的三条参考答案均为文字，默认按子串粗筛。只有参考答案都是数值且单位统一时才加 `--match-mode numeric`。
 

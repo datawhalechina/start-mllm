@@ -31,7 +31,7 @@
 
 ## 课程目录
 
-> `✅ 已完成` 表示正文和主要离线或单卡实验已验证。`🚧 建设中` 表示还有专项、云端或硬件实验待跑。各项覆盖范围和复现入口见[验证状态矩阵](./docs/VERIFICATION_MATRIX.md)。
+> `✅ 已完成` 表示正文和主要离线或单卡实验已验证。`🚧 建设中` 表示主实验仍有关键步骤待跑。各项覆盖范围和复现入口见[验证状态矩阵](./docs/VERIFICATION_MATRIX.md)。
 
 ### 一、主线课程（0→1 系统学习）
 
@@ -135,18 +135,18 @@
   <tr><td colspan="3"><strong>实战篇（第 5～10 章）</strong></td></tr>
   <tr>
     <td valign="top"><a href="./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md">第五章 动手跑通你的第一个 VLM</a></td>
-    <td valign="top">本地 Transformers、vLLM 与 OpenAI 兼容 API</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">本地推理、8192 上下文与流式图文请求</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter6/第六章%20评测体系与工程选型.md">第六章 评测体系与工程选型</a></td>
-    <td valign="top">逐题对照、输出截断、选项轮换与基准评测</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">OCRBench 全量双提示词对照、截断与选项轮换</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter7/第七章%20构建一个图像问答%20Demo.md">第七章 构建一个图像问答 Demo</a></td>
-    <td valign="top">Gradio 图像问答与本机模型接口联调</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">Gradio 四模式流式回答与跨机接口验证</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md">第八章 从单模态到多模态 Agent</a></td>
@@ -171,7 +171,7 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md">第十二章 经典复现与多卡分布式</a></td>
-    <td valign="top">LLaVA-1.5 配方、ZeRO 显存账本与分桶 DDP</td>
+    <td valign="top">分桶 DDP、FSDP2 双进程分片已验，多 GPU 待验</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
 </tbody>
@@ -208,8 +208,8 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md">Extra04 主流 VLM 单卡配方</a></td>
-    <td valign="top">4B 单卡 16GB 训练与导出实测，24GB 配方待验</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">16GB 单卡 4B 导出、8B NF4 训练和重载，24GB 待验</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr><td colspan="3"><strong>前沿扩展专题（Extra05～12）</strong></td></tr>
   <tr>
@@ -260,8 +260,8 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：DocQA 五路线评测</a></td>
-    <td valign="top">8GB PDF 留出集、16GB 双模型五路线与 vLLM 压测</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">双模型五路线、PDF 留出集与分辨率对照</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/projects/OFFLINE_LAB_MANUAL.md">离线实验讲义</a></td>

@@ -82,6 +82,8 @@ python docs/projects/receipt_lab.py --results output/receipt-lab/run1.jsonl
 | [Qwen3-VL-4B](../experiments/single_gpu/receipts_4b.jsonl) | 4/6 | 4/4 | 55.28 / 82.92 |
 | [4B 合并版](../experiments/single_gpu/receipts_merged.jsonl) | 4/6 | 4/4 | 55.28 / 82.92 |
 
+另用[8B NF4 配方](../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b)在新进程里直接加载 Transformers 模型。[禁用适配器](../experiments/single_gpu/extended/receipts_base.jsonl)与[启用适配器](../experiments/single_gpu/extended/receipts_adapter.jsonl)均为 6/6，缺行时均返回两次 `MISSING`。A1 与训练图片完全相同，其他五张也来自同一模板。两组在这里打平，不能凭这六张图判定微调改善了泛化。复算时可把下文 `--results` 后面的文件替换为上面两份 JSONL。
+
 两个 4B 版本都抄了小计，两次均正常结束。把生成预算调高并不能直接解决字段选择问题。这个测试复用了[训练样本](../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb)的模板，仅供回归检查。对比[第八章工具实测](../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md#receipt-ocr)，同一张图在其他提示词和处理流程下也会答错。
 
 ```bash
