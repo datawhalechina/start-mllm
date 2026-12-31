@@ -464,6 +464,64 @@ def _finish_reason(tokens, limit, eos_token_id):
     return "length" if len(tokens) >= limit and tokens[-1] not in eos else "stop"
 
 
+def _resize_if_needed(img, max_image_side):
+    if max_image_side > 0 and max(img.size) > max_image_side:
+        from PIL import Image
+
+        scale = max_image_side / max(img.size)
+        size = tuple(max(1, round(n * scale)) for n in img.size)
+        return img.resize(size, Image.Resampling.LANCZOS)
+    return img
+
+
+def _cap_images(messages, max_image_side):
+    """限制发往 HTTP 服务的本地图像尺寸。定位框和 OCR 仍在原图上计算。"""
+    if not max_image_side:
+        return messages
+    import io
+    from PIL import Image
+
+    def convert(part):
+        if part.get("type") != "image_url":
+            return part
+        url = part["image_url"]["url"]
+        if not url.startswith("data:image/"):
+            raise ValueError("限制图像尺寸时需要本地图片")
+        with Image.open(io.BytesIO(base64.b64decode(url.split(",", 1)[1]))) as img:
+            if max(img.size) <= max_image_side:
+                return part
+            buf = io.BytesIO()
+            _resize_if_needed(img.convert("RGB"), max_image_side).save(buf, "PNG")
+            new_url = "data:image/png;base64," + base64.b64encode(buf.getvalue()).decode("ascii")
+            return {**part, "image_url": {**part["image_url"], "url": new_url}}
+
+    return [msg if isinstance(msg["content"], str) else
+            {**msg, "content": [convert(part) for part in msg["content"]]} for msg in messages]
+
+
+def _build_openai_caller(model_id, *, base_url=None, api_key=None, max_image_side=0, timeout=120):
+    from openai import OpenAI
+    from learner_runtime import first_message
+
+    client = OpenAI(
+        base_url=base_url or os.getenv("OPENAI_BASE_URL", "http://127.0.0.1:8000/v1"),
+        api_key=api_key or os.getenv("OPENAI_API_KEY", "EMPTY"),
+        timeout=timeout, max_retries=0,
+    )
+
+    def invoke(messages, record):
+        response = client.chat.completions.create(
+            model=model_id, messages=_cap_images(messages, max_image_side),
+            max_tokens=record.get("max_new_tokens", 256), temperature=0.0,
+        )
+        text = first_message(response).content
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("empty model reply")
+        return text.strip(), getattr(response.choices[0], "finish_reason", None)
+
+    return invoke
+
+
 def _build_transformers_caller(model_id: str, *, max_image_side: int = 0, return_finish_reason=False):
     """构建本地 Transformers 单卡推理回调（不依赖 vLLM 或 accelerate；支持 8GB 显存图像尺寸预算）。"""
     import io
@@ -478,13 +536,6 @@ def _build_transformers_caller(model_id: str, *, max_image_side: int = 0, return
     model = AutoModelForImageTextToText.from_pretrained(model_id, dtype=dtype).to(device).eval()
     processor = AutoProcessor.from_pretrained(model_id)
 
-    def _resize_if_needed(img: Image.Image) -> Image.Image:
-        if max_image_side > 0 and max(img.size) > max_image_side:
-            w, h = img.size
-            scale = max_image_side / float(max(w, h))
-            return img.resize((max(1, int(round(w * scale))), max(1, int(round(h * scale)))), Image.LANCZOS)
-        return img
-
     def _call(messages: list[dict], _rec: dict) -> str | tuple[str, str]:
         hf_messages = []
         for msg in messages:
@@ -498,7 +549,7 @@ def _build_transformers_caller(model_id: str, *, max_image_side: int = 0, return
                     url = item["image_url"]["url"]
                     if url.startswith("data:image/"):
                         b64_data = url.split(",", 1)[1]
-                        img = _resize_if_needed(Image.open(io.BytesIO(base64.b64decode(b64_data))).convert("RGB"))
+                        img = _resize_if_needed(Image.open(io.BytesIO(base64.b64decode(b64_data))).convert("RGB"), max_image_side)
                         parts.append({"type": "image", "image": img})
                     else:
                         parts.append({"type": "image", "image": url})
@@ -572,36 +623,24 @@ def run_benchmark(
             inputs.update(dataset_dir / p for p in pages if isinstance(p, str))
     validate_output_paths(inputs, output_path, overwrite=overwrite, flag_name="--output")
 
-    client = local_call = None
+    if max_image_side < 0:
+        raise ValueError("max_image_side 必须大于或等于 0")
     peak_vram_fn = None
     if not dry_run and call_fn is None:
         model_id = model_id or os.getenv("MODEL_ID", "Qwen/Qwen3-VL-4B-Instruct")
         if backend == "transformers":
-            local_call, peak_vram_fn = _build_transformers_caller(
+            caller, peak_vram_fn = _build_transformers_caller(
                 model_id, max_image_side=max_image_side, return_finish_reason=True,
             )
         else:
-            from openai import OpenAI
-            client = OpenAI(
-                base_url=base_url or os.getenv("OPENAI_BASE_URL", "http://127.0.0.1:8000/v1"),
-                api_key=api_key or os.getenv("OPENAI_API_KEY", "EMPTY"),
+            caller = _build_openai_caller(
+                model_id, base_url=base_url, api_key=api_key, max_image_side=max_image_side,
             )
 
     def _invoke(msgs: list[dict], rec: dict) -> tuple[str, str | None]:
-        if local_call is not None:
-            return local_call(msgs, {**rec, "max_new_tokens": max_tokens})
         if call_fn is not None:
             return call_fn(msgs, rec), None
-        resp = client.chat.completions.create(
-            model=model_id,
-            messages=msgs,
-            temperature=0.0,
-            max_tokens=max_tokens,
-        )
-        if not resp.choices:
-            raise ValueError("Model returned no choices.")
-        choice = resp.choices[0]
-        return (choice.message.content or "").strip(), getattr(choice, "finish_reason", None)
+        return caller(msgs, {**rec, "max_new_tokens": max_tokens})
 
     rows: list[dict] = []
     for rec in records:
@@ -696,7 +735,7 @@ def main() -> int:
     parser.add_argument("--compare", nargs="+", type=Path, default=None, help="按唯一 id 对比同一评测集的多个结果 JSONL，首个文件为基线")
     parser.add_argument("--backend", choices=("openai", "transformers"), default="openai", help="推理后端：openai（API/vLLM）或 transformers（本地单卡）")
     parser.add_argument("--max-ocr-chars", type=int, default=900, help="real_ocr 筛选后逐页最大字符预算（0 表示不限）")
-    parser.add_argument("--max-image-side", type=int, default=0, help="transformers 后端图像最长边像素上限（0 表示不缩放，8GB 单卡建议 1280）")
+    parser.add_argument("--max-image-side", type=int, default=0, help="两种后端的图像最长边像素上限（0 表示不缩放，8GB 单卡建议 1280）")
     parser.add_argument("--base-url", default=None)
     parser.add_argument("--api-key", default=None)
     parser.add_argument("--model", default=None)

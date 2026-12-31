@@ -7,7 +7,8 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from types import SimpleNamespace
+from unittest.mock import Mock, patch
 
 _PROJ = Path(__file__).resolve().parents[1]
 if str(_PROJ) not in sys.path:
@@ -20,6 +21,59 @@ import run_docqa_benchmark as bench_mod
 
 
 class DocQAFlagshipTests(unittest.TestCase):
+    def test_http_caller_limits_requests_and_propagates_finish_reason(self):
+        sdk = Mock()
+        with patch.dict(sys.modules, {"openai": sdk}):
+            call = bench_mod._build_openai_caller(
+                "local", base_url="http://127.0.0.1:8000/v1", api_key="EMPTY", timeout=7)
+        create = sdk.OpenAI.return_value.chat.completions.create
+        create.return_value = SimpleNamespace(choices=[
+            SimpleNamespace(message=SimpleNamespace(content=" answer "), finish_reason="length"),
+        ])
+        self.assertEqual(call([], {"max_new_tokens": 9}), ("answer", "length"))
+        self.assertEqual(sdk.OpenAI.call_args.kwargs["timeout"], 7)
+        self.assertEqual(sdk.OpenAI.call_args.kwargs["max_retries"], 0)
+        self.assertEqual(create.call_args.kwargs["max_tokens"], 9)
+        create.return_value = SimpleNamespace(choices=[])
+        with self.assertRaisesRegex(ValueError, "no choices"):
+            call([], {})
+
+    def test_demo_records_both_stops_and_rejects_blank_answers(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            from sample_images import render_sample
+
+            image = Path(tmp) / "chart.png"
+            image.write_bytes(render_sample("chart"))
+            calls = iter([("invalid", "length"), ("40", "stop")])
+            result = demo_mod.answer_document_question(
+                [image], "Q4?", "auto_crop", lambda *_: next(calls))
+            self.assertFalse(result["crop_parsed"])
+            self.assertEqual(result["locate_finish_reason"], "length")
+            self.assertEqual(result["finish_reason"], "stop")
+            with self.assertRaisesRegex(ValueError, "empty"):
+                demo_mod.answer_document_question([image], "Q4?", "full_page", lambda *_: (" ", "stop"))
+
+    def test_http_image_cap_preserves_messages(self):
+        import base64
+        import io
+        try:
+            from PIL import Image
+        except ImportError:
+            self.skipTest("Pillow required to check resized pixels")
+        from sample_images import render_sample
+
+        url = "data:image/png;base64," + base64.b64encode(render_sample("chart")).decode("ascii")
+        image = {"type": "image_url", "image_url": {"url": url, "detail": "high"}}
+        original = [{"role": "user", "content": [image, {"type": "text", "text": "Q4?"}]}]
+        self.assertIs(bench_mod._cap_images(original, 0), original)
+        limited = bench_mod._cap_images(original, 128)[0]["content"]
+        data = limited[0]["image_url"]
+        self.assertEqual(data["detail"], "high")
+        self.assertEqual(limited[1], original[0]["content"][1])
+        self.assertEqual(original[0]["content"][0]["image_url"]["url"], url)
+        with Image.open(io.BytesIO(base64.b64decode(data["url"].split(",")[1]))) as resized:
+            self.assertEqual(max(resized.size), 128)
+
     def test_load_reports_only_complete_token_measurements(self):
         ok = {"status": "ok", "elapsed_ms": 25, "finish_reason": "stop", "completion_tokens": 3}
         cut = dict(ok, finish_reason="length", completion_tokens=5)

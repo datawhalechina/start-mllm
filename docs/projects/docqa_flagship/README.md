@@ -149,6 +149,58 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare \
 > - 引入问题关键词筛选（`--max-ocr-chars 900`，**逐页**字符预算）+ 图像最长边上限（`--max-image-side 1280`）+ 逐题 `empty_cache()` 后，**2 例 CUDA OOM（`docqa-013` / `docqa-014`）彻底清零**，峰值显存从 **`12067.1 MiB` 骤降至 `5056.0 MiB`（-58.1%）**，P95 延迟从 `94.8s` 降至 `36.0s`（-62.0%）。
 > - 筛选统计口径说明：归档 JSONL 的 `ocr_stats` 记录了每题筛选前后的块数与字符数（可确认 `docqa-013` 从 221 块筛至 28 块后正确答出 `CHK-7391`，且 `docqa-007`/`009` 保留了全部 OCR 块，无法仅凭块数确定错因）；由于未把筛选后的整段 OCR 原文落盘，若需逐字审计每一题的筛选保留率，可单独打印 `filter_ocr_blocks_for_question` 输出核对。
 
+<a id="pdf-4b"></a>
+### 在 16GB 单卡服务上回放两套 PDF
+
+这 7 份 PDF 共 10 页，每页只有一张图，没有可提取的文本层。页面按 150 DPI 渲染，在原尺寸上定位、裁剪或执行 RapidOCR，送给模型前再把每张输入图的长边限制为 1280 像素。OCR 按问题筛选，每页至多 900 个字符。定位与回答分别保留停止原因。
+
+| 数据集 | 整页 | 自主裁剪 | 真实 OCR | 相对整页，真实 OCR 新增 / 丢失命中 |
+| --- | ---: | ---: | ---: | ---: |
+| [扩展集](./results/rtx5060ti_vllm/4b/pdf/ext/) | 3/12 | 3/12 | 5/12 | +3 / −1 |
+| [冻结留出集](./results/rtx5060ti_vllm/4b/pdf/holdout/) | 2/8 | 4/8 | 6/8 | +4 / 0 |
+
+**先追查退步的题。** `pdf-ext-001` 的目标值是 `461.50`，整页回答正确，加上 OCR 后输出 `461.58`。参考值没出现在原始 OCR 文本中。这个线索能帮助排查识别环节，不能证明模型一定照抄了 OCR。扩展集的 12 个定位框中有 11 个通过解析，两阶段的命中题却和整页完全相同。框的格式合法，仍可能没有圈中关键数字。
+
+**不用显卡即可核对。** 在仓库根目录运行下列命令，再把 `holdout` 改成 `ext` 查看另一组。
+
+```bash
+P=docs/projects/docqa_flagship
+D="$P/results/rtx5060ti_vllm/4b/pdf/holdout"
+python "$P/run_docqa_benchmark.py" --compare "$D/results_full_page.jsonl" \
+  "$D/results_auto_crop.jsonl" "$D/results_real_ocr.jsonl"
+```
+
+**复跑实测。** 服务端采用[第五章的 8192 配置](../../chapter5/第五章%20动手跑通你的第一个%20VLM.md#context-8192)。客户端在独立环境中运行，默认地址为 `http://127.0.0.1:8000/v1`，可用 `OPENAI_BASE_URL` 指向转发端口。开始前核对服务地址，两套 PDF 测完共需 80 次模型请求，其中自主裁剪每题两次。
+
+```bash
+python -m pip install openai==2.54.0 Pillow==11.3.0 PyMuPDF==1.27.2.3 rapidocr-onnxruntime==1.4.4
+python docs/projects/docqa_flagship/run_pdf_benchmark.py --backend openai --model qwen4b \
+  --max-image-side 1280 --timeout 120 --output-dir output/pdf_4b
+```
+
+60 条最终答案均收到正常结束信号，定位另有 20 条。记录中的 `peak_vram_mb=null` 表示 HTTP 客户端拿不到服务端显存。耗时含跨机传输，期间还有其他请求，适合排查异常，不适合做独占性能比较。两套题规模都很小，特别是留出集每题就占 12.5 个百分点。
+
+#### 保留渲染尺寸，小字就一定更清楚吗？
+
+在前述 2048 调度预算下，首条未缩图请求超过两分钟仍未完成，已取消。接下来单独启动一组服务，把调度预算改为 4096，同时明确图像像素上下限。为隔离这两处变化，在同一个新服务上重跑全部 20 题的两种尺寸。服务端还会按像素预算缩放，`--max-image-side 0` 只关闭客户端缩图。
+
+```bash
+MODEL_ID=qwen4b MAX_MODEL_LEN=8192 MAX_BATCHED_TOKENS=4096 GPU_MEMORY_UTILIZATION=0.72 \
+  bash docs/projects/docqa_flagship/serve_vllm_single_gpu.sh Qwen/Qwen3-VL-4B-Instruct \
+  --enable-chunked-prefill --mm-processor-kwargs '{"min_pixels":65536,"max_pixels":1638400}'
+```
+
+```bash
+# 另一个终端
+for side in 0 1280; do
+  python docs/projects/docqa_flagship/run_pdf_benchmark.py --backend openai --model qwen4b \
+    --routes full_page --max-image-side "$side" --timeout 25 --output-dir "output/pdf_4096_$side"
+done
+```
+
+- [扩展集](./results/rtx5060ti_vllm/4b/pdf/resolution/ext/)的两组都是 3/12。保留渲染尺寸后，`pdf-ext-007` 从错变对，`pdf-ext-001` 从对变错。首题单独检查时，提示从 1238 增至 1642 个 token，金额从正确的 `461.50` 变成了 `881.50`。
+- [留出集](./results/rtx5060ti_vllm/4b/pdf/resolution/holdout/)从 2/8 增至 3/8，多答对了 `holdout-004`。40 条请求全部正常结束。两组都只跑整页路线，不能推断其他路线也会有相同变化。
+
 ### 启动端到端 PDF 拆页与路线对比 Web Demo（12 题 PDF 扩展集 + OCR 证据追踪实测）
 
 从根目录运行 `python docs/projects/docqa_flagship/run_pdf_benchmark.py` 可复跑两套 PDF 三路线，默认写入 `output/pdf_replay`。计时从拆页完成后开始，包含 OCR 和定位。
