@@ -17,12 +17,51 @@ sys.path[:0] = [str(DOCS), str(DOCS / "Extra-Chapter/code"), str(DOCS / "chapter
 
 import check_demo
 import clip_similarity_demo
+from edit_condition_probe import PROMPTS, compartment_indices
 from flow_matching_2d import euler
 from lamp_audio import mix, read_pcm, summarize, word_errors
 from omni_reply import encode_wav
 
 
 class LabTests(unittest.TestCase):
+    def test_denoising_calls_and_compartment_windows(self):
+        root = DOCS / "experiments/single_gpu"
+        boxes = compartment_indices(85, 115)
+        self.assertEqual(len(boxes), 3)
+        for left, right in zip(boxes, boxes[1:]):
+            self.assertLess(left[1].stop, right[1].start)
+        with self.assertRaises(ValueError):
+            compartment_indices(1, 1)
+        digests = set()
+        for n in (1, 10):
+            record = json.loads((root / f"condition_{n}.json").read_text(encoding="utf-8"))
+            self.assertEqual(record["shape"], [1, 4, 85, 115])
+            digests.add(record["input_sha256"])
+            self.assertEqual({r["id"]: r["prompt"] for r in record["rows"]}, PROMPTS)
+            for row in [record["control"], *record["rows"]]:
+                self.assertEqual(row["forwards"], n)
+                self.assertEqual(row["branch_evaluations"], 3 * n)
+            for row in record["rows"]:
+                self.assertEqual(len(row["left_middle_right"]), 3)
+                self.assertTrue(all(math.isfinite(x) and x > 0 for x in row["left_middle_right"]))
+        self.assertEqual(len(digests), 1)
+
+    def test_swift_training_steps_and_export(self):
+        root = DOCS / "experiments/single_gpu"
+        for name, steps in (("swift_4b", 6), ("swift_qlora", 2)):
+            rows = [json.loads(line) for line in (root / (name + ".jsonl")).read_text().splitlines()]
+            self.assertEqual(len(rows), steps + 1)
+            self.assertEqual([r["global_step/max_steps"] for r in rows[:-1]],
+                             [f"{n}/{steps}" for n in range(1, steps + 1)])
+            self.assertTrue(math.isfinite(rows[-1]["train_loss"]))
+            self.assertEqual(rows[-1]["epoch"], steps / 2)
+        reload = json.loads((root / "swift_reload.json").read_text(encoding="utf-8"))
+        self.assertTrue(reload["adapter"]["adapter"])
+        self.assertFalse(reload["merged"]["adapter"])
+        for result in reload.values():
+            self.assertEqual(result["input_tokens"], 636)
+            self.assertTrue(all(s in result["answer"] for s in ("DEMO STORE", "2025-03-01", "58.60")))
+
     def test_euler_uses_left_endpoint_once_per_step(self):
         seen = []
 

@@ -82,9 +82,10 @@ python docs/Extra-Chapter/code/flow_matching_2d.py --device cpu --output output/
 
 **为什么不能只看左右各一半？** 原始噪声已经近似满足它。脚本沿 16 个方向分别投影生成点和目标点，排序后求对应数值之差的绝对值均值，再跨方向平均。这是有限方向的一维 Wasserstein-1 均值。目标分布对自身为零，不要求每个噪声点找回训练配对的终点。留出集速度 MSE 为 1.49352，恒预测零速度为 3.03306。[实测记录及环境](../experiments/single_gpu/README.md) 可复查数值。想换路径和求解器，可以对读 [Flow Matching 官方实现](https://github.com/facebookresearch/flow_matching)。
 
-### 扩展实验：图像编辑还要单独验证
+<a id="condition-probe"></a>
+### 扩展实验：模型对指令有响应，能说明改对了吗？
 
-用 `render_sample("product")` 的[合成商品图](../sample_images.py) 做起点。每次从原图开始，记录模型版本、分辨率、种子、NFE、耗时和峰值显存。下面的五条指令尚未跑生成模型，二维实验无法回答它们。
+用 `render_sample("product")` 的[合成商品图](../sample_images.py)做起点。以 [InstructPix2Pix 的固定快照](https://huggingface.co/timbrooks/instruct-pix2pix/tree/31519b5cb02a7fd89b906d88731cd4d6a7bbf88d)为例，每轮把输入和种子重置为相同值。以下五条指令都跑到了去噪结束。这次只比较潜变量，下面两列视觉要求仍待解码后逐项复核。
 
 | 指令 | 必须改对 | 应保持 |
 | --- | --- | --- |
@@ -93,6 +94,28 @@ python docs/Extra-Chapter/code/flow_matching_2d.py --device cpu --output output/
 | 把标题改为“文具盒” | 逐字核对三个汉字 | 盒子和下方说明 |
 | 把盒子画成铅笔线稿 | 线稿风格 | 三格布局和两处文字 |
 | 只在中间格放一支红笔 | 位置、数量和颜色 | 两侧格和盒子轮廓 |
+
+### 先用空指令做对照
+
+```bash
+# 在已安装 PyTorch 的环境中
+python -m pip install "diffusers==0.36.0" "transformers==4.57.6" "accelerate==1.12.0"
+for n in 1 10; do
+  python docs/Extra-Chapter/code/edit_condition_probe.py --device cuda --steps "$n" \
+    --output "output/condition_$n.json"
+done
+```
+
+2026-12-31，代码 `3c5da21`，[RTX 5060 Ti 环境](../experiments/single_gpu/README.md)，FP16，原图 920 × 680，种子 42，Euler Ancestral 调度器。实际使用 `--weights` 加载上述本地快照，所以日志中的自动下载版本字段为空。每批先跑空指令，再逐条跑表中五项。空指令也经过了去噪。计时包含条件编码和去噪，未计权重加载和 VAE 解码。
+
+| 记录 | 每条 U-Net 前向次数 | 每条分支样本总数 | 五条非空指令耗时范围 | 峰值 MiB |
+| --- | ---: | ---: | ---: | ---: |
+| [1 步](../experiments/single_gpu/condition_1.json) | 1 | 3 | 0.395～0.674 秒 | 3568.29 |
+| [10 步](../experiments/single_gpu/condition_10.json) | 10 | 30 | 2.822～3.137 秒 | 3568.29 |
+
+一次 U-Net 前向把文本与图像、仅图像、无条件三支合成一个批次。[探针](./code/edit_condition_probe.py)用前向钩子分别累计调用次数和批量大小，避免把 10 次调用与 30 个分支样本混为一谈。
+
+对每条指令，在 `4 × 85 × 115` 的末步潜变量上计算与同一步数空指令的平均绝对差。按原图三格坐标向内缩 8 像素，以网格中心选区域。10 步时，“左格橙色”的左、中、右差值约为 1.442、1.439、1.443。三格都在变化，仅凭差值不能断言颜色、汉字或局部保持是否合格。
 
 ### 一个编辑任务需要两张评分表
 

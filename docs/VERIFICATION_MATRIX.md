@@ -24,15 +24,15 @@
 | **第九章 推理部署与 Serving** | ✅ | ✅ | ✅ 本机 | ✅ | — | [vLLM 本地服务](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#load)在 5060 Ti 上各跑并发 1、4、8 共 120 个正式请求。24GB 配方另验 |
 | **第十章 开源生态与项目路线** | ✅ | ✅ | — | — | — | 五大方向生态地图与三档实战选题 |
 | **第十一章 手写 ViT/CLIP/MiniLLaVA** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通合成集 + **CIFAR-10 自然图像**（`124.1s`，`acc=27.7%`）+ **HF 标准导出重载（`max_diff=0`）**；另含 [训练回归测试](./chapter11/code/tests/test_minillava_repro.py) 与 CPU Notebook 续训复核（留出损失 `0.0165 → 0.0109`） |
-| **第十二章 复现与多卡分布式** | ✅ | ✅ | — | ✅ | 🚧 | 已通过 `ddp_minillava_train.py` 跑通单卡分桶训练（`2.1s`, `100%`）及 CPU 双进程 Gloo 同步（保留 128 / 丢弃 32）；多卡 GPU DeepSpeed/FSDP 待实跑 |
+| **第十二章 复现与多卡分布式** | ✅ | ✅ | — | ✅ | 🚧 | 5060 Ti [单卡第 4 轮保存、第 6 轮续训](./experiments/single_gpu/mini_reload.txt)。另测 CPU 双进程 Gloo 同步（保留 128 / 丢弃 32）。多卡 GPU DeepSpeed/FSDP 待验 |
 | **Extra01～03（OCR/多图/长图）** | ✅ | ✅ | — | — | — | 策略拆解、Prompt 与切块代码已补齐 |
 | **Extra04（单卡配方）** | ✅ | ✅ | ✅ 本机 | ✅ | — | [16GB 单卡](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb)已测 4B 的 ms-swift LoRA、适配器重载、合并和 vLLM 部署。24GB 配方待验 |
 | **Extra05（视频理解）** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通 2f/4f/8f 合成多图采样对照（`2/4 → 4/4 → 4/4`） |
 | **Extra06 音频与全模态** | ✅ | ✅ | — | ✅ | — | 3 段语音 × 3 档信噪条件，已测级联、Omni Thinker 与[无噪声语音输出和回听](./Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#speech-output)。语气与流式首包待测 |
-| **Extra07 统一理解与生成** | ✅ | ✅ | — | ✅ | — | 二维流匹配已跑 [CPU](./experiments/single_gpu/flow_cpu.json) 与 [单卡](./experiments/single_gpu/flow_gpu.json) 的 1、5、20 步对照。五条图像编辑任务待测 |
+| **Extra07 统一理解与生成** | ✅ | ✅ | — | ✅ | — | 二维流匹配已跑 [CPU](./experiments/single_gpu/flow_cpu.json) 与 [GPU](./experiments/single_gpu/flow_gpu.json)。[五条指令的潜变量对照](./Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md#condition-probe)完成 1 步与 10 步，视觉结果待验 |
 | **Extra08（多模态推理与 RLVR）** | ✅ | ✅ | — | ✅ | — | 离线 GRPO/IoU Notebook 已验；RTX 4060 已跑通 Direct vs Visual CoT vs Crop 对照（不同生成上限，裁剪使用标注框，未训练 RLVR） |
 | **Extra09（多模态 RAG 与视觉检索）** | ✅ | ✅ | — | ✅ | — | 离线 MaxSim Notebook 已验；RTX 4060 已跑通 BM25 (`91.7%`) vs 单向量 (`8.3%`) vs 多向量 MaxSim (`33.3%`) |
-| **Extra10（量化与视觉 Token 剪枝）** | ✅ | ✅ | — | ✅ | — | 离线 ToMe/FastV Notebook 已验；RTX 4060 已跑通 `1280/768/512px` 输入缩放（`13/16 → 11/16`，`fp 2/4→0/4`）；4B NF4/AWQ 待 24GB/bnb 实测 |
+| **Extra10（量化与视觉 Token 剪枝）** | ✅ | ✅ | — | ✅ | — | 4060 输入缩放 1280/768/512px，另有 [5060 Ti 的 4B NF4 训练与重载](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-run)。AWQ 和实际剪枝对照待验 |
 | **Extra11（多模态安全与防注入）** | ✅ | ✅ | — | ✅ | — | RTX 4060 已跑通 6 题同模板合成图像间接注入（无防护 `6/6` 被攻破 → 系统隔离 `0/6` 被攻破、`6/6` 答对）与首 token 二选一探针，单一模板，未运行完整 VCD |
 | **Extra12（GUI Agent 与具身智能 VLA）** | ✅ | ✅ | — | ✅ | — | RTX 4060 已跑通 单张合成截图 6 控件桌面 GUI Grounding（`Mean IoU=0.5625`、`Acc@0.5=83.3%`、中心命中 `100%`） |
 | **[六张小票跨章实验](./projects/RECEIPT_LAB.md)** | ✅ | ✅ | ✅ 本机 | ✅ | — | 保留零依赖手工反例。另测 4B 基座和合并权重，均为 4/6，缺行两题均错 |
