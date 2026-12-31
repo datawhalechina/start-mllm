@@ -57,7 +57,8 @@ def ask_vlm(image_path: str, question: str, task_mode: str) -> tuple[str, str]:
                     ],
                 }
             ],
-            max_tokens=512,
+            # 与仓库自带的 Transformers HTTP 服务（上限 256）兼容。
+            max_tokens=256,
         )
         answer = first_message(response).content
         if not isinstance(answer, str) or not answer.strip():
