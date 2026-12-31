@@ -1,5 +1,5 @@
 """
-多模态 LoRA 微调教学脚本（需真实 GPU 验证）
+多模态 LoRA 微调教学脚本（单卡 BF16）
 ================================
 目标：在单进程、单张可见且原生支持 BF16 的 NVIDIA CUDA GPU 上，
       对 Qwen3-VL-4B-Instruct（或其他支持 AutoModelForImageTextToText 的 VLM）做小规模微调。
@@ -22,7 +22,7 @@ from pathlib import Path
 import torch
 from peft import LoraConfig, get_peft_model
 from PIL import Image
-from transformers import AutoModelForImageTextToText, AutoProcessor, TrainingArguments, Trainer
+from transformers import AutoModelForImageTextToText, AutoProcessor, TrainingArguments, Trainer, set_seed
 
 
 # ======================== 用户配置区 ========================
@@ -38,7 +38,7 @@ MAX_SEQ_LEN = 1024         # 包含图像和文本；Qwen3-VL 的示例图本身
 LORA_R = 16                # LoRA rank：越大表达能力越强，显存越高
 LORA_ALPHA = 32            # 常见取值为 rank 或 2 * rank；越大对原模型影响越强
 LORA_DROPOUT = 0.05
-# Qwen2.5-VL 的微调目标模块（含注意力与 FFN 层），不同模型需查官方文档
+# Qwen3-VL 文本骨干的微调目标模块（含注意力与 FFN 层），不同模型需查官方文档
 TARGET_MODULES = ["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"]
 # ==========================================================
 
@@ -169,6 +169,33 @@ class SimpleMultimodalDataset(torch.utils.data.Dataset):
         return self.samples[idx]
 
 
+def verify_adapter(model, processor, item, adapter_dir):
+    """同一基座上对照禁用、训练后、从磁盘重载三种状态，检查首个答案 token 的整行 logits。"""
+    def next_logits(current_processor):
+        model.eval()
+        batch = collate_fn([item], current_processor)
+        labels = batch.pop("labels")[0]
+        position = int((labels != -100).nonzero()[0].item()) - 1
+        if position < 0:
+            raise ValueError("首个监督位置前缺少提示词")
+        inputs = {key: value.to(model.device) for key, value in batch.items()}
+        with torch.inference_mode():
+            logits = model(**inputs, use_cache=False).logits
+            return logits[0, position].float().cpu()
+
+    trained = next_logits(processor)
+    with model.disable_adapter():
+        base = next_logits(processor)
+    delta = (trained - base).abs().max().item()
+    if not 0 < delta < float("inf"):
+        raise RuntimeError("训练前后探针输出无变化或含非有限值，请检查梯度与目标模块")
+    model.load_adapter(str(adapter_dir), adapter_name="reloaded")
+    model.set_adapter("reloaded")
+    reloaded = next_logits(AutoProcessor.from_pretrained(adapter_dir, local_files_only=True))
+    torch.testing.assert_close(reloaded, trained, rtol=1e-4, atol=1e-4)
+    return {"max_delta_vs_base": delta, "max_reload_error": (reloaded - trained).abs().max().item()}
+
+
 def parse_args(argv=None):
     import argparse
     from pathlib import Path as _Path
@@ -177,8 +204,10 @@ def parse_args(argv=None):
     parser.add_argument("--model-id", default=MODEL_ID, help="基座多模态模型 ID 或本地路径")
     parser.add_argument("--data-path", type=_Path, default=DATA_PATH, help="训练 JSONL 路径")
     parser.add_argument("--output-dir", type=_Path, default=OUTPUT_DIR, help="输出目录（默认相对脚本所在目录）")
-    parser.add_argument("--dry-run", action="store_true", help="离线预检数据格式与图片读取，不加载模型也不需要 GPU")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--dry-run", action="store_true", help="离线预检数据格式与图片读取，不加载模型也不需要 GPU")
     parser.add_argument("--overwrite", action="store_true", help="允许覆盖已有 lora_adapter 目录")
+    mode.add_argument("--verify-reload", action="store_true", help="保存后用首条样本检查 adapter 与 processor 重载")
     return parser.parse_args(argv)
 
 
@@ -189,11 +218,11 @@ def main(argv=None):
     DATA_PATH = args.data_path.expanduser().resolve()
     OUTPUT_DIR = args.output_dir.expanduser().resolve()
 
+    raw_samples = load_jsonl(DATA_PATH)
+    dataset = SimpleMultimodalDataset(raw_samples)
+    if not len(dataset):
+        raise ValueError("没有有效训练样本；请先检查 JSONL 与图片路径")
     if args.dry_run:
-        raw_samples = load_jsonl(DATA_PATH)
-        dataset = SimpleMultimodalDataset(raw_samples)
-        if not len(dataset):
-            raise ValueError("没有有效训练样本；请先检查 JSONL 与图片路径")
         print(f"[LoRA dry-run] validated {len(dataset)}/{len(raw_samples)} samples from {DATA_PATH}")
         return
 
@@ -205,16 +234,17 @@ def main(argv=None):
     print(f"PyTorch version: {torch.__version__}")
     print(f"GPU: {torch.cuda.get_device_name(0)} ({torch.cuda.get_device_properties(0).total_memory / 1024**3:.1f} GB)")
 
-    device = "cuda"
+    if torch.cuda.device_count() != 1 or not torch.cuda.is_bf16_supported(including_emulation=False):
+        raise RuntimeError("请通过 CUDA_VISIBLE_DEVICES 只选择一张原生支持 BF16 的 GPU")
+    set_seed(42)  # 在初始化 LoRA 层之前固定随机种子。
 
     # 1. 加载模型和 processor
     print(f"\nLoading model: {MODEL_ID}")
-    processor = AutoProcessor.from_pretrained(MODEL_ID, trust_remote_code=True)
+    processor = AutoProcessor.from_pretrained(MODEL_ID)
     model = AutoModelForImageTextToText.from_pretrained(
         MODEL_ID,
         dtype=torch.bfloat16,
         # Trainer 负责单卡放置；不用推理用的自动分片/CPU/disk 卸载。
-        trust_remote_code=True,
     )
     print(f"Model loaded. Trainable params: {sum(p.numel() for p in model.parameters() if p.requires_grad) / 1e6:.1f}M")
 
@@ -230,13 +260,10 @@ def main(argv=None):
     model = get_peft_model(model, lora_config)
     model.print_trainable_parameters()
 
-    # 3. 加载数据
-    print(f"\nLoading data from: {DATA_PATH}")
-    raw_samples = load_jsonl(DATA_PATH)
-    print(f"Total samples: {len(raw_samples)}")
-    dataset = SimpleMultimodalDataset(raw_samples)
-    if not len(dataset):
-        raise ValueError("没有有效训练样本；请先检查 JSONL 与图片路径")
+    # 3. 用真实 processor 核对第一条样本的监督范围
+    probe = collate_fn([dataset[0]], processor)
+    print(f"Samples: {len(dataset)}, first sample tokens: {probe['input_ids'].numel()}, "
+          f"supervised: {(probe['labels'] != -100).sum().item()}")
 
     # 4. 训练参数
     training_args = TrainingArguments(
@@ -268,18 +295,22 @@ def main(argv=None):
 
     # 7. 开始训练
     print("\n========== 开始训练 ==========")
-    trainer.train()
+    result = trainer.train()
 
     # 8. 保存
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
     model.save_pretrained(OUTPUT_DIR / "lora_adapter")
     processor.save_pretrained(OUTPUT_DIR / "lora_adapter")
     print(f"\nLoRA adapter saved to: {OUTPUT_DIR / 'lora_adapter'}")
+    if args.verify_reload:
+        check = verify_adapter(model, processor, dataset[0], OUTPUT_DIR / "lora_adapter")
+        print("[LoRA verify]", json.dumps(dict(steps=result.global_step, train_loss=result.training_loss,
+                                              **check), allow_nan=False))
 
     # 9. 显存占用总结
     if torch.cuda.is_available():
         max_mem = torch.cuda.max_memory_allocated() / 1024**3
-        print(f"Peak GPU memory: {max_mem:.2f} GB")
+        print(f"Peak GPU memory allocated: {max_mem:.2f} GiB")
         print(f"\n若显存不足，可尝试：")
         print(f"  - 减小 LORA_R（当前 {LORA_R}）→ 8")
         print(f"  - 缩短文本或降低输入图片分辨率（token 上限 {MAX_SEQ_LEN}，不自动截断）")

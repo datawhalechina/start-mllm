@@ -100,6 +100,7 @@ def build_demo(default_mode):
 
         submit_btn.click(
             fn=ask_vlm,
+            api_name="ask_vlm",
             inputs=[image_input, question_input, task_mode],
             outputs=[answer_output, status_output],
         )
