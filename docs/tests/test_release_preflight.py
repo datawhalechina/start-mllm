@@ -6,6 +6,8 @@ import contextlib
 import importlib.util
 import io
 import json
+import os
+import runpy
 import subprocess
 import sys
 import tempfile
@@ -18,6 +20,23 @@ PREFLIGHT = ROOT / "scripts" / "release_preflight.py"
 
 
 class ReleasePreflightGuardTests(unittest.TestCase):
+    def test_utf8_output_under_gbk_environment(self) -> None:
+        run_step = runpy.run_path(str(PREFLIGHT))["_run_step"]
+        code = "import sys; print('教学样例 ✓'); print('诊断 → 正常', file=sys.stderr)"
+        with patch.dict(os.environ, PYTHONUTF8="0", PYTHONIOENCODING="cp936"):
+            result = run_step("encoding", [sys.executable, "-c", code], device_label="cpu")
+            self.assertEqual(os.environ["PYTHONIOENCODING"], "cp936")
+        self.assertEqual(result["status"], "pass")
+        self.assertEqual(result["tail"].split(), "教学样例 ✓ 诊断 → 正常".split())
+
+    def test_invalid_log_bytes_preserve_failure(self) -> None:
+        run_step = runpy.run_path(str(PREFLIGHT))["_run_step"]
+        code = "import sys; sys.stderr.buffer.write(b'bad: \\xff'); sys.exit(7)"
+        result = run_step("encoding", [sys.executable, "-c", code], device_label="cpu")
+        self.assertEqual(result["tail"], "bad: \ufffd")
+        self.assertEqual(result["returncode"], 7)
+        self.assertEqual(result["status"], "fail")
+
     def test_docqa_smoke_keeps_runs_separate(self) -> None:
         spec = importlib.util.spec_from_file_location("preflight", PREFLIGHT)
         preflight = importlib.util.module_from_spec(spec)
