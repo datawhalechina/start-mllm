@@ -1,4 +1,4 @@
-# 旗舰项目：可复现的多模态文档问答系统（五路线对照与 vLLM 压测）
+# DocQA：多模态文档问答、路线对照与服务压测
 
 进阶实验可以沿用本项目的 PDF，在[共享页库](../evidence_lab/README.md)里加入其他文档作为干扰项，区分找错页、没读清和计算失败。新实验对跨页题要求找齐两页，另用严格答案匹配，原五路线结果保持不变。
 
@@ -265,7 +265,11 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 
 ---
 
+<a id="http-load"></a>
+
 ## 四、固定负载 HTTP / vLLM 压测脚本
+
+> 首次运行请先按第一节执行 `build_docqa_dataset.py` 生成 DocQA 样例图片，并确认 `docs/projects/docqa_flagship/images/invoice_table_p1.png` 已存在；8GB 路线还需先按 [QUICKSTART_8GB.md](./QUICKSTART_8GB.md) 准备本地模型权重。
 
 服务启动后，在固定图片与固定并发度下采集 QPS、错误率与 P50/P95 延迟（先用 `--mock` 离线自检，再连真实服务）：
 

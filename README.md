@@ -26,7 +26,7 @@
 | 无 GPU，也没有 API | [六张小票实验](./docs/projects/RECEIPT_LAB.md) | 5 分钟纯标准库热身，再离线复算[从找页到回答](./docs/projects/evidence_lab/README.md)与 [OCR 归档](./docs/projects/docqa_flagship/README.md#ocr-paired-replay) |
 | 想快速体验真实模型 | [第五章 API 调用](./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md) | 先按[基础篇 00](./docs/foundation/00-环境命令行与Python项目基础.md)配好 `.env`，再跑 `第 6～8 章` |
 | 有 8GB NVIDIA 显卡 | [DocQA 8GB 启动指南](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) | PNG 五路线评测 → PDF 三路线问答 → Web Demo 与本地压测 |
-| 有 16GB NVIDIA 显卡 | [16GB 单卡部署与实测](./docs/projects/docqa_flagship/results/rtx5060ti_vllm/README.md) | [4B/8B 微调与导出](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) → 文档评测 → vLLM 并发压测 |
+| 有 16GB NVIDIA 显卡 | [16GB 单卡部署与实测](./docs/projects/docqa_flagship/results/rtx5060ti_vllm/README.md) | [4B LoRA 与导出](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) · [8B NF4 微调](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b) → 文档评测 → vLLM 并发压测 |
 | 想手写多模态模型 | [底层实现路线](./docs/前言.md#advanced-build-route) | `第 1～6 章` → 联动 `happy-llm` → `第 11～12 章` |
 
 > 已有 PyTorch 与 Transformer 基础，可直接从[第二章 视觉编码与对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md)起步，或先看[前言](./docs/前言.md)按需跳读。

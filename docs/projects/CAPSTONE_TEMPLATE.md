@@ -78,9 +78,9 @@
 - **研究问题**：在高分辨率密集文档页（`1800×2400`，含 `7px` 微缩脚注）上，整页输入的小字误识能否通过局部裁剪或 OCR 辅助缓解？分别需要付出多少延迟与显存？
 - **实验设计**：固定模型 `Qwen/Qwen3-VL-2B-Instruct`（BF16、贪心解码），在 `DocQA-Flagship v1.1.0`（10 页 PNG / 16 题）上对比整页、自主定位裁剪、真实 RapidOCR 及两个标注上界共五条路线，并在 12 题 PDF 扩展集与 8 题 PDF 冻结留出集上复验三条实际路线。
 - **典型失败案例（3 条）**：
-  1. `docqa-014`（`full_page`）：标准答案 `AUD-9482-X7`，模型输出 `AUD-9482-K7`。原因：`1800×2400` 整页下采样导致 `7px` 灰字 `X` 与 `K` 粘连；局部裁剪后恢复正确。
-  2. `docqa-016`（`full_page`）：标准答案 `SLA-6193-K2`，模型输出 `SLA-5193-K2`。原因：低对比度噪点背景导致 `6` 误读为 `5`。
-  3. `docqa-016`（`crop_zoom`）：标准答案 `SLA-6193-K2`，模型输出 `A2`。原因：放大后看清了文字，但 2B 模型把 `FOOTNOTE A2` 段落标签当成了令牌本体，需在 Prompt 中明确目标格式。
+  1. `docqa-014`（`full_page` / `auto_crop`）：标准答案 `AUD-9482-X7`，整页识别与自主裁剪均输出 `AUD-9482-K7`。推测原因：`1800×2400` 整页下采样导致 `7px` 灰字 `X` 与 `K` 笔画难以分辨，且自主裁剪未提供足够清晰的局部区域；使用人工标注裁剪框的 `crop_zoom` 后恢复正确，说明提供准确的局部区域能够改善该样例的识别结果。
+  2. `docqa-016`（`full_page`）：标准答案 `SLA-6193-K2`，模型输出 `SLA-5193-K2`。可能原因：低对比度噪点背景导致数字 `6` 误读为 `5`。
+  3. `docqa-016`（`crop_zoom`）：标准答案 `SLA-6193-K2`，模型输出 `A2`。可能原因：局部放大后仍受邻近文本干扰，2B 模型把 `FOOTNOTE A2` 段落标签当成了令牌本体，需在 Prompt 中明确目标格式。
 - **证据边界与结论**：`ocr_assist` 与 `crop_zoom` 仅代表标注上界，未计入真实 OCR 误识与自主定位失败；在 8GB 卡上未限预算的 `real_ocr` 会触发 OOM，开启 `--max-image-side 1280` 与逐页 `--max-ocr-chars 900` 后 OOM 归零，但需同步监控是否存在单题回退。
 - **原始记录与复现入口**：完整五路线与 PDF 实测指标见[旗舰项目 README](./docqa_flagship/README.md)，8GB 一页启动步骤见[QUICKSTART_8GB.md](./docqa_flagship/QUICKSTART_8GB.md)，原始逐题 JSONL 归档于 `docs/projects/docqa_flagship/results/rtx4060_qwen3_vl_2b_v1.1/`。
 

@@ -23,9 +23,13 @@ git diff --check
 
 - **离线测试**：`run_tests.py` 自动发现 `docs/` 下所有 `test_*.py` 目录并汇总退出码；测试使用标准库、本地张量或 SDK 桩，不下载模型权重、不调用外部 API；缺少可选依赖或 Windows 无符号链接权限时，相关子用例会明确跳过。
 - **文档检查**：`check_docs.py` 扫描仓库内全部 Markdown 文件，校验本地路径、显式 HTML 锚点与代码围栏；不检查外部网址可用性、浏览器渲染或真实模型运行。
-- **完整发版复测（含 DocQA 冒烟与可选单卡 GPU 冒烟）**：
+- **完整发版复测（按硬件选择）**：
 
 ```bash
+# CPU 离线验收（含全部离线单测、文档检查与 DocQA 五路线冒烟）
+python scripts/release_preflight.py --docqa-smoke
+
+# NVIDIA GPU 完整验收（额外运行 CUDA 单卡冒烟，无 CUDA 时会拒绝执行）
 python scripts/release_preflight.py --docqa-smoke --gpu-smoke --report output/release_preflight.json
 ```
 

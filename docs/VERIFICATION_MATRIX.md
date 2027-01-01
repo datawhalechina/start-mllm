@@ -51,11 +51,7 @@
 
 ## 二、发版前复测入口
 
-离线测试、文档校验与可选单卡 GPU 冒烟的完整说明见 [贡献指南](../CONTRIBUTING.md)。发版前在仓库根目录运行：
-
-```bash
-python scripts/release_preflight.py --docqa-smoke --gpu-smoke --report output/release_preflight.json
-```
+离线测试、文档校验、CPU 离线验收与 NVIDIA GPU 完整验收命令统一维护在 [贡献指南](https://github.com/datawhalechina/start-mllm/blob/main/CONTRIBUTING.md)。
 
 ---
 
