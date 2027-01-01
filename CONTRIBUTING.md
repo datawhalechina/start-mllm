@@ -13,12 +13,20 @@
 
 ## 二、提交 PR 前的本地必跑检查
 
-所有 PR 都会自动触发 GitHub Actions（覆盖 Ubuntu Python 3.10 与 Windows Python 3.13）。提交前请在仓库根目录运行：
+使用 Python 3.10 或更高版本。所有 PR 都会自动触发 GitHub Actions（覆盖 Ubuntu Python 3.10 与 Windows Python 3.13），提交前请在仓库根目录运行：
 
 ```bash
 python scripts/run_tests.py
 python scripts/check_docs.py
 git diff --check
+```
+
+- **离线测试**：`run_tests.py` 自动发现 `docs/` 下所有 `test_*.py` 目录并汇总退出码；测试使用标准库、本地张量或 SDK 桩，不下载模型权重、不调用外部 API；缺少可选依赖或 Windows 无符号链接权限时，相关子用例会明确跳过。
+- **文档检查**：`check_docs.py` 扫描仓库内全部 Markdown 文件，校验本地路径、显式 HTML 锚点与代码围栏；不检查外部网址可用性、浏览器渲染或真实模型运行。
+- **完整发版复测（含 DocQA 冒烟与可选单卡 GPU 冒烟）**：
+
+```bash
+python scripts/release_preflight.py --docqa-smoke --gpu-smoke --report output/release_preflight.json
 ```
 
 ## 三、编写与测试约定

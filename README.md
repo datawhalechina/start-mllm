@@ -288,7 +288,7 @@
 
 ## 参与贡献
 
-欢迎提交 Issue 或 Pull Request（提交前请按 [开发检查说明](./TESTING.md) 跑通离线单测与文档校验，详见 [贡献指南](./CONTRIBUTING.md)）：
+欢迎提交 Issue 或 Pull Request（提交前请按 [贡献指南](./CONTRIBUTING.md) 跑通离线单测与文档校验）：
 
 - **报告 Bug / 提建议**：直接提 [Issue](https://github.com/datawhalechina/start-mllm/issues)，附上环境、复现步骤与报错。
 - **提交代码 / 实战专题**：欢迎修正示例、补充单卡/多卡复现报告，或向 `Extra-Chapter` 投稿场景实战专题。

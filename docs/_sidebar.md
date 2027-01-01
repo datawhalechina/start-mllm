@@ -58,4 +58,3 @@
   - [离线实验讲义（DocQA + MiniLLaVA）](/projects/OFFLINE_LAB_MANUAL.md)
   - [毕业项目模板与验收路线](/projects/CAPSTONE_TEMPLATE.md)
   - [全书验证状态与兼容矩阵](/VERIFICATION_MATRIX.md)
-  - [课程演示课件（Marp）](/slides/start_mllm_course_deck.md)
