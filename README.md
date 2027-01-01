@@ -123,22 +123,23 @@
 - **报告 Bug / 提建议**：直接提 [Issue](https://github.com/datawhalechina/start-mllm/issues)，附上环境、复现步骤与报错。
 - **提交代码 / 实战专题**：欢迎修正示例、补充单卡/多卡复现报告（特别是上方标为 `🚧` 的进阶实验），或向 `Extra-Chapter` 投稿场景实战专题。
 
-## 贡献者名单
+## 致谢
 
 ### 核心贡献者
 
-| 头像 | 姓名 | 职责 | 简介 |
-| :---: | :---- | :---- | :---- |
-| <img src="https://github.com/ZXJC-niusile.png?size=64" width="40" height="40" alt="ZXJC-niusile"> | [ZXJC-niusile](https://github.com/ZXJC-niusile) | 项目负责人 / 核心作者 | 和大家一起学习多模态大模型，把复杂知识拆成能读懂、能跑通的教程 |
-| <img src="https://github.com/Micheal024.png?size=64" width="40" height="40" alt="Micheal024"> | [Micheal024](https://github.com/Micheal024) | 核心贡献者 | Datawhale 成员，WiCi 开发者生态运营 |
+- [ZXJC-niusile-项目负责人](https://github.com/ZXJC-niusile)（核心作者，项目发起、主线框架与全书编写维护）
+- [Micheal024-核心贡献者](https://github.com/Micheal024)（Datawhale 成员，WiCi 开发者生态运营，16GB 单卡实测、跨章实验与评测完善）
 
 ### 社区贡献者
 
-感谢每一位为本项目提交 PR、反馈问题或补充实验的社区同学！
+- [3368643844-max](https://github.com/3368643844-max)（评测脚本与边界修复贡献）
+- 感谢所有为本项目提交 PR、反馈问题或补充实验的开发者们
 
-<a href="https://github.com/datawhalechina/start-mllm/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=datawhalechina/start-mllm&columns=12" alt="Start-MLLM contributors" />
-</a>
+<div align="center">
+  <a href="https://github.com/datawhalechina/start-mllm/graphs/contributors">
+    <img src="https://contrib.rocks/image?repo=datawhalechina/start-mllm" alt="Start-MLLM contributors" />
+  </a>
+</div>
 
 ## Star History
 
