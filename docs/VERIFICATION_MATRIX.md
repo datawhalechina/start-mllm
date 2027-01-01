@@ -37,7 +37,7 @@
 | **Extra12（GUI Agent 与具身智能 VLA）** | ✅ | ✅ | — | ✅ | — | RTX 4060 已跑通 单张合成截图 6 控件桌面 GUI Grounding（`Mean IoU=0.5625`、`Acc@0.5=83.3%`、中心命中 `100%`） |
 | **[六张小票跨章实验](./projects/RECEIPT_LAB.md)** | ✅ | ✅ | ✅ 本机 | ✅ | — | 保留零依赖手工反例。另测 4B 基座和合并权重，均为 4/6，缺行两题均错 |
 | **[跨章对照：从找页到回答](./projects/evidence_lab/README.md)** | ✅ | ✅ | — | ✅ | — | 2027-01-01 RTX 5060 Ti 16GB 实测，覆盖检索、阅读、切块、计算、剪枝、缓存与视频正倒序（[复跑说明](./projects/evidence_lab/REPRODUCE.md) · [回归测试](./tests/test_evidence_lab.py)）。沿用合成数据且严格口径变更，不可与旧版直接排名 |
-| **[第九章选读 · 一张小票的专家路由](./projects/moe_serving/README.md)** | ✅ | ✅ | ✅ 本机 | — | — | 2027-01-01 [启动 InferSSD](./projects/moe_serving/START.md)，Windows 32 GiB 核显机[实测 2B 换图和 35B 专家事件](./projects/moe_serving/RUNS.md)。另有[960 条历史记录复算](./projects/moe_serving/PREFILL.md)。未测独显部署和卸载净收益 |
+| **[第九章选读 · 一张小票的专家路由](./projects/moe_serving/README.md)** | ✅ | ✅ | ✅ 本机 | ✅ | — | 2027-01-01 [Windows 启动](./projects/moe_serving/START.md)与[图文实测](./projects/moe_serving/RUNS.md)。[Linux RTX 5060 Ti 16GB 对照](./projects/moe_serving/cuda_lab/README.md)共 64 次，分别开关预填充和解码预读。另有[960 条路由复算](./projects/moe_serving/PREFILL.md)。未比较全驻留与卸载 |
 | **[旗舰项目：文档问答多路线](./projects/docqa_flagship/README.md)** | ✅ | ✅ | ✅ 本机及跨机 | ✅ | — | [8GB 路线](./projects/docqa_flagship/QUICKSTART_8GB.md)、[16GB 双模型五路线](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#docqa)和 [两套 PDF 共 100 条答案](./projects/docqa_flagship/README.md#pdf-4b)。24GB 和云端待验 |
 
 ### 主要单卡实验证据入口（详细数字以各实验归档为准）

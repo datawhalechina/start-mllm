@@ -57,6 +57,7 @@
   - [第九章选读 · 一张小票的专家路由](/projects/moe_serving/README.md)
     - [InferSSD 启动与图文验收](/projects/moe_serving/START.md)
     - [同图、换图与专家调度实测](/projects/moe_serving/RUNS.md)
+    - [5060 Ti 实测 · 预读能省多久](/projects/moe_serving/cuda_lab/README.md)
     - [四批预填充与离线实验台](/projects/moe_serving/PREFILL.md)
   - [旗舰项目 · DocQA 多路线评测](/projects/docqa_flagship/README.md)
   - [本地实验验收清单](/projects/OFFLINE_LAB_MANUAL.md)

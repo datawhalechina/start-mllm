@@ -1,6 +1,6 @@
 # InferSSD 实测 · 同一张图为何快了，怎样查证？
 
-[动手启动服务](./START.md) · [离线回放历史 MoE 路由](./PREFILL.md)
+[动手启动服务](./START.md) · [RTX 5060 Ti 独显与预读对照](./cuda_lab/README.md) · [离线回放历史 MoE 路由](./PREFILL.md)
 
 2027-01-01，Windows 11 10.0.26300，Intel Core i7-1185G7，32 GiB 内存，Iris Xe 驱动 32.0.101.7026，NVMe。使用 [InferSSD 261229.900](https://github.com/wici-ai/inferssd/releases/tag/261229.900) Windows x64 Vulkan 包（提交 `8d39d218`），Python 3.12.10。合成图片与第五章客户端来自 Start-MLLM `b874c687`，[验收脚本](./check_server.py)对应 `cd68e89c`。模型文件、修订号、SHA-256 和全部启动参数见[启动页](./START.md)。本机复用了已校验的模型缓存。
 
