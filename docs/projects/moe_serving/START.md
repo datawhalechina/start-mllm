@@ -193,6 +193,8 @@ python docs/projects/moe_serving/check_server.py --events "$events" --wait 180 -
 | `prefill_layer_events` | 196 | 新增的 `ssd.prefill.layer` 条数。同一层可以出现多次 |
 | `prefill_read_bytes` | 7,795,421,184 | 仅累加以上逐层事件的 `read_bytes`，不要再叠加 `ssd.place.layer` 中的字节数 |
 
+本次验收要求恰好新增一次预填充图事件，且至少记录一条逐层事件。即使检查通过，日志末尾仍可能缺少部分完整记录。196 条是本次实测值，不是固定的验收门槛。
+
 这是一次[实测样本](./RUNS.md)，允许设备、缓存和版本带来差异。读字节数可以为零，不能直接等同于 SSD 物理流量。若没有新增逐层事件，检查路径和是否复用了提示前缀，重启服务后只发一张图。`--sequence` 的换序练习与 `--events` 的单请求核对分开做。
 
 [四批预填充练习](./PREFILL.md)用的是更早版本的另一批图和人类可读日志。它能展示专家来源和预取使用次数。新版 `events.jsonl` 的字段与之不同，不能交给 `prefill.py --verify-log`。如要研究预读收益，可仅切换 `--ssd-prefill-lookahead 0` 与 `1`，分别新建目录、重启、交换顺序并多轮采样。每轮保留输出正确性、首段正文时间和生效的配置。
