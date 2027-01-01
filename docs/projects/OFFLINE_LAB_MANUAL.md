@@ -45,7 +45,7 @@ python docs/chapter11/code/infer_minillava.py --ckpt output/unpack_verify_v1/ckp
 | --- | --- |
 | 包完整性 | 返回值第二项（错误列表）必须为空 `[]`，第一项与当前包 `SHA256SUMS.txt` 文件数一致（例如作者 `v1.0.0` 示例包返回 `(10, [])`）；列表非空表示存在文件缺失或内容不一致 |
 | 推理一致性 | 固定样图预测结果与当前包 `manifest.json` 记录一致（作者 `v1.0.0` 示例权重在 `sample_3_airplane.png` 上输出 `pred_token=10 (airplane)`；自训权重若使用不同种子或超参，以自身清单为准） |
-| HF 导出一致性 | 在第十一章执行 `hf_export_minillava.py` 导出并重载时核对 `max_diff=0.00e+00`（本节 4 步脚本不重复执行导出校验） |
+| HF 导出一致性 | 在第十一章执行 `hf_export_minillava.py` 导出并重载，确认 `max_diff < 1e-6` 且固定样例的预测结果与导出前一致。作者实测 `max_diff=0.00e+00`。本节 4 步不重复执行导出校验。 |
 
 ## 三、下一步：毕业项目
 
