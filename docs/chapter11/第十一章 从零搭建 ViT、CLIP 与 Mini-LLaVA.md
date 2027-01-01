@@ -225,6 +225,10 @@ python docs/chapter11/code/hf_export_minillava.py --ckpt output/mini_llava_ckpt 
 
 只取一个刚好覆盖卷积核的图块，保留同一份权重和偏置，比较卷积输出与展平后线性层的结果。先在 CPU 的双精度下做，再换实际训练精度。[参考实现](../projects/evidence_lab/patch_probe.py)还保留了真实模型的输入形状。若双精度也出现大偏差，先检查展平顺序、分组和填充，再检查混合精度。
 
+### 测试 MiniLLaVA 会不会只看提示猜颜色
+
+[九次从头训练](../projects/evidence_lab/TRAINING.md#train)直接复用本章的 `MiniLLaVA`。同一个背景上只换方块颜色，测试时再把方块换成圆。跑完试着解释，为什么一个模型在单张图上能答对 96/128，却在 32 组换色测试中一组也没全对？
+
 ---
 
 ## 五、章末练习与离线验证
