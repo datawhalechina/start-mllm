@@ -19,7 +19,7 @@ python docs/projects/evidence_lab/cache_probe.py docs/projects/evidence_lab/resu
 python docs/projects/evidence_lab/time_order.py docs/projects/evidence_lab/results
 ```
 
-建议先猜 `pdf-ext-010` 缺一页时会怎样，再把第二条的题号换成它。要自己跑推理，见[环境和命令](./REPRODUCE.md)。想设计下一组实验，见[扩展阅读与实验地图](../../扩展阅读.md#map)。
+建议先猜 `pdf-ext-010` 缺一页时会怎样，再把第二条的题号换成它。要自己跑推理，见[环境和命令](./REPRODUCE.md)。检查裁剪、量化、首 token、排队和完整答案，见[文档推理的质量、延迟和显存](./INFERENCE.md)。想设计下一组实验，见[扩展阅读与实验地图](../../扩展阅读.md#map)。
 
 <a id="retrieve"></a>
 
@@ -117,7 +117,7 @@ python docs/projects/evidence_lab/time_order.py docs/projects/evidence_lab/resul
 | 从位置 1 起隔一个取一个 | 8864 | 2.2921 | +0.6877 | 16 |
 | 随机保留一半再恢复原序 | 8864 | 1.9107 | +0.3064 | 14 |
 
-两个等间距方案的起点只差一个位置，损失不同。线性索引的奇偶和二维布局可能相关，下一步可以按网格行、列分组验证。随机组每题重置种子 2026，只展示一次采样。完整视觉编码成本仍在，这次实验不报告推理加速比，也没有实现 FastV 或 ToMe。
+两个等间距方案的起点只差一个位置，损失不同。线性索引的奇偶和二维布局可能相关，下一步可以按网格行、列分组验证。随机组每题重置种子 2026，只展示一次采样。完整视觉编码成本仍在，本节只报告答案似然。后续[自由生成与逐层缓存](./INFERENCE.md#layers)另测了借鉴 FastV 和 ToMe 的注意力选择与二分合并。
 
 **另一项训练数据诊断**　不删 token，将归一化后的输入像素全部置零，保留页头、网格与答案前缀。平均 NLL 从 1.6044 升到 3.8640，19 题升高，`holdout-001` 略降。模型可能利用了图片中的部分线索，即使还不能完整生成答案。置零会产生分布外输入，不能据此自动删除训练样本。可在[逐题结果](./results/pruning.jsonl)对照 `neutral_nll` 与 `policies.full.nll`。
 

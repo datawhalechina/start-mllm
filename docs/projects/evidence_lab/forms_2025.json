@@ -1,0 +1,52 @@
+{
+  "f1040": {
+    "sha256": "3d31c226df0d189ced80e039d01cf0f8820c1019681a0f0ca6264de277b7e982",
+    "catalog": "11320B",
+    "sequence": null
+  },
+  "f1040s1": {
+    "sha256": "8dafec719f6a4716c259a2bdaca546d9bb9e262d1eabef885fe116a7327458fa",
+    "catalog": "71479F",
+    "sequence": "01"
+  },
+  "f1040s2": {
+    "sha256": "64d867b683334cfc533993e37ccb0d143449ec29428a78206be2e4de333941e8",
+    "catalog": "71478U",
+    "sequence": "02"
+  },
+  "f1040s3": {
+    "sha256": "008cfd3fe3ebd0860452069b90fd0a3d53dda6dd8a5d870278370aa899a63f82",
+    "catalog": "71480G",
+    "sequence": "03"
+  },
+  "f2441": {
+    "sha256": "6c3c2d19163fa4c4de829abf9a89b43f08b4f4f3cb169740fc7da43e914269ce",
+    "catalog": "11862M",
+    "sequence": "21"
+  },
+  "f4137": {
+    "sha256": "f2f7a8220e10c98e1aa0fee4bdb83a8ece8c2c97449208b2a8f9be0189bcb438",
+    "catalog": "12626C",
+    "sequence": "24"
+  },
+  "f5695": {
+    "sha256": "e2ac6a5c4b39e9032d3716827992fc0de46289a951e8b1ffaa3d5a969278baf2",
+    "catalog": "13540P",
+    "sequence": "75"
+  },
+  "f8863": {
+    "sha256": "a251a1cfbd613d5dd81646b276b1cc3562d7efb8bed969491eada7c8eb0d8e00",
+    "catalog": "25379M",
+    "sequence": "50"
+  },
+  "f8889": {
+    "sha256": "15ed4587f75bec57b0b343dfd001b4016f09698af970afee633ca1a364d5f49f",
+    "catalog": "37621P",
+    "sequence": "52"
+  },
+  "f8911": {
+    "sha256": "0960be0efb864a6bbaf62565908cbf4bfa4af00f3574eb592a76af39c5c1aeda",
+    "catalog": "37721Q",
+    "sequence": "151"
+  }
+}

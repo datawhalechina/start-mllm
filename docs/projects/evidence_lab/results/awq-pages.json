@@ -1,0 +1,198 @@
+{
+  "variant": "awq",
+  "revision": "e7b623934290c5a4da0ee3c6e1e57bfb6b5abbf2",
+  "version": "0.14.1",
+  "kv_mib": 512,
+  "before_mib": 0,
+  "warm_mib": 6180,
+  "after_mib": 6180,
+  "weight_bytes": 3401785760,
+  "quantization": {
+    "bits": 4,
+    "group_size": 128,
+    "modules_to_not_convert": [
+      "visual"
+    ],
+    "quant_method": "awq",
+    "version": "gemm",
+    "zero_point": true
+  },
+  "rows": [
+    {
+      "form": "D7P1",
+      "field": "pdf-ext-001",
+      "image_sha": "555424954374c2acb52e83de719e4c914ceb796797f7b2d88107cf4a1e207449",
+      "prompt_sha": "854c3de50c251ff30994c9d6565bec39632069616868d3c537f8b01ec11e3a8a",
+      "prompt_tokens": 4600,
+      "text": "461.50",
+      "finished": true,
+      "generated_tokens": 7,
+      "elapsed_ms": 1633.525
+    },
+    {
+      "form": "D7P1",
+      "field": "pdf-ext-002",
+      "image_sha": "555424954374c2acb52e83de719e4c914ceb796797f7b2d88107cf4a1e207449",
+      "prompt_sha": "4a9b9de9cdd64864b2553a1622c31b997239e4dbfd8657cf13665c3612b9845f",
+      "prompt_tokens": 4601,
+      "text": "4.10",
+      "finished": true,
+      "generated_tokens": 5,
+      "elapsed_ms": 1603.664
+    },
+    {
+      "form": "D6P1",
+      "field": "pdf-ext-003",
+      "image_sha": "eec883bb2c338519ac9104fa4e7014bb47717c11bf19d706789a4f862593f6f2",
+      "prompt_sha": "0a5e3bb4c3f96614fae15d320f396c806f38f67a4a956565eeac2b28673d7a41",
+      "prompt_tokens": 4384,
+      "text": "1402.00",
+      "finished": true,
+      "generated_tokens": 8,
+      "elapsed_ms": 1546.536
+    },
+    {
+      "form": "D7P1",
+      "field": "pdf-ext-004",
+      "image_sha": "555424954374c2acb52e83de719e4c914ceb796797f7b2d88107cf4a1e207449",
+      "prompt_sha": "26eb34207a5f467a730219f2634a49159e4dfdc2d07ba6559129742471250cba",
+      "prompt_tokens": 4603,
+      "text": "BIL-4829-M3",
+      "finished": true,
+      "generated_tokens": 10,
+      "elapsed_ms": 1660.987
+    },
+    {
+      "form": "D7P1",
+      "field": "pdf-ext-005",
+      "image_sha": "555424954374c2acb52e83de719e4c914ceb796797f7b2d88107cf4a1e207449",
+      "prompt_sha": "5d3c7acc0664c7a974806c1de90ae5e6c5ee17c6abcf09a6e561ab86f88e3c45",
+      "prompt_tokens": 4598,
+      "text": "TXR-9051-U8",
+      "finished": true,
+      "generated_tokens": 10,
+      "elapsed_ms": 1652.986
+    },
+    {
+      "form": "D6P2",
+      "field": "pdf-ext-006",
+      "image_sha": "375e18cbbc066bd0706577915cd1e2ac4d9c7e4c10b72a185e856fdf13c7059d",
+      "prompt_sha": "61bbda56ccbb93f462421963b2865204d1fb6e5918ed8c150000533896df3c48",
+      "prompt_tokens": 4374,
+      "text": "PAC-2947-25",
+      "finished": true,
+      "generated_tokens": 11,
+      "elapsed_ms": 1576.055
+    },
+    {
+      "form": "D4P1",
+      "field": "pdf-ext-007",
+      "image_sha": "b5ca394bcd5178211659df773633622c381846d755006a2ebc52d5880fbd3ab5",
+      "prompt_sha": "8374c85141ccd052ac12762300ffa89d2010dcdce739e151c81dfadd1dc3a991",
+      "prompt_tokens": 3494,
+      "text": "138.40",
+      "finished": true,
+      "generated_tokens": 7,
+      "elapsed_ms": 1197.541
+    },
+    {
+      "form": "D4P1",
+      "field": "pdf-ext-008",
+      "image_sha": "b5ca394bcd5178211659df773633622c381846d755006a2ebc52d5880fbd3ab5",
+      "prompt_sha": "0479186387b35d993e770636d158fac2af4d12b2ef58844e4d63da1de018c978",
+      "prompt_tokens": 3499,
+      "text": "QCB-5271-R4",
+      "finished": true,
+      "generated_tokens": 10,
+      "elapsed_ms": 1222.591
+    },
+    {
+      "form": "D4P1",
+      "field": "pdf-ext-009",
+      "image_sha": "b5ca394bcd5178211659df773633622c381846d755006a2ebc52d5880fbd3ab5",
+      "prompt_sha": "a470af371913c5597e4f9a801bcf346a88069d67329f5e2837c97806b2f3875c",
+      "prompt_tokens": 3495,
+      "text": "GRT-0392-W6",
+      "finished": true,
+      "generated_tokens": 10,
+      "elapsed_ms": 1234.332
+    },
+    {
+      "form": "D5P2",
+      "field": "pdf-ext-011",
+      "image_sha": "372075ad2f2b8807b59ac7e8332c92a045bd2d4d3295bee1012d16bccc91e356",
+      "prompt_sha": "18a42c1d834283c457aac2c739a27dd1ae59be3e090c7f3968d9533f51335ca9",
+      "prompt_tokens": 3650,
+      "text": "AUD-7164-09",
+      "finished": true,
+      "generated_tokens": 10,
+      "elapsed_ms": 1283.752
+    },
+    {
+      "form": "D3P1",
+      "field": "holdout-001",
+      "image_sha": "7ff18120e2e5dde92b9933a1d6dd2ee3375dc44359c01a5fe527880c6950fd62",
+      "prompt_sha": "056a386eb7872d5d88751af8e11e7e090c0b89809ccfd304393335920cacda69",
+      "prompt_tokens": 4601,
+      "text": "1840.50",
+      "finished": true,
+      "generated_tokens": 8,
+      "elapsed_ms": 1632.577
+    },
+    {
+      "form": "D3P1",
+      "field": "holdout-002",
+      "image_sha": "7ff18120e2e5dde92b9933a1d6dd2ee3375dc44359c01a5fe527880c6950fd62",
+      "prompt_sha": "079a537d55a5f412697a90d30132c8092860d9b25eb8faa26d07d6be5ec76577",
+      "prompt_tokens": 4602,
+      "text": "TAG-5319-B4",
+      "finished": true,
+      "generated_tokens": 9,
+      "elapsed_ms": 1645.242
+    },
+    {
+      "form": "D1P1",
+      "field": "holdout-003",
+      "image_sha": "15af1b022394f5d2bd961b13c314aba50371541bc7f8f2d200ab9beec44869d5",
+      "prompt_sha": "101b2a3e389fd5e850d8660ba5f96cfa54c986d2bc81abb98bfe8e7d9d6efe5c",
+      "prompt_tokens": 3496,
+      "text": "0.45",
+      "finished": true,
+      "generated_tokens": 5,
+      "elapsed_ms": 1167.831
+    },
+    {
+      "form": "D1P1",
+      "field": "holdout-004",
+      "image_sha": "15af1b022394f5d2bd961b13c314aba50371541bc7f8f2d200ab9beec44869d5",
+      "prompt_sha": "3780751ed7924a11898db83e5851a7e25d1bda6af4dd61d5add20a4894e43ba7",
+      "prompt_tokens": 3496,
+      "text": "CAL-3958-N7",
+      "finished": true,
+      "generated_tokens": 9,
+      "elapsed_ms": 1218.224
+    },
+    {
+      "form": "D1P1",
+      "field": "holdout-005",
+      "image_sha": "15af1b022394f5d2bd961b13c314aba50371541bc7f8f2d200ab9beec44869d5",
+      "prompt_sha": "f77c6fe098da714bd7d9f994948ae591a2fc04b91daf60eaa3a098c6163a7555",
+      "prompt_tokens": 3495,
+      "text": "SVT-7241-K5",
+      "finished": true,
+      "generated_tokens": 10,
+      "elapsed_ms": 1228.648
+    },
+    {
+      "form": "D2P2",
+      "field": "holdout-008",
+      "image_sha": "c929fe23e206c9eed0f1fd07ef199523c6a241abea39aec95ded74261e6127d1",
+      "prompt_sha": "16e67f32bde8404d44a016499c50de70ccc13ccfb1ccf3338a94d58492ebf71b",
+      "prompt_tokens": 3649,
+      "text": "ENR-6590-D3",
+      "finished": true,
+      "generated_tokens": 10,
+      "elapsed_ms": 1286.33
+    }
+  ]
+}
