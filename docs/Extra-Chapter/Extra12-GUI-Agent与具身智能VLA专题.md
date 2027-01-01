@@ -97,6 +97,8 @@ python docs/Extra-Chapter/code/gui_abstention.py output/gui-abstention --measure
 
 [实验脚本](./code/gui_abstention.py) · [32 条逐题归档](./results/gui_abstention.jsonl) · [离线回归测试](../tests/test_extra12_gui_abstention.py)
 
+> **本专题分工与兄弟项目联动**：本专题的本地真机实验聚焦于 **GUI Agent**（桌面定位与禁用/缺失按钮拒答）；具身智能 **VLA** 部分定位为架构原理导读（`RT-2` / `OpenVLA` / $\pi_0$），不在本教程内引入重型物理仿真依赖。希望进一步动手搭建物理仿真或微调 `SmolVLA` / `OpenVLA` 的读者，可直接联动 Datawhale 兄弟项目：[every-embodied](https://github.com/datawhalechina/every-embodied) 与 [how-agentic 第 9 章（具身智能体与 SmolVLA 仿真）](https://github.com/datawhalechina/how-agentic/tree/main/code/chapter09)。
+
 空间任务还多一层坐标变化。[Molmo 3](https://allenai.org/blog/molmo3)把多视角场景几何和三维定位纳入视觉语言模型。若问题是“换个观察位置后哪个还是刚才的杯子”，先记录相机坐标系，再核对目标身份、二维框和三维位置。静态界面上的点击命中率无法替代三维空间评测。
 
 ---

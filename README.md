@@ -97,7 +97,7 @@
 | [Extra09 多模态 RAG 与视觉检索](./docs/Extra-Chapter/Extra09-多模态RAG与视觉文档检索专题.md) | ColPali MaxSim 延迟交互、RRF 融合与改问检索实测 | ✅ 已完成 |
 | [Extra10 量化与视觉 Token 剪枝](./docs/Extra-Chapter/Extra10-推理量化与视觉Token剪枝专题.md) | AWQ 量化、FastV/ToMe 逐层压缩、剪枝解码与权重卸载 | ✅ 已完成 |
 | [Extra11 安全、幻觉与防注入](./docs/Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md) | 幻觉机理、视觉对比解码（VCD）与图像防注入实测 | ✅ 已完成 |
-| [Extra12 GUI Agent 与具身 VLA](./docs/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md) | GUI 定位与禁用/缺失拒答实测，RT-2/OpenVLA/π0 架构 | 🚧 VLA待验 |
+| [Extra12 GUI Agent 与具身 VLA](./docs/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md) | GUI 定位与禁用/缺失拒答实测，VLA 架构导读 | ✅ GUI 实测 |
 
 <a id="projects"></a>
 
