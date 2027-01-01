@@ -30,9 +30,14 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: ${{ matrix.python }}
-      - name: Offline tests
+      - name: Offline preflight (Ubuntu)
+        if: runner.os == 'Linux'
+        run: python scripts/release_preflight.py --docqa-smoke
+      - name: Offline tests (Windows)
+        if: runner.os == 'Windows'
         run: python scripts/run_tests.py
-      - name: Local documentation links
+      - name: Local documentation links (Windows)
+        if: runner.os == 'Windows'
         run: python scripts/check_docs.py
       # The first parent of a pull_request merge commit is the base branch.
       - name: Check committed whitespace

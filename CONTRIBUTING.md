@@ -33,10 +33,11 @@ python scripts/release_preflight.py --docqa-smoke
 python scripts/release_preflight.py --docqa-smoke --gpu-smoke --report output/release_preflight.json
 ```
 
-## 三、编写与测试约定
+## 三、编写、实验与 PR 约定
 
-1. **绝不伪造实测数据**：未在真实硬件或真实 API 上跑出的显存、速度、准确率必须标为 `_待实测_` 或 `🚧 建设中`，实测记录须附日期、硬件/驱动/库版本与对应 Commit。
-2. **离线测试保持零外网依赖**：`docs/**/test_*.py` 在纯 Python 标准库环境（无 Pillow、无 PyTorch、无网络）下也应能正常通过或显式 `skipUnless`。
-3. **跨页锚点使用显式 HTML `id`**：如 `<a id="section-anchor"></a>`，以同时兼容 GitHub 与 Docsify 渲染。
-4. **所有 arXiv 论文链接保持可追溯**：新增论文引用时，同步将其 arXiv ID 登记到 `docs/tests/test_arxiv_citations.py` 的 `VERIFIED_ARXIV_IDS` 中。
-5. **建议单 PR 聚焦一个可独立验收的主题**：同一项工作的代码、测试、实测记录和对应教程可一并提交；若同时涉及多个能够独立合入的方向（例如模型微调、推理部署与音频生成），建议拆分为多个 PR 方便逐项复核。欢迎提交完整实验过程（包括失败案例与未达预期结果），文件较多时在 PR 描述中指明主要阅读入口即可。
+1. **实测与预期分开记录**：性能、显存和准确率数据须注明实测硬件/环境、日期与对应 Commit；未独立实跑的配置请标为 `_待实测_` 或 `🚧 待验`，估算结果须说明计算依据。
+2. **新增对照实验的最低验收要求**：提交新实验时请写清——要验证的问题、明确基线与唯一主要改动（对照组保持可比预算）、样本来源及训练/验证/留出划分、指标与分母口径、可复算原始记录，以及典型失败案例与结论适用边界。对照条件不同的结果须分开呈现。
+3. **离线测试保持零外网依赖**：`docs/**/test_*.py` 在纯 Python 标准库环境（无 Pillow、无 PyTorch、无网络）下也应能正常通过或显式 `skipUnless`。
+4. **跨页锚点使用显式 HTML `id`**：如 `<a id="section-anchor"></a>`，以同时兼容 GitHub 与 Docsify 渲染。
+5. **所有 arXiv 论文链接保持可追溯**：新增论文引用时，同步将其 arXiv ID 登记到 `docs/tests/test_arxiv_citations.py` 的 `VERIFIED_ARXIV_IDS` 中。
+6. **聚焦单主题与人工审校责任**：建议一个 PR 聚焦一个可独立验收的主题，大范围新增模块或目录调整请先开 Issue 讨论。允许借助 AI 辅助查资料、写测试或润色文字，但贡献者须亲自通读、理解并验证全部改动，能用自己的话在 PR 描述与评审中说明改动依据与复现结果；不接受未经核验的批量生成或短时密集拆分刷 PR。
