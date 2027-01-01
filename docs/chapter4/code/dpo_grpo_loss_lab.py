@@ -1,7 +1,7 @@
 """第四章实验：标准库核验 DPO、mDPO 条件图像项与 GRPO 组内相对优势目标。
 
 对应论文：DPO (arXiv:2305.18290)、mDPO (arXiv:2406.11839)、
-DeepSeekMath/GRPO (arXiv:2402.03300)、Vision-R1 (arXiv:2503.18013)。
+DeepSeekMath/GRPO (arXiv:2402.03300)、Vision-R1 (arXiv:2503.06749)。
 
 从仓库根运行：python docs/chapter4/code/dpo_grpo_loss_lab.py
 """

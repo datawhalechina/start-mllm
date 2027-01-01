@@ -19,6 +19,17 @@ class ReproAuditorTests(unittest.TestCase):
         with contextlib.redirect_stdout(io.StringIO()):
             auditor.main()
 
+    def test_static_memory_budget_is_optional_and_per_rank(self):
+        cfg = dict(per_device_bs=8, grad_accum=4, world_size=4, vision_feature_layer=-2,
+                   connector_type="mlp2x_gelu", num_params_billions=7, zero_stage=2)
+        self.assertEqual(auditor.audit_llava15_repro(cfg), [])
+        warnings = auditor.audit_llava15_repro(dict(cfg, available_gib=24))
+        self.assertIn("35.86 GiB", warnings[0])
+        self.assertEqual(auditor.audit_llava15_repro(dict(cfg, available_gib=36)), [])
+        for invalid in (float("nan"), -1, True):
+            with self.assertRaises(ValueError):
+                auditor.audit_llava15_repro(dict(cfg, available_gib=invalid))
+
     def test_sample_deepspeed_config_is_valid_json(self):
         cfg = json.loads((CODE_DIR / "deepspeed_zero2_sample.json").read_text(encoding="utf-8"))
         self.assertEqual(cfg["zero_optimization"]["stage"], 2)

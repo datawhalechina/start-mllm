@@ -17,6 +17,15 @@ def main():
         parser.error("请用 torchrun --standalone --nproc-per-node=2 启动本脚本")
 
     import torch
+    if (
+        args.device == "cpu"
+        and sys.platform == "win32"
+        and torch.__version__.split(".")[:2] == ["2", "6"]
+        and not hasattr(torch.cpu.current_stream(), "record_event")
+    ):
+        parser.error("当前 Windows PyTorch 2.6 的 CPU Stream 缺少 record_event。"
+                     "请按第十二章改跑双进程 DDP，或在 Linux PyTorch 2.9.1 上验证 CPU FSDP2。")
+
     import torch.distributed as dist
     from torch.distributed.device_mesh import init_device_mesh
     from torch.distributed.fsdp import fully_shard

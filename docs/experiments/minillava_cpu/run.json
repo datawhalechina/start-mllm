@@ -1,0 +1,66 @@
+{
+  "run": "minillava-cifar10-cpu-20270101",
+  "date": "2027-01-01",
+  "commit": "69b856163cac12701dec3c80db80480efbb93505",
+  "device": "Windows 11 / Intel Core i7-1185G7 CPU",
+  "seed": 42,
+  "python": "3.12.16",
+  "packages": {
+    "torch": "2.6.0+cpu",
+    "torchvision": "0.21.0+cpu",
+    "transformers": "4.57.6",
+    "numpy": "2.6.0",
+    "pillow": "13.0.0",
+    "safetensors": "0.8.0",
+    "pyarrow": "27.0.0"
+  },
+  "dataset": "uoft-cs/cifar10",
+  "revision": "0b2714987fa478483af9968de7c934580d0bb9a2",
+  "files_sha256": {
+    "test-00000-of-00001.parquet": "841389e6f2d64f28bf17310e430aebac20ec3ba611a3c5e231dc93c645ce84de",
+    "train-00000-of-00001.parquet": "8428b53a88a11ac374111006708df51469e315a22ac6d66470afd9c78d2ae883"
+  },
+  "train_rows": [
+    0,
+    4999
+  ],
+  "test_rows": [
+    0,
+    999
+  ],
+  "batch_size": 128,
+  "threads": {
+    "OMP_NUM_THREADS": 3,
+    "MKL_NUM_THREADS": 3
+  },
+  "command": "python docs/chapter11/code/mini_llava.py --cifar10-dir output/hf-cifar --max-train 5000 --max-test 1000 --stage1-epochs 3 --stage2-epochs 18 --unfreeze-vision-stage2 --save-dir output/minillava_cifar10_ckpt",
+  "heldout": {
+    "n": 1000,
+    "correct": 258,
+    "normal_loss": 0.9414,
+    "swapped_loss": 1.4324,
+    "zero_loss": 1.7926,
+    "swapped_label_changes": 902
+  },
+  "hf_export": {
+    "max_diff": 0.0,
+    "test_indices": [
+      0,
+      1,
+      2,
+      3
+    ],
+    "pred_tokens": [
+      15,
+      19,
+      18,
+      18
+    ]
+  },
+  "smoke_probe": {
+    "file": "sample_chart.png",
+    "token": 10,
+    "source": "docs/chapter6/code/create_placeholder_images.py",
+    "scored": false
+  }
+}

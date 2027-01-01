@@ -111,22 +111,30 @@ def walkthrough() -> None:
     lengths = [20, 68, 20, 68]
     for batches in ([[0, 1], [2, 3]], build_length_grouped_batches(lengths, batch_size=2)):
         print(f"批次 {batches}  填充占比 {compute_padding_waste_ratio(lengths, batches):.2%}")
-    print("以下两组是人工设计的反例，每组都命中 4/6")
+    compare_rules()
+
+
+def compare_rules() -> None:
+    print("两组人工规则，不运行模型")
     for name, values in [
         ("按明细推算，即使缺行也报金额", ["58.60", "87.90"] * 3),
         ("只认原位置，找不到就拒答", ["58.60", "87.90"] + ["MISSING"] * 4),
     ]:
-        print(name, report(dict(zip(CASES, values))))
+        result = report(dict(zip(CASES, values)))
+        print(name, f"{result['逐题命中']}/{len(CASES)}", result)
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--brief", action="store_true", help="只看两组规则的分数与错题")
     mode.add_argument("--prepare", type=Path, help="在新目录写入六张 PNG 和 cases.jsonl")
     mode.add_argument("--results", type=Path, help="核对第六章生成的六题 JSONL")
     args = parser.parse_args()
     try:
-        if args.prepare is not None:
+        if args.brief:
+            compare_rules()
+        elif args.prepare is not None:
             print(prepare(args.prepare))
         elif args.results is not None:
             result = review(load_results(args.results))
