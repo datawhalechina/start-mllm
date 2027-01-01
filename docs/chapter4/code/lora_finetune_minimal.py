@@ -1,5 +1,5 @@
 """
-多模态 LoRA 微调教学脚本（单卡 BF16）
+多模态 LoRA 微调教学脚本（单卡 BF16，可选 NF4）
 ================================
 目标：在单进程、单张可见且原生支持 BF16 的 NVIDIA CUDA GPU 上，
       对 Qwen3-VL-4B-Instruct（或其他支持 AutoModelForImageTextToText 的 VLM）做小规模微调。
@@ -7,6 +7,7 @@
 
 依赖安装（与 requirements-api.txt 不冲突，需要 torch）：
     pip install -r requirements.txt
+    # 使用 --nf4 时额外安装 bitsandbytes==0.49.1
 
 最低版本要求：transformers >= 4.57.0（支持 Qwen3-VL 与 Transformers v5 通用接口）
 
@@ -196,19 +197,55 @@ def verify_adapter(model, processor, item, adapter_dir):
     return {"max_delta_vs_base": delta, "max_reload_error": (reloaded - trained).abs().max().item()}
 
 
+def load_base_model(model_id, *, nf4=False):
+    """训练和冷启动评测使用同一套基座加载参数。"""
+    load_options = {}
+    if nf4:
+        import bitsandbytes as bnb
+        from transformers import BitsAndBytesConfig
+
+        # 保留视觉编码器和输出头的 BF16 精度，在一张卡上直接量化。
+        load_options["quantization_config"] = BitsAndBytesConfig(
+            load_in_4bit=True,
+            bnb_4bit_quant_type="nf4",
+            bnb_4bit_use_double_quant=True,
+            bnb_4bit_compute_dtype=torch.bfloat16,
+            llm_int8_skip_modules=["visual", "lm_head"],
+        )
+        load_options["device_map"] = {"": 0}
+    model = AutoModelForImageTextToText.from_pretrained(
+        model_id,
+        dtype=torch.bfloat16,
+        **load_options,
+    )
+    if nf4:
+        quantized = [name for name, m in model.named_modules() if isinstance(m, bnb.nn.Linear4bit)]
+        if not quantized or any("language_model" not in name.split(".") for name in quantized):
+            raise RuntimeError("NF4 量化范围异常，请核对 Qwen3-VL 模块名")
+        print(f"NF4 text linear layers: {len(quantized)}")
+    return model
+
+
 def parse_args(argv=None):
     import argparse
     from pathlib import Path as _Path
 
     parser = argparse.ArgumentParser(description="多模态 LoRA 微调教学脚本（支持 --dry-run 离线数据预检）")
     parser.add_argument("--model-id", default=MODEL_ID, help="基座多模态模型 ID 或本地路径")
+    parser.add_argument("--nf4", action="store_true", help="用 bitsandbytes 将 Qwen3-VL 文本线性层载入为 NF4")
+    parser.add_argument("--epochs", type=int, default=NUM_EPOCHS, help="训练轮数，默认 3")
+    parser.add_argument("--gradient-checkpointing", action="store_true",
+                        help="反向传播时重算部分激活，降低显存占用，增加计算量")
     parser.add_argument("--data-path", type=_Path, default=DATA_PATH, help="训练 JSONL 路径")
     parser.add_argument("--output-dir", type=_Path, default=OUTPUT_DIR, help="输出目录（默认相对脚本所在目录）")
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--dry-run", action="store_true", help="离线预检数据格式与图片读取，不加载模型也不需要 GPU")
     parser.add_argument("--overwrite", action="store_true", help="允许覆盖已有 lora_adapter 目录")
     mode.add_argument("--verify-reload", action="store_true", help="保存后用首条样本检查 adapter 与 processor 重载")
-    return parser.parse_args(argv)
+    args = parser.parse_args(argv)
+    if args.epochs < 1:
+        parser.error("--epochs 必须为正整数")
+    return args
 
 
 def main(argv=None):
@@ -241,12 +278,7 @@ def main(argv=None):
     # 1. 加载模型和 processor
     print(f"\nLoading model: {MODEL_ID}")
     processor = AutoProcessor.from_pretrained(MODEL_ID)
-    model = AutoModelForImageTextToText.from_pretrained(
-        MODEL_ID,
-        dtype=torch.bfloat16,
-        # Trainer 负责单卡放置；不用推理用的自动分片/CPU/disk 卸载。
-    )
-    print(f"Model loaded. Trainable params: {sum(p.numel() for p in model.parameters() if p.requires_grad) / 1e6:.1f}M")
+    model = load_base_model(MODEL_ID, nf4=args.nf4)
 
     # 2. 配置 LoRA
     lora_config = LoraConfig(
@@ -265,12 +297,16 @@ def main(argv=None):
     print(f"Samples: {len(dataset)}, first sample tokens: {probe['input_ids'].numel()}, "
           f"supervised: {(probe['labels'] != -100).sum().item()}")
 
-    # 4. 训练参数
+    # 4. 非重入检查点允许首层输入不需要梯度，适用于冻结基座的 LoRA。
+    if args.gradient_checkpointing:
+        model.config.use_cache = False
     training_args = TrainingArguments(
         output_dir=str(OUTPUT_DIR),
-        num_train_epochs=NUM_EPOCHS,
+        num_train_epochs=args.epochs,
         per_device_train_batch_size=BATCH_SIZE,
         gradient_accumulation_steps=GRAD_ACCUM,
+        gradient_checkpointing=args.gradient_checkpointing,
+        gradient_checkpointing_kwargs={"use_reentrant": False} if args.gradient_checkpointing else None,
         learning_rate=LR,
         logging_steps=5,
         save_steps=50,
@@ -314,7 +350,8 @@ def main(argv=None):
         print(f"\n若显存不足，可尝试：")
         print(f"  - 减小 LORA_R（当前 {LORA_R}）→ 8")
         print(f"  - 缩短文本或降低输入图片分辨率（token 上限 {MAX_SEQ_LEN}，不自动截断）")
-        print(f"  - 启用 QLoRA（把模型加载改为 4-bit）")
+        if not args.nf4:
+            print("  - 使用 --nf4 --gradient-checkpointing 尝试 QLoRA")
 
     print("\n========== 训练完成 ==========")
     print("下一步建议：")

@@ -1,0 +1,101 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 3568.29
+  },
+  "model": "timbrooks/instruct-pix2pix",
+  "revision": null,
+  "diffusers": "0.36.0",
+  "scheduler": "EulerAncestralDiscreteScheduler",
+  "input_sha256": "0924278a938c8ea1e7ed19ced44bcbce29aea65073076f634d9288cdfb64cd43",
+  "size": [
+    920,
+    680
+  ],
+  "seed": 42,
+  "steps": 10,
+  "shape": [
+    1,
+    4,
+    85,
+    115
+  ],
+  "control": {
+    "id": "empty",
+    "prompt": "",
+    "forwards": 10,
+    "branch_evaluations": 30,
+    "elapsed_s": 3.3561
+  },
+  "rows": [
+    {
+      "id": "left",
+      "prompt": "Change only the leftmost compartment to orange.",
+      "forwards": 10,
+      "branch_evaluations": 30,
+      "elapsed_s": 3.1276,
+      "mean_abs_delta": 1.179507,
+      "left_middle_right": [
+        1.441595,
+        1.439256,
+        1.442793
+      ]
+    },
+    {
+      "id": "cup",
+      "prompt": "Replace the organizer with a drinking cup.",
+      "forwards": 10,
+      "branch_evaluations": 30,
+      "elapsed_s": 2.8216,
+      "mean_abs_delta": 0.253244,
+      "left_middle_right": [
+        0.424679,
+        0.431557,
+        0.436172
+      ]
+    },
+    {
+      "id": "title",
+      "prompt": "Change the title to 文具盒.",
+      "forwards": 10,
+      "branch_evaluations": 30,
+      "elapsed_s": 3.1294,
+      "mean_abs_delta": 0.467056,
+      "left_middle_right": [
+        0.516747,
+        0.518839,
+        0.517879
+      ]
+    },
+    {
+      "id": "sketch",
+      "prompt": "Turn the organizer into a pencil sketch.",
+      "forwards": 10,
+      "branch_evaluations": 30,
+      "elapsed_s": 3.1252,
+      "mean_abs_delta": 0.786804,
+      "left_middle_right": [
+        1.001682,
+        1.004147,
+        1.006316
+      ]
+    },
+    {
+      "id": "pen",
+      "prompt": "Put one red pen in the middle compartment only.",
+      "forwards": 10,
+      "branch_evaluations": 30,
+      "elapsed_s": 3.1373,
+      "mean_abs_delta": 0.693477,
+      "left_middle_right": [
+        0.734505,
+        0.751318,
+        0.742875
+      ]
+    }
+  ]
+}

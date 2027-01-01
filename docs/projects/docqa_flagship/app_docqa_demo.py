@@ -23,6 +23,7 @@ if str(_THIS_DIR) not in sys.path:
     sys.path.insert(0, str(_THIS_DIR))
 
 from run_docqa_benchmark import (
+    _build_openai_caller,
     _build_transformers_caller,
     build_auto_crop_locate_messages,
     build_messages_for_route,
@@ -102,12 +103,21 @@ def answer_document_question(
         "ocr_blocks": {},
     }
 
+    def invoke(messages):
+        reply = invoke_fn(messages, record)
+        # 兼容只返回文本的自定义推理函数。
+        text, reason = reply if isinstance(reply, tuple) else (reply, None)
+        if not isinstance(text, str) or not text.strip():
+            raise ValueError("empty model reply")
+        return text, reason
+
+    locate_finish_reason = None
     predicted_crop = None
     crop_parsed = None
     ocr_stats: dict = {}
     if route == "auto_crop":
         loc_msgs = build_auto_crop_locate_messages(record, dataset_dir)
-        loc_raw = invoke_fn(loc_msgs, record)
+        loc_raw, locate_finish_reason = invoke(loc_msgs)
         pred_page, pred_bbox, crop_parsed = parse_predicted_crop(loc_raw, len(rel_pages))
         predicted_crop = (pred_page, pred_bbox)
 
@@ -120,12 +130,14 @@ def answer_document_question(
         ocr_extractor=ocr_extractor,
         ocr_stats_out=ocr_stats if route == "real_ocr" else None,
     )
-    answer = invoke_fn(messages, record)
+    answer, finish_reason = invoke(messages)
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
     return {
         "route": route,
         "num_pages": len(pages),
         "answer": answer,
+        "finish_reason": finish_reason,
+        "locate_finish_reason": locate_finish_reason,
         "elapsed_ms": elapsed_ms,
         "predicted_crop": predicted_crop,
         "crop_parsed": crop_parsed,
@@ -148,23 +160,13 @@ def launch_gradio(
         raise SystemExit("请先安装 Gradio：pip install gradio") from exc
 
     if backend == "transformers":
-        invoke_fn, _ = _build_transformers_caller(model_id, max_image_side=max_image_side)
-    else:
-        from openai import OpenAI
-
-        client = OpenAI(
-            base_url=base_url or os.getenv("OPENAI_BASE_URL", "http://127.0.0.1:8000/v1"),
-            api_key=api_key or os.getenv("OPENAI_API_KEY", "EMPTY"),
+        invoke_fn, _ = _build_transformers_caller(
+            model_id, max_image_side=max_image_side, return_finish_reason=True,
         )
-
-        def invoke_fn(msgs: list[dict], _rec: dict) -> str:
-            resp = client.chat.completions.create(
-                model=model_id,
-                messages=msgs,
-                temperature=0.0,
-                max_tokens=256,
-            )
-            return (resp.choices[0].message.content or "").strip()
+    else:
+        invoke_fn = _build_openai_caller(
+            model_id, base_url=base_url, api_key=api_key, max_image_side=max_image_side,
+        )
 
     def _on_submit(file_obj, question: str, route: str):
         if file_obj is None:
@@ -176,6 +178,10 @@ def launch_gradio(
             f"路线：{res['route']} | 页数：{res['num_pages']}/{max_pages} | "
             f"图像上限：{max_image_side or '原图'}px | 耗时：{res['elapsed_ms']} ms"
         )
+        if res["locate_finish_reason"] == "length":
+            meta += " | 定位输出已截断，请检查裁剪框"
+        if res["finish_reason"] == "length":
+            meta += " | 回答已达到上限，可能不完整"
         if res["predicted_crop"] is not None:
             meta += f" | 自动裁剪：第 {res['predicted_crop'][0]} 页 {res['predicted_crop'][1]} (parsed={res['crop_parsed']})"
         if res["ocr_stats"] is not None:
@@ -214,6 +220,8 @@ def main() -> int:
     parser.add_argument("--max-image-side", type=int, default=DEFAULT_MAX_IMAGE_SIDE)
     parser.add_argument("--max-ocr-chars", type=int, default=DEFAULT_MAX_OCR_CHARS)
     args = parser.parse_args()
+    if args.max_image_side < 0:
+        parser.error("--max-image-side 不能为负数")
     return launch_gradio(
         args.backend,
         args.model,

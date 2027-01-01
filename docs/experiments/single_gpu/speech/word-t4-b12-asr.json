@@ -1,0 +1,34 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "torch": "2.6.0+cpu",
+    "device": "cpu"
+  },
+  "transformers": "4.57.6",
+  "numpy": "2.5.5",
+  "scipy": "1.17.1",
+  "model": "openai/whisper-tiny.en",
+  "rows": [
+    {
+      "id": "blue",
+      "pcm_sha256": "b87b1fdad8ad8afd762052452a69265cace714684b85d646ebc3cc07e4f95e9a",
+      "reference": "blue",
+      "transcript": "Blue.",
+      "single_word_correct": true
+    },
+    {
+      "id": "red",
+      "pcm_sha256": "6cc10d2fd3c4a87e621e6a5a67f8276ae43f7eef31e1d06c7b1dd20c36ee6c32",
+      "reference": "red",
+      "transcript": "Red.",
+      "single_word_correct": true
+    },
+    {
+      "id": "question",
+      "pcm_sha256": "e02e795250aaf20b611e5bf4573d461ef89a02ea8d230095caa38ecf0dd0a8f1",
+      "reference": "blue",
+      "transcript": "Blue.",
+      "single_word_correct": true
+    }
+  ]
+}

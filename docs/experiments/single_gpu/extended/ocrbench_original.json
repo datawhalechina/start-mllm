@@ -1,0 +1,88 @@
+{
+  "n": 1000,
+  "correct": 847,
+  "exact": 466,
+  "errors": 0,
+  "truncated": 100,
+  "resized": 153,
+  "categories": {
+    "Artistic Text Recognition": {
+      "n": 50,
+      "correct": 49,
+      "exact": 47,
+      "errors": 0,
+      "truncated": 0
+    },
+    "Digit String Recognition": {
+      "n": 50,
+      "correct": 43,
+      "exact": 37,
+      "errors": 0,
+      "truncated": 0
+    },
+    "Doc-oriented VQA": {
+      "n": 200,
+      "correct": 164,
+      "exact": 14,
+      "errors": 0,
+      "truncated": 69
+    },
+    "Handwriting Recognition": {
+      "n": 50,
+      "correct": 34,
+      "exact": 32,
+      "errors": 0,
+      "truncated": 0
+    },
+    "Handwritten Mathematical Expression Recognition": {
+      "n": 100,
+      "correct": 62,
+      "exact": 0,
+      "errors": 0,
+      "truncated": 0
+    },
+    "Irregular Text Recognition": {
+      "n": 50,
+      "correct": 49,
+      "exact": 49,
+      "errors": 0,
+      "truncated": 0
+    },
+    "Key Information Extraction": {
+      "n": 200,
+      "correct": 174,
+      "exact": 155,
+      "errors": 0,
+      "truncated": 0
+    },
+    "Non-Semantic Text Recognition": {
+      "n": 50,
+      "correct": 45,
+      "exact": 45,
+      "errors": 0,
+      "truncated": 0
+    },
+    "Regular Text Recognition": {
+      "n": 50,
+      "correct": 49,
+      "exact": 48,
+      "errors": 0,
+      "truncated": 0
+    },
+    "Scene Text-centric VQA": {
+      "n": 200,
+      "correct": 178,
+      "exact": 39,
+      "errors": 0,
+      "truncated": 31
+    }
+  },
+  "model": "qwen4b",
+  "max_tokens": 128,
+  "max_side": 1280,
+  "concurrency": 4,
+  "parquet_sha256": "d9cc9f488e5310143d8d89956c19d0bdfd71e7089025da5202643f73720df7f5",
+  "full_dataset": true,
+  "temperature": 0,
+  "answer_only": false
+}

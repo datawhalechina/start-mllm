@@ -1,0 +1,14 @@
+{
+  "model": "qwen2b",
+  "vllm": "0.14.1",
+  "dtype": "bfloat16",
+  "max_model_len": 6144,
+  "gpu_memory_utilization": 0.76,
+  "max_num_seqs": 4,
+  "max_num_batched_tokens": 6144,
+  "prefix_caching": true,
+  "loading_gib": 4.28,
+  "kv_cache_tokens": 51568,
+  "device_used_mib_after_start": 13457,
+  "receipt_answer": "DEMO STORE\n2025-03-01\n58.60"
+}

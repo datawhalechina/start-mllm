@@ -18,6 +18,7 @@ import sys
 import time
 from datetime import datetime, timezone
 from pathlib import Path
+from uuid import uuid4
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCQA_ALL_ROUTES = ("full_page", "auto_crop", "real_ocr", "crop_zoom", "ocr_assist")
@@ -98,6 +99,8 @@ def main() -> int:
     ]
     executed_routes: list[str] = []
     if args.docqa_smoke:
+        # 同一次复测的五条路线放在一起，重复执行保留上一轮证据。
+        run_dir = Path("output/preflight_docqa") / uuid4().hex
         steps.append(("docqa_dataset_build", [py, "docs/projects/docqa_flagship/build_docqa_dataset.py"], "cpu"))
         for route in DOCQA_ALL_ROUTES:
             executed_routes.append(route)
@@ -112,7 +115,7 @@ def main() -> int:
                         "--dry-run",
                         "--fail-on-error",
                         "--output",
-                        f"output/preflight_docqa_{route}.jsonl",
+                        (run_dir / f"{route}.jsonl").as_posix(),
                     ],
                     "cpu",
                 )

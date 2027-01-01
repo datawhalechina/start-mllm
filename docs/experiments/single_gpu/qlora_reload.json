@@ -1,0 +1,15 @@
+{
+  "model": "Qwen/Qwen3-VL-4B-Instruct",
+  "step": 2,
+  "quant_type": "nf4",
+  "double_quant": true,
+  "compute_dtype": "bfloat16",
+  "skip_modules": [
+    "model.visual",
+    "model.visual.merger",
+    "model.visual.deepstack_merger_list",
+    "lm_head"
+  ],
+  "response": "商户名：DEMO STORE\n日期：2025-03-01\n总金额：58.60 CNY",
+  "labels": "商户名：DEMO STORE；日期：2025-03-01；总金额：58.60 元。"
+}

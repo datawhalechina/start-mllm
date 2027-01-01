@@ -1,0 +1,179 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 11590.62
+  },
+  "transformers": "4.57.6",
+  "numpy": "2.2.6",
+  "model": "Qwen/Qwen2.5-Omni-3B",
+  "revision": null,
+  "question": "Which light flashed more times? Answer in one complete English sentence, including the winning color and how many times it flashed.",
+  "streaming": true,
+  "stop_at_period": true,
+  "sample_rate_hz": 24000,
+  "seed": 42,
+  "wave_steps": 4,
+  "rows": [
+    {
+      "id": "blue",
+      "pcm_sha256": "b93593f5180560cab6165854860c4a3c2d6608dde9a7d8fe9c479da670072624",
+      "reply_pcm_sha256": "73e963b888671f16b366ff16159d74aa6d1a6a13acaf6e71befaad2e3f3d8a8e",
+      "reference": "blue",
+      "text": "The blue light flashed more times, it flashed twice.",
+      "text_correct": null,
+      "generated_tokens": 11,
+      "text_stop_found": true,
+      "samples": 108480,
+      "duration_s": 4.52,
+      "rms": 0.075886,
+      "complete_wav_s": 6.0446,
+      "first_code_s": 1.329853,
+      "talker_end_s": 5.216898,
+      "first_pcm_s": 2.205636,
+      "first_active_packet_s": 2.205636,
+      "last_pcm_s": 6.043065,
+      "packets": [
+        {
+          "codes_seen": 60,
+          "samples": 23040,
+          "ready_s": 2.205636,
+          "final": false,
+          "sha256": "b6cdd4060c551628912d3640baab85e0d60db1fd5f3362df82168b19e2c42fd7"
+        },
+        {
+          "codes_seen": 108,
+          "samples": 23040,
+          "ready_s": 2.977223,
+          "final": false,
+          "sha256": "42430dd6d5ff1a692888d5ca3923ec7f4c5d79b330f5d9641276764a9ad0edf8"
+        },
+        {
+          "codes_seen": 156,
+          "samples": 23040,
+          "ready_s": 3.895231,
+          "final": false,
+          "sha256": "0e7dc63aa50d63ce081fb0bd9c02b618b63cd9b994485482e46cf486ac19c4fb"
+        },
+        {
+          "codes_seen": 204,
+          "samples": 23040,
+          "ready_s": 5.021355,
+          "final": false,
+          "sha256": "8904d93a8669c1e1c3b025ddef5109074d45290477e2143c1f20102910a3c5fd"
+        },
+        {
+          "codes_seen": 226,
+          "samples": 16320,
+          "ready_s": 6.043065,
+          "final": true,
+          "sha256": "a3578b8a87d388d77979fb6319b2651215aaf600bfdda2ffcef4a5913ba99eb8"
+        }
+      ],
+      "stall_s": 0.0,
+      "full_pcm_sha256": "ebb2fa8be0cd1b2621d8fae32055c57a9bc1aa674cafd5c5ad22d3a8e7671edb",
+      "pcm_rmse": 0.01036488,
+      "first_text_s": 1.016786,
+      "text_end_s": 1.227904
+    },
+    {
+      "id": "red",
+      "pcm_sha256": "1c651c587e48123a7769b4fb6f7c715c7e949a040fa59fa65296e527d5f52694",
+      "reply_pcm_sha256": "373cbe9c89613d177a23eb4053ef2bc517623787884ac7b2a3c3ef468e30d0b8",
+      "reference": "red",
+      "text": "The red light flashed more times.",
+      "text_correct": null,
+      "generated_tokens": 7,
+      "text_stop_found": true,
+      "samples": 61440,
+      "duration_s": 2.56,
+      "rms": 0.085466,
+      "complete_wav_s": 2.3712,
+      "first_code_s": 0.291425,
+      "talker_end_s": 1.968999,
+      "first_pcm_s": 1.026461,
+      "first_active_packet_s": 1.026461,
+      "last_pcm_s": 2.370642,
+      "packets": [
+        {
+          "codes_seen": 60,
+          "samples": 23040,
+          "ready_s": 1.026461,
+          "final": false,
+          "sha256": "9a8917b1a4424872ea923f3be4d76fdb718d79ea0a55769e60b00440055c6076"
+        },
+        {
+          "codes_seen": 108,
+          "samples": 23040,
+          "ready_s": 1.788517,
+          "final": false,
+          "sha256": "638471339de96b7eedf6b7d61b8af6ab76f80e74038e2fdb40311ae7bcb21a6c"
+        },
+        {
+          "codes_seen": 128,
+          "samples": 15360,
+          "ready_s": 2.370642,
+          "final": true,
+          "sha256": "f4bbb8623fa0c4b16ff3b8ef985da3ecc2dff2119e85169d73056bf2965fb30f"
+        }
+      ],
+      "stall_s": 0.0,
+      "full_pcm_sha256": "15cd1ca938a067cda7e94e64e4d7ee8383aebee5d7acaf8fe782c129c32bd1df",
+      "pcm_rmse": 0.0146298,
+      "first_text_s": 0.171256,
+      "text_end_s": 0.280553
+    },
+    {
+      "id": "question",
+      "pcm_sha256": "f70aa3306e92382da1a5c3c1c2a390c0672d324e254ab823e5e8d197b7abed4c",
+      "reply_pcm_sha256": "fa0f06f80fb7e78052a8e8513f3f5e86541a6811d90d1e7d591767457b136eb1",
+      "reference": "blue",
+      "text": "The blue light flashed more times.",
+      "text_correct": null,
+      "generated_tokens": 7,
+      "text_stop_found": true,
+      "samples": 68160,
+      "duration_s": 2.84,
+      "rms": 0.09255,
+      "complete_wav_s": 2.5676,
+      "first_code_s": 0.314573,
+      "talker_end_s": 2.107852,
+      "first_pcm_s": 1.053474,
+      "first_active_packet_s": 1.053474,
+      "last_pcm_s": 2.567014,
+      "packets": [
+        {
+          "codes_seen": 60,
+          "samples": 23040,
+          "ready_s": 1.053474,
+          "final": false,
+          "sha256": "240cbad505502a6351ff79258b5dcf0373c889ebfcc0981c3b0c4a1b57253eab"
+        },
+        {
+          "codes_seen": 108,
+          "samples": 23040,
+          "ready_s": 1.812312,
+          "final": false,
+          "sha256": "738a8d5d7e8e14ac87ccd33aa3d15f4fc5e1f8fa067b4fae0bdb73e8b56707f6"
+        },
+        {
+          "codes_seen": 142,
+          "samples": 22080,
+          "ready_s": 2.567014,
+          "final": true,
+          "sha256": "557300d23ca49b2b83c8b9381022a71e74ac9200a91332098f9a44a8c3379ba0"
+        }
+      ],
+      "stall_s": 0.0,
+      "full_pcm_sha256": "0d3caa7ab987099ad473b74ca194f27f071edcba0b5ae61278e7407e1dca74df",
+      "pcm_rmse": 0.01362867,
+      "first_text_s": 0.194132,
+      "text_end_s": 0.303521
+    }
+  ],
+  "block_codes": 48,
+  "lookahead_codes": 12
+}

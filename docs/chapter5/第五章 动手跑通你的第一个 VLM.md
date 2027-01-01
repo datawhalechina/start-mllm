@@ -95,6 +95,20 @@ python docs/chapter5/code/transformers_chat.py
 - chat template 是怎么把图文消息拼接成输入的
 - 生成后怎样把 prompt 部分裁掉，只保留模型新增输出
 
+### 同一张图，为什么两款 4B 的输入长度相差五倍？
+
+在仓库根目录生成小票，换用现有的模型路径。`SHOW_RUNTIME=1` 将设备、数据类型、输入长度、生成长度和计时写入标准错误，标准输出保留答案，方便接到自己的脚本中。
+
+```bash
+python docs/chapter4/code/create_placeholder_images.py
+IMAGE_PATH=docs/chapter4/code/images/sample_receipt.png \
+  QUESTION='请只输出小票上的商户名称、日期、总金额，不要解释。' \
+  MODEL_ID=OpenGVLab/InternVL3_5-4B-HF MAX_NEW_TOKENS=64 SHOW_RUNTIME=1 \
+  python docs/chapter5/code/transformers_chat.py
+```
+
+[5060 Ti 同图记录](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native)中，Qwen3-VL-4B 和 InternVL3.5-4B 都读对了 58.60。输入长度分别为 636 和 3356，PyTorch 峰值分别为 8656.9 和 9814.0 MiB。比较前，打印两款处理器的分块数、视觉标记和聊天模板，区分图像处理与文本分词带来的差异。换成两页长文档后，先估计输入和回复能否同时放进上下文。
+
 ## 三、方式二：调用 OpenAI 兼容接口
 
 很多时候你的模型并不直接由业务代码加载，而是由某个服务提供 OpenAI 兼容接口。这时候应用层只需要做两件事：
@@ -154,6 +168,31 @@ vllm serve Qwen/Qwen3-VL-4B-Instruct --dtype bfloat16 --port 8000
 ```
 
 服务就绪后，在第六～八章的 `.env` 中设置 `OPENAI_BASE_URL=http://127.0.0.1:8000/v1`、`OPENAI_API_KEY=EMPTY` 与 `MODEL_ID=Qwen/Qwen3-VL-4B-Instruct` 即可直接对接。
+
+<a id="context-8192"></a>
+### 4. 16GB 单卡上，怎样确认长上下文真的可用？
+
+只看启动参数容易漏掉两个问题。服务可能根本留不出一条长请求所需的 KV 缓存，客户端也可能悄悄截断输入。下面用同一张图做一次正常请求和一次超限请求。
+
+Linux 服务端使用 [vLLM 0.14.1 的分块预填充](https://docs.vllm.ai/en/v0.14.1/configuration/optimization/)。单条请求的输入与输出合计上限设为 8192，每次调度先处理至多 2048 个 token。后者控制单次计算量，长提示可以分几次送入模型。
+
+```bash
+MODEL_ID=qwen4b MAX_MODEL_LEN=8192 MAX_BATCHED_TOKENS=2048 GPU_MEMORY_UTILIZATION=0.72 \
+  bash docs/projects/docqa_flagship/serve_vllm_single_gpu.sh Qwen/Qwen3-VL-4B-Instruct \
+  --enable-chunked-prefill --mm-processor-kwargs '{"max_pixels":1638400}'
+```
+
+另开终端。服务只监听回环地址，跨机器可用 SSH 本地端口转发，客户端端口不同时给脚本传 `--port`。此处的合成图由程序生成，无需上传自己的数据。
+
+```bash
+python docs/chapter5/code/check_context.py --model qwen4b
+```
+
+[5060 Ti 实测记录](../experiments/single_gpu/extended/context.json)中，第一条请求包含 7442 个输入 token，模型返回 Q4 柱顶数字 `40` 并正常停止。第二条请求超过 8192，服务返回与长度相关的 HTTP 400。若两条都返回 200，先核对分词器、实际服务上限和自动截断行为。这项检查只验证输入长度和图表读取，不能据此推断模型能理解任意长文。
+
+**遇到启动失败时先看日志。** 同一台机器上，按 0.70 显存比例、8192 批预算和默认图像预算启动，日志只剩 0.05 GiB 的 KV 缓存，一条满长请求需要 1.12 GiB。使用上面三处一起调整的配置，缓存为 2.28 GiB，可放 16560 个 token。实际余量取决于其他进程、模型版本与图片大小，不能从两次启动单独推算某一项的贡献。
+
+如果后端支持流式输出，可在运行 [API 客户端](./code/openai_compatible_client.py) 前设置 `STREAM=1`。用第六章的 `sample_error.png` 只问报错码，`MAX_TOKENS=32` 时拿到 `E_DB_CONNECT`。改成 1 时保留了 `E`，进程以 1 退出。批处理时应检查退出码，不能凭标准输出非空就当成完整答案。
 
 ## 四、实践时最常见的报错
 

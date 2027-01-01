@@ -1,0 +1,20 @@
+{
+  "concurrency": 1,
+  "requests": 20,
+  "ok": 20,
+  "errors": 0,
+  "error_rate": 0.0,
+  "wall_seconds": 1.6771857979765628,
+  "qps": 11.92,
+  "p50_ms": 82.0,
+  "p95_ms": 88.6,
+  "length_stops": 0,
+  "completion_tokens": 140,
+  "output_tokens_per_second": 83.47,
+  "mock": false,
+  "warmup_requests": 2,
+  "model": "qwen2b",
+  "question": "请提取图中总金额，只返回数字。",
+  "image": "docs/projects/docqa_flagship/images/invoice_table_p1.png",
+  "max_tokens": 32
+}

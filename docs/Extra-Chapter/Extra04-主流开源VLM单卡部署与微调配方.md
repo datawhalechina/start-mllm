@@ -21,73 +21,135 @@
 
 ## 二、标准四步实操配方（以 `Qwen3-VL-4B-Instruct` 为例）
 
-> **环境前置**：确保 CUDA 驱动与 PyTorch 匹配，并安装对应版本的 `transformers>=4.57.0`、`ms-swift` 与 `vllm`（建议分别在训练与推理环境按官方文档安装最新稳定版：`pip install -U ms-swift vllm`）。
+<a id="swift-16gb"></a>
+### 先分开准备训练环境和服务环境
+
+以下训练命令实测于 RTX 5060 Ti 16GB。原 24GB 配方仍待同规格复测。实测版本为 Python 3.12.3、PyTorch 2.9.1+cu128、Transformers 4.57.6、Accelerate 1.12.0、PEFT 0.18.0。训练环境另用 [ms-swift 3.12.6](https://swift.readthedocs.io/en/v3.12/Customization/Custom-dataset.html)、datasets 3.6.0、TRL 0.24.0、qwen-vl-utils 0.0.14。以下命令假定已安装匹配显卡驱动的 PyTorch 和 torchvision，已按[权重版本](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native)把模型下载到本地。
+
+```bash
+python -m pip install "ms-swift==3.12.6" "transformers==4.57.6" "accelerate==1.12.0" \
+  "peft==0.18.0" "datasets==3.6.0" "trl==0.24.0" "qwen-vl-utils==0.0.14" "python-dotenv"
+python docs/chapter4/code/create_placeholder_images.py
+```
+
+在另一个环境安装 vLLM 0.14.1。分开启动训练和服务，确认显存释放后再加载下一份权重。
 
 ### 第 1 步：验证原生推理（确认环境与权重无误）
 
 ```bash
-export MODEL_ID="Qwen/Qwen3-VL-4B-Instruct"
+export MODEL_ID="$PWD/output/maintenance/weights/Qwen3-VL-4B-Instruct"
 export IMAGE_PATH="docs/chapter4/code/images/sample_receipt.png"
-export QUESTION="请提取票据中的商户名与总金额。"
+export QUESTION="请只输出小票上的商户名称、日期、总金额，不要解释。"
+export MAX_NEW_TOKENS=64 SHOW_RUNTIME=1
+unset ADAPTER_PATH
 python docs/chapter5/code/transformers_chat.py
 ```
 
 ### 第 2 步：框架化 LoRA 微调（`ms-swift` / `LLaMA-Factory`）
 
-除第四章手写教学脚本 `lora_finetune_minimal.py` 外，在真实项目中可直接使用开源训练框架（自动处理多图打包、梯度检查点与学习率调度）。例如使用 `ms-swift` 对单卡 24GB 做 BF16 LoRA 微调（参数按实际数据集路径与显存调整）：
+第四章把图像放在用户消息的内容数组里。这里的 ms-swift 输入用 `<image>` 标出图片位置，另用顶层 `images` 数组依次列出路径。先在训练机运行[转换器](../chapter4/code/convert_swift_dataset.py)，它会检查角色顺序、图片存在性和占位符数量。转换文件含绝对路径，搬机器后应重新生成，也不要把它提交到仓库。
 
 ```bash
-CUDA_VISIBLE_DEVICES=0 swift sft \
-  --model Qwen/Qwen3-VL-4B-Instruct \
-  --train_type lora \
-  --dataset docs/chapter4/code/sample_multimodal_sft.jsonl \
-  --torch_dtype bfloat16 \
-  --num_train_epochs 3 \
-  --per_device_train_batch_size 1 \
-  --gradient_accumulation_steps 8 \
-  --learning_rate 1e-4 \
-  --lora_rank 16 \
-  --lora_alpha 32 \
-  --target_modules all-linear \
-  --gradient_checkpointing true \
-  --output_dir output/qwen3vl_4b_lora
+python docs/chapter4/code/convert_swift_dataset.py --output output/swift/train.jsonl
+CUDA_VISIBLE_DEVICES=0 PYTORCH_ALLOC_CONF=expandable_segments:True swift sft \
+  --model "$MODEL_ID" --model_type qwen3_vl --use_hf true --train_type lora \
+  --dataset "$PWD/output/swift/train.jsonl" --split_dataset_ratio 0 \
+  --torch_dtype bfloat16 --attn_impl sdpa --num_train_epochs 3 \
+  --per_device_train_batch_size 1 --gradient_accumulation_steps 8 \
+  --learning_rate 1e-4 --lora_rank 16 --lora_alpha 32 --target_modules all-linear \
+  --gradient_checkpointing true --output_dir "$PWD/output/swift/run" \
+  --max_length 1024 --dataloader_num_workers 0 --logging_steps 1 --report_to none \
+  --save_only_model true --save_total_limit 1 --seed 42
 ```
 
-> 使用 `LLaMA-Factory` 时，只需将 JSONL 注册到 `dataset_info.json`（指定 `messages` 与 `images` 列），再通过 `llamafactory-cli train` 指定对应模板（如 `qwen3_vl` / `qwen2_vl`）与 `finetuning_type: lora` 启动。
+[逐步日志](../experiments/single_gpu/swift_4b.jsonl)来自代码 `e912889` 的转换结果。10 条样本、单卡每批 1 条、累计 8 批，末尾 2 条也更新一次，所以 3 轮有 6 步。总训练时间 232.99 秒，日志报告 10.85 GiB，训练损失 2.295。没有单独划验证集。本例 `--save_only_model true` 只用于后续推理与合并，需要恢复优化器状态时应保存完整训练检查点。
 
-**单卡 24GB 显存 OOM 时的 3 个优先调整项**：
-- 降低图像最大像素预算（如 `MAX_PIXELS=501760`），直接砍掉最吃显存的视觉 token 激活；
-- 降低 LoRA 秩（`--lora_rank 8`）或缩短 `--max_length`；
-- 仍超显存时，加上 `--quant_bits 4 --quant_method bnb` 切到 4-bit QLoRA。
+LLaMA-Factory 使用自己的注册文件和模板，迁移时再按目标框架的多模态格式检查一条样本。
+
+显存不足时，先缩小图片预算并确认小字仍可读。再尝试降低 LoRA 的秩或缩短输入，注意核对保留样本数。也可以单独跑下面的低比特实验。
+
+<a id="nf4-run"></a>
+#### 4-bit QLoRA 的训练和重载
+
+在相同环境另装 [bitsandbytes 0.49.1](https://pypi.org/project/bitsandbytes/0.49.1/)。复用第 2 步的转换文件和命令，只把 `--num_train_epochs` 改为 1，`--output_dir` 改为 `"$PWD/output/swift/nf4"`，再加上以下参数。保留 `--train_type lora`。
+
+```bash
+--quant_method bnb --quant_bits 4 --bnb_4bit_quant_type nf4 \
+  --bnb_4bit_compute_dtype bfloat16 --bnb_4bit_use_double_quant true
+```
+
+本轮日志里 `q_proj` 的基座变为 `Linear4bit`，量化排除列表包含 `model.visual`、两个视觉合并模块和 `lm_head`。视觉部分仍要占用显存。[10 条样本、2 步更新](../experiments/single_gpu/swift_qlora.jsonl)用时 76.33 秒，日志报告 5.90 GiB。与上面 BF16 的轮数不同，不能直接用总训练时间、损失或最终回答判断两种精度孰优。
+
+```bash
+set -e
+quant_ckpts=( "$PWD"/output/swift/nf4/*/checkpoint-2 )
+test "${#quant_ckpts[@]}" -eq 1
+test -f "${quant_ckpts[0]}/adapter_model.safetensors"
+head -n 1 output/swift/train.jsonl > output/swift/probe.jsonl
+swift infer --adapters "${quant_ckpts[0]}" --use_hf true \
+  --val_dataset "$PWD/output/swift/probe.jsonl" --stream false \
+  --temperature 0 --max_new_tokens 64 --result_path "$PWD/output/swift/quant-check.jsonl"
+```
+
+[重载探针](../experiments/single_gpu/qlora_reload.json)保留原回答和参考标注，三个字段一致，格式有差别。它只用了首条训练样本。下面的权重合并流程回到第 2 步的 BF16 适配器。
+
+<a id="nf4-8b"></a>
+#### 8B 的 16GB 单卡路线，检查一次保存和两次加载
+
+这里改用第四章的 Transformers 脚本。单独准备训练环境，使用本页记录的 PyTorch、Transformers、PEFT 和 Accelerate 版本，加装 `bitsandbytes==0.49.1`。先停止占用同一张卡的推理服务。基座使用 [Qwen3-VL-8B-Instruct 固定版本](https://huggingface.co/Qwen/Qwen3-VL-8B-Instruct/tree/0c351dd01ed87e9c1b53cbc748cba10e6187ff3b)。以下命令从仓库根目录执行，假定权重已在本地。
+
+```bash
+export CUDA_VISIBLE_DEVICES=0 PYTORCH_ALLOC_CONF=expandable_segments:True
+M=output/models/Qwen3-VL-8B-Instruct
+T=output/nf4-8b
+python docs/chapter4/code/create_placeholder_images.py
+python docs/chapter4/code/lora_finetune_minimal.py --model-id "$M" --nf4 --epochs 1 --dry-run
+python docs/chapter4/code/lora_finetune_minimal.py --model-id "$M" --nf4 --epochs 1 \
+  --gradient-checkpointing --verify-reload --output-dir "$T"
+```
+
+[实测日志摘要](../experiments/single_gpu/extended/nf4_8b.json)记录了 252 个 NF4 文本线性层。视觉塔与输出头保持 BF16。LoRA 的秩为 16，缩放参数为 32，训练参数共 43646976 个。图片也占序列预算，首条样本展开后有 665 个 token，其中 33 个参与监督。
+
+- **训练**　10 条样本，单步微批 1，梯度累积 4，最后两条也贡献一次更新，共 3 步。训练用时 89.22 秒，训练损失 2.2494，PyTorch 峰值分配 8.82 GiB。缓存、驱动和其他进程另占显存，不宜按此数值购买显卡。
+- **同进程重载**　禁用适配器后，首个答案位置的整行 logits 与训练后最大绝对差为 7.40625。在同一基座上重新加载磁盘中的适配器和处理器，最大绝对差为 0。
+- **新进程重载**　下面的脚本重新量化基座，加载适配器后依次禁用和启用它，以贪心解码对照[六张小票](../projects/RECEIPT_LAB.md)。输出目录必须是新目录。
+
+```bash
+python docs/chapter4/code/check_nf4_receipts.py --model-id "$M" \
+  --adapter "$T/lora_adapter" --output-dir "$T/probes"
+python docs/projects/receipt_lab.py --results "$T/probes/receipts_base.jsonl"
+python docs/projects/receipt_lab.py --results "$T/probes/receipts_adapter.jsonl"
+```
+
+新进程中，[禁用适配器](../experiments/single_gpu/extended/receipts_base.jsonl)和[启用适配器](../experiments/single_gpu/extended/receipts_adapter.jsonl)均命中 6/6。两对金额变化、两对位置平移全部答对，两张缺行票据均回答 `MISSING`。A1 和训练图片一致，其他五张共用模板。这组题只验证重载与行为回归，没有测出泛化提升。以下合并步骤继续使用第 2 步的 BF16 适配器。
 
 ### 第 3 步：挂载对比与权重合并
 
-先用第五章脚本直接挂载适配器对比同一张图微调前后的输出（注意将下面的 `checkpoint-last` 替换为 `output/qwen3vl_4b_lora/` 下实际生成的 checkpoint 目录，如 `v0-.../checkpoint-100`）：
+找到本轮日志中的 `last_model_checkpoint`。下面的 Bash 命令仅在新输出目录中有唯一匹配时继续。先挂载适配器，再导出到独立目录。将路径传给单条命令，避免 `ADAPTER_PATH` 残留使合并权重重复挂载适配器。
 
 ```bash
-export ADAPTER_PATH="output/qwen3vl_4b_lora/checkpoint-last"
-python docs/chapter5/code/transformers_chat.py
+set -e
+checkpoints=( "$PWD"/output/swift/run/*/checkpoint-6 )
+test "${#checkpoints[@]}" -eq 1
+adapter="${checkpoints[0]}"
+test -f "$adapter/adapter_model.safetensors"
+ADAPTER_PATH="$adapter" python docs/chapter5/code/transformers_chat.py
+swift export --adapters "$adapter" --merge_lora true --device_map cuda:0 \
+  --use_hf true --output_dir "$PWD/output/swift/merged"
+MODEL_ID="$PWD/output/swift/merged" python docs/chapter5/code/transformers_chat.py
+python docs/chapter4/code/compare_processors.py "$MODEL_ID" output/swift/merged
 ```
 
-确认独立验证集有正向收益后，将 LoRA 权重合并为完整目录（便于交由 `vLLM` 直接部署）：
-
-```bash
-swift export \
-  --adapters output/qwen3vl_4b_lora/checkpoint-last \
-  --merge_lora true \
-  --output_dir output/qwen3vl_4b_merged
-```
+[两次回答](../experiments/single_gpu/swift_reload.json)的三个字段一致，合并后多输出了 `CNY`。Transformers 4.57.6 在加载导出目录时提示分词正则警告。[输入对照](../chapter4/code/compare_processors.py)检查这条样本的 636 个文本与视觉位置、掩码、图像网格和像素张量，四项逐元素相同。单例不能证明所有文本的分词都相同，也不能保证两种浮点计算路径逐 token 等价。小票来自训练集，判断收益要另留独立测试集。
 
 ### 第 4 步：一键 `vLLM` 服务化并接入第 6～8 章脚本与标准评测
 
 ```bash
-# 启动本地 OpenAI 兼容服务（复用 PagedAttention 管理 KV cache；多卡可追加 --mm-encoder-tp-mode data）
-vllm serve output/qwen3vl_4b_merged \
-  --served-model-name qwen3vl-merged \
-  --dtype bfloat16 \
-  --max-model-len 8192 \
-  --port 8000
+# 服务环境，16GB 实验使用 6144 上下文、最多 4 条序列
+MODEL_ID=qwen3vl-merged bash docs/projects/docqa_flagship/serve_vllm_single_gpu.sh output/swift/merged
 ```
+
+[第五章的单卡实验](../chapter5/第五章%20动手跑通你的第一个%20VLM.md#context-8192)用 16GB 跑通了 8192 上下文，另测了超限请求。24GB 的可用并发仍需单独测量。需要工具调用时，同步启用与模型兼容的工具解析器。先确认模型名、图片数上限和一条实际图文请求，再开始评测。
 
 服务启动后，在仓库根目录用[第六章的场景评测](../chapter6/第六章%20评测体系与工程选型.md#paired-eval)检查接口。示例集的三条参考答案均为文字，默认按子串粗筛。只有参考答案都是数值且单位统一时才加 `--match-mode numeric`。
 

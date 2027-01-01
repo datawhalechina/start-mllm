@@ -1,0 +1,20 @@
+[MiniLLaVA Before Train] heldout loss=3.0215 acc=0.0%
+[MiniLLaVA Stage 1] epoch 1/4 loss=2.9715
+[MiniLLaVA Stage 1] epoch 2/4 loss=2.5018
+[MiniLLaVA Stage 1] epoch 3/4 loss=2.3126
+[MiniLLaVA Stage 1] epoch 4/4 loss=2.2283
+[MiniLLaVA Stage 2] epoch 3/10 loss=0.5071
+[MiniLLaVA Stage 2] epoch 6/10 loss=0.0865
+[MiniLLaVA Stage 2] epoch 9/10 loss=0.0327
+[MiniLLaVA Stage 2] epoch 10/10 loss=0.0255
+Visual evidence check (synthetic-shapes-4class): normal loss=0.0452 (acc=97.5%), swapped=3.0827, zero=2.3041
+swapped_label_changes=40/40
+[MiniLLaVA] Saved & verified reload consistency at output/preflight_minillava_ckpt (max_diff=0.00e+00, training_state.pt + README.md saved)
+self-test: PASS (visual counterfactual thresholds)
+
+[Ch12 MiniLLaVA DDP world=1] epoch 2/4 dropped=0 loss=1.0260
+[Ch12 MiniLLaVA DDP world=1] epoch 4/4 dropped=0 loss=0.2380
+[Ch12 MiniLLaVA] done in 0.47s | global_bs=32 | heldout_loss=0.1653 | heldout_acc=100.0% | saved=output/preflight_ch12_ckpt
+
+[Ch12 MiniLLaVA DDP world=1] epoch 6/6 dropped=0 loss=0.0894
+[Ch12 MiniLLaVA] done in 0.57s | global_bs=32 | heldout_loss=0.0675 | heldout_acc=100.0% | saved=output/preflight_ch12_ckpt_resumed

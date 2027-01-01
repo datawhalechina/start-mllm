@@ -94,6 +94,7 @@ VERIFIED_ARXIV_IDS = {
     "2006.11239", # DDPM
     "2210.02747", # Flow Matching
     "2210.13438", # EnCodec
+    "2211.09800", # Brooks et al., InstructPix2Pix
     "2212.04356", # Whisper
     "2212.09748", # DiT
     "2408.11039", # Transfusion

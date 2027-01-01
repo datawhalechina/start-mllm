@@ -259,8 +259,8 @@ def _make_pages(img_dir: Path) -> dict[str, list[dict]]:
     return ocr_map
 
 
-def build_records(ocr_map: dict[str, list[dict]]) -> list[dict]:
-    """构造固定版本 v1.1.0 的 16 道文档评测题（4 类基础题 × 3 + 4 道高分极小字难例）。"""
+def question_records() -> list[dict]:
+    """返回 16 道题的元数据，离线复算无须预先生成 PNG 或 JSONL。"""
     specs = [
         # plain_text (3)
         ("docqa-001", "plain_text", ["images/notice_p1.png"], 1, [0.02, 0.18, 0.65, 0.30],
@@ -308,7 +308,6 @@ def build_records(ocr_map: dict[str, list[dict]]) -> list[dict]:
     ]
     records = []
     for qid, cat, pages, ev_page, bbox, question, ref, mode, rule in specs:
-        page_ocr = {p: ocr_map[Path(p).name] for p in pages}
         records.append({
             "id": qid,
             "computed_answer": qid in {"docqa-010", "docqa-011"},
@@ -321,8 +320,15 @@ def build_records(ocr_map: dict[str, list[dict]]) -> list[dict]:
             "reference": ref,
             "match_mode": mode,
             "scoring_rule": rule,
-            "ocr_blocks": page_ocr,
         })
+    return records
+
+
+def build_records(ocr_map: dict[str, list[dict]]) -> list[dict]:
+    """生成正式评测样本时附上所有原页的人工 OCR 标注。"""
+    records = question_records()
+    for record in records:
+        record["ocr_blocks"] = {p: ocr_map[Path(p).name] for p in record["pages"]}
     return records
 
 

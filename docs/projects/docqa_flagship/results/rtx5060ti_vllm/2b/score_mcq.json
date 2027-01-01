@@ -1,0 +1,38 @@
+{
+  "strict": {
+    "model": "qwen2b",
+    "correct": 3,
+    "total": 16,
+    "all_rotations_correct": [],
+    "correct_by_reference": {
+      "A": 0,
+      "B": 0,
+      "C": 1,
+      "D": 2
+    },
+    "invalid": [
+      "docqa-004-r0",
+      "docqa-004-r1",
+      "docqa-004-r2",
+      "docqa-004-r3",
+      "docqa-006-r0",
+      "docqa-006-r1"
+    ]
+  },
+  "can_infer": {
+    "model": "qwen2b",
+    "correct": 5,
+    "total": 16,
+    "all_rotations_correct": [],
+    "correct_by_reference": {
+      "A": 0,
+      "B": 1,
+      "C": 2,
+      "D": 2
+    },
+    "invalid": [
+      "docqa-006-r0",
+      "docqa-006-r1"
+    ]
+  }
+}

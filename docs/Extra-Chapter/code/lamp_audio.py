@@ -92,7 +92,7 @@ def transcriber(model_path, device):
     return transcribe
 
 
-def responder(route, model_path, device):
+def responder(route, model_path, device, question=QUESTION):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
 
@@ -116,14 +116,14 @@ def responder(route, model_path, device):
     def answer(value):
         if route == "omni":
             # 只传波形和问题，不向 Thinker 泄漏参考稿、文件名或答案。
-            parts = [{"type": "audio"}, {"type": "text", "text": QUESTION}]
+            parts = [{"type": "audio"}, {"type": "text", "text": question}]
             prompt = processor.apply_chat_template([{"role": "user", "content": parts}],
                                                    tokenize=False, add_generation_prompt=True)
             batch = processor(text=prompt, audio=[value], return_tensors="pt").to(device)
             batch["input_features"] = batch["input_features"].to(dtype)
         else:
             prompt = processor.apply_chat_template(
-                [{"role": "user", "content": value + "\n" + QUESTION}],
+                [{"role": "user", "content": value + "\n" + question}],
                 tokenize=False, add_generation_prompt=True, enable_thinking=False,
             )
             batch = processor(prompt, add_special_tokens=False, return_tensors="pt").to(device)

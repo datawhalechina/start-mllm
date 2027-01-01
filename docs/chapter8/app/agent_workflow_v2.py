@@ -39,6 +39,7 @@ from learner_paths import resolve_image_path
 from learner_io import to_data_url
 from learner_runtime import first_message
 from learner_tools import knowledge_lookup as lookup_local_error
+from chapter8.app.receipt_ocr import format_receipt, read_receipt
 
 
 if load_dotenv:
@@ -48,7 +49,7 @@ if load_dotenv:
 
 
 # ========== Tool Schema 定义 ==========
-# 这是 OpenAI 兼容接口的标准函数调用格式，参数在本地校验；错误码查询已实现，结构化抽取仍为占位
+# 工具只接收参数。文件路径由调用方提供，模型不能选择本地文件。
 TOOLS = [
     {
         "type": "function",
@@ -71,14 +72,14 @@ TOOLS = [
         "type": "function",
         "function": {
             "name": "structured_extract",
-            "description": "当需要提取结构化字段（如金额、日期、表格内容）时调用此工具",
+            "description": "从当前教学小票抽取商户名、日期与总金额。不支持任意表格或计算。",
             "parameters": {
                 "type": "object",
                 "properties": {
                     "fields": {
                         "type": "array",
                         "items": {"type": "string"},
-                        "description": "需要提取的字段列表，如 ['金额', '日期', '商户名']",
+                        "description": "需要提取的字段列表，可选 amount、date、merchant。",
                     },
                 },
                 "required": ["fields"],
@@ -128,10 +129,9 @@ class MultimodalAgentV2:
         system_prompt = (
             "你是一个多模态助手。请先分析用户提供的图片，然后根据用户问题决定下一步：\n"
             "1. 如果图片包含报错、异常、错误码，请调用 knowledge_lookup 工具\n"
-            "2. 如果需要提取金额、日期、表格等结构化信息，请调用 structured_extract 工具\n"
-            "3. 否则直接回答用户问题。knowledge_lookup 查询本地错误表（返回 ok 或 not_found），"
-            "structured_extract 为占位实现（返回 not_implemented）；若返回 not_found、not_implemented 或 error，"
-            "请明确说明未命中或未完成抽取，不要编造事实。"
+            "2. 如果需要提取小票金额、日期或商户名，请调用 structured_extract 工具。\n"
+            "3. 否则直接回答。得到工具结果后不要重复相同调用。只依据返回值回答，"
+            "若字段为 null 或工具失败，请明确说未识别，不能用小计或推算值代替总金额。"
         )
 
         messages = [
@@ -150,10 +150,11 @@ class MultimodalAgentV2:
             messages=messages,
             tools=TOOLS,
             tool_choice="auto",  # 让模型自己决定是否调用工具
-            max_tokens=512,
+            temperature=0.0,
+            max_tokens=256,
         )
 
-        message = first_message(response)
+        message = self._checked_message(response)
         result = {
             "content": message.content,
             "tool_calls": [],
@@ -202,7 +203,7 @@ class MultimodalAgentV2:
                     if (not isinstance(fields, list) or not fields
                             or any(not isinstance(f, str) or not f.strip() for f in fields)):
                         raise ValueError("fields must be a non-empty list of non-empty strings.")
-                    output = self.structured_extract(fields)
+                    output = self.structured_extract(fields, image_path=image_path)
             except Exception as exc:
                 # 一条调用失败也要返回对应结果，不能破坏其余调用的消息配对。
                 output = json.dumps({"status": "error", "error": str(exc)}, ensure_ascii=False)
@@ -308,13 +309,22 @@ class MultimodalAgentV2:
         """按完整演示错误码查询本地条目，未知代码返回 not_found。"""
         return json.dumps(lookup_local_error(error_keywords), ensure_ascii=False)
 
-    def structured_extract(self, fields: list[str]) -> str:
-        """占位实现：没有接收图片或 OCR 文本，不能产生真实字段值。"""
+    @staticmethod
+    def _checked_message(response):
+        message = first_message(response)
+        if getattr(response.choices[0], "finish_reason", None) == "length":
+            raise ValueError("生成达到长度上限，停止执行未完成的工具调用或回答。")
+        return message
+
+    def structured_extract(self, fields: list[str], *, image_path=None) -> str:
+        """仅显式启用时读取本轮输入图片。默认仍可在不安装 OCR 的环境跑通协议。"""
+        if os.getenv("AGENT_RECEIPT_OCR") == "1" and image_path:
+            return json.dumps(read_receipt(image_path, fields), ensure_ascii=False)
         return json.dumps({
             "status": "not_implemented",
             "requested_fields": fields,
             "values": {field: None for field in fields},
-            "message": "结构化提取占位工具：尚未连接 OCR 或解析器，未执行抽取。",
+            "message": "本次没有启用小票 OCR 或缺少图片，未执行抽取。",
         }, ensure_ascii=False)
 
     def _append_tool_messages(self, messages: list[dict], tool_outputs: list[dict]) -> None:
@@ -332,11 +342,27 @@ class MultimodalAgentV2:
             content.extend({"type": "image_url", "image_url": {"url": url}} for url in crop_images)
             messages.append({"role": "user", "content": content})
 
+    @staticmethod
+    def _receipt_answer(outputs):
+        """启用 OCR 后，抽取是终止动作。其他工具结果仍保留在轨迹中。"""
+        if os.getenv("AGENT_RECEIPT_OCR") != "1":
+            return None
+        lines = [format_receipt(json.loads(out["output"])) for out in outputs
+                 if out["name"] == "structured_extract"]
+        if not lines:
+            return None
+        if len(lines) < len(outputs):
+            lines.append("其他工具结果见 tool_outputs。")
+        return "\n".join(lines)
+
     def summarize(self, original_question: str, perception: dict, tool_outputs: list[dict]) -> str:
         """
         第三步：汇总。
         把感知结果和工具执行结果发给模型，生成最终回答。
         """
+        grounded = self._receipt_answer(tool_outputs)
+        if grounded is not None:
+            return grounded
         # 延续原始图文上下文，并保留 assistant.tool_calls，才能匹配 tool_call_id。
         messages = list(perception["messages"])
         self._append_tool_messages(messages, tool_outputs)
@@ -345,10 +371,11 @@ class MultimodalAgentV2:
         response = self.client.chat.completions.create(
             model=self.model_id,
             messages=messages,
-            max_tokens=512,
+            temperature=0.0,
+            max_tokens=256,
         )
 
-        answer = first_message(response).content
+        answer = self._checked_message(response).content
         if not isinstance(answer, str) or not answer.strip():
             raise ValueError("Model returned no final answer.")
         return answer
@@ -387,15 +414,18 @@ class MultimodalAgentV2:
                 {k: v for k, v in item.items() if k != "image_data_url"} for item in step_outputs
             )
             self._append_tool_messages(messages, step_outputs)
+            final_answer = self._receipt_answer(all_tool_outputs)
+            if final_answer is not None:
+                break
 
             # 最后一轮不再提供 tools，强制模型汇总输出，防止死循环。
-            kwargs = {"model": self.model_id, "messages": messages, "max_tokens": 512}
+            kwargs = {"model": self.model_id, "messages": messages, "max_tokens": 256, "temperature": 0.0}
             if turn < max_turns:
                 kwargs["tools"] = TOOLS
                 kwargs["tool_choice"] = "auto"
 
             response = self.client.chat.completions.create(**kwargs)
-            message = first_message(response)
+            message = self._checked_message(response)
             if turn < max_turns and getattr(message, "tool_calls", None):
                 messages.append(message.model_dump(exclude_none=True))
                 pending_calls = [

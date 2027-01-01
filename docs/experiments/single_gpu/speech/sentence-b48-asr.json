@@ -1,0 +1,37 @@
+{
+  "environment": {
+    "python": "3.12.16",
+    "torch": "2.6.0+cpu",
+    "device": "cpu"
+  },
+  "transformers": "4.57.6",
+  "numpy": "2.5.5",
+  "scipy": "1.17.1",
+  "model": "openai/whisper-tiny.en",
+  "rows": [
+    {
+      "id": "blue",
+      "pcm_sha256": "73e963b888671f16b366ff16159d74aa6d1a6a13acaf6e71befaad2e3f3d8a8e",
+      "transcript": "The blue light flashed more times. It flashed twice.",
+      "generated_text": "The blue light flashed more times, it flashed twice.",
+      "word_errors": 0,
+      "reference_words": 9
+    },
+    {
+      "id": "red",
+      "pcm_sha256": "373cbe9c89613d177a23eb4053ef2bc517623787884ac7b2a3c3ef468e30d0b8",
+      "transcript": "The red light flashed more times.",
+      "generated_text": "The red light flashed more times.",
+      "word_errors": 0,
+      "reference_words": 6
+    },
+    {
+      "id": "question",
+      "pcm_sha256": "fa0f06f80fb7e78052a8e8513f3f5e86541a6811d90d1e7d591767457b136eb1",
+      "transcript": "The blue light flashed more times.",
+      "generated_text": "The blue light flashed more times.",
+      "word_errors": 0,
+      "reference_words": 6
+    }
+  ]
+}

@@ -150,7 +150,7 @@ flowchart LR
 
 1. 先调用多模态模型生成图像摘要。
 2. 根据任务类型决定是否调用额外工具。
-3. 返回感知摘要、选中的工具与占位结果，供你继续实现最终总结。
+3. 返回感知摘要、选中的工具与执行结果。检查每个工具的状态后再使用其返回值。
 
 脚本还包含输入校验与异常返回，可据此检查失败分支。
 
@@ -190,7 +190,30 @@ python docs/chapter8/app/agent_workflow_demo.py
 - 支持**受控多轮循环**（默认 `max_turns=3`，最后一轮自动关闭 `tools` 强制汇总，防止死循环）
 - 在本地校验参数并返回结构化工具错误；汇总时保留原始图文输入、`assistant.tool_calls`、配对的 `tool_call_id` 结果及局部放大图
 
-`knowledge_lookup` 通过 `docs/learner_tools.py` 查询本地演示词表 `docs/chapter8/app/error_catalog.json`（不联网，命中返回 `ok`，未命中返回 `not_found`）；`crop_image` 使用 `PIL` 真实裁剪原图并附回对话供模型细看小字；`structured_extract` 仍为占位函数，返回 `not_implemented` 且字段值为 `null`。`status: ok` 表示脚本流程执行完毕，各工具的真实状态记录在 `tool_outputs` 中。
+`knowledge_lookup` 用 [本地匹配器](../learner_tools.py) 查询[演示词表](./app/error_catalog.json)，未知错误码返回 `not_found`。`crop_image` 将局部图回传模型。`structured_extract` 默认不加载 OCR，返回 `not_implemented`。仅当 `AGENT_RECEIPT_OCR=1` 时启用下面的实验。
+
+<a id="receipt-ocr"></a>
+#### 真实工具调用与遮挡反例
+
+按[16GB 服务说明](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#reproduce)启动支持工具调用的 vLLM 服务。客户端需安装 `rapidocr-onnxruntime==1.4.4`。以下命令从仓库根目录执行。
+
+```bash
+python docs/chapter4/code/create_placeholder_images.py
+export OPENAI_BASE_URL=http://127.0.0.1:8000/v1 OPENAI_API_KEY=EMPTY MODEL_ID=qwen2b
+export AGENT_RECEIPT_OCR=1 IMAGE_PATH=docs/chapter4/code/images/sample_receipt.png
+export QUESTION='请调用 structured_extract 工具提取商户名、日期、总金额，只列工具提取的值，缺失金额请明确说明，不要推算。'
+python docs/chapter8/app/agent_workflow_v2.py
+
+# 从同一模板生成总额不可见的小票，保留小计和税额
+python -c "import sys; sys.path.insert(0, 'docs'); from sample_images import render_receipt; open('hidden.png', 'xb').write(render_receipt(2, hide_total=True))"
+IMAGE_PATH=hidden.png python docs/chapter8/app/agent_workflow_v2.py
+```
+
+[看 2B 的前后轨迹](../experiments/single_gpu/receipt_tools.json)。第一次工具已将总额标为 `null`，模型仍给出 58.60，恰好等于小计 55.28 加税额 3.32。这不符合“提取原文”的要求。现在启用 OCR 且模型调用抽取工具后，程序直接用[证据与模板](./app/receipt_ocr.py)拼出最终回答，缺失项写“未识别”。同轮其他工具的结果保留在 `tool_outputs`。
+
+这套规则针对教学小票。只接受当前图片，忽略模型传来的文件名和自填金额。OCR 框按行合并，置信度低于 0.8 的框丢弃。金额必须出现在 `TOTAL CNY` 行，要求唯一且带两位小数。未知字段、重复行和无效日期都返回 `null`。另用 `render_receipt(3)` 做正例，总额应变为 87.90。
+
+验收时先检查 `tool_calls` 和 `tool_outputs` 中是否真的有抽取，再对照 `values`、`evidence` 和 `final_answer`。若模型直接回答，未执行工具，就没有字段证据。脚本的 `status=ok` 只说明调用流程结束。
 
 #### 核心协议代码拆解（摘自 `agent_workflow_v2.py`）
 
@@ -264,8 +287,8 @@ python -m unittest discover -s docs/chapter8/app -p "test_agent_workflow.py" -v
 
 ### 进阶（约 40 分钟）
 
-1. 修改 `agent_workflow_demo.py`，增加一个简单工具分支（例如 OCR 或知识检索占位函数），并在日志里打印“走了哪条分支”。
-2. 对照 v1 的规则分支与 v2 的工具调用，画出一次完整轨迹，标出本地词表工具、占位返回和结束条件。
+1. 给 `receipt_ocr.py` 增加一张带两个 `TOTAL CNY` 行的反例，检查总额为空、其他有效字段仍保留。
+2. 对照 v1 的规则分支与 v2 的工具调用，标出本地词表、抽取工具的证据和结束条件。
 
 ### 挑战（1～2 小时）
 

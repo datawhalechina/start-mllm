@@ -1,0 +1,64 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 11590.88
+  },
+  "transformers": "4.57.6",
+  "numpy": "2.2.6",
+  "model": "Qwen/Qwen2.5-Omni-3B",
+  "revision": null,
+  "question": "Which light flashed more times? Answer in one complete English sentence, including the winning color and how many times it flashed.",
+  "streaming": false,
+  "stop_at_period": true,
+  "sample_rate_hz": 24000,
+  "seed": 42,
+  "wave_steps": 4,
+  "rows": [
+    {
+      "id": "blue",
+      "pcm_sha256": "b93593f5180560cab6165854860c4a3c2d6608dde9a7d8fe9c479da670072624",
+      "reply_pcm_sha256": "ebb2fa8be0cd1b2621d8fae32055c57a9bc1aa674cafd5c5ad22d3a8e7671edb",
+      "reference": "blue",
+      "text": "The blue light flashed more times, it flashed twice.",
+      "text_correct": null,
+      "generated_tokens": 11,
+      "text_stop_found": true,
+      "samples": 108480,
+      "duration_s": 4.52,
+      "rms": 0.075851,
+      "complete_wav_s": 3.9907
+    },
+    {
+      "id": "red",
+      "pcm_sha256": "1c651c587e48123a7769b4fb6f7c715c7e949a040fa59fa65296e527d5f52694",
+      "reply_pcm_sha256": "53cd6f98d2608ccdc7fc16bb09c60e11eaec4a2f514a17f231eb18a4da9caeaa",
+      "reference": "red",
+      "text": "The red light flashed more times.",
+      "text_correct": null,
+      "generated_tokens": 7,
+      "text_stop_found": true,
+      "samples": 61440,
+      "duration_s": 2.56,
+      "rms": 0.08541,
+      "complete_wav_s": 1.7415
+    },
+    {
+      "id": "question",
+      "pcm_sha256": "f70aa3306e92382da1a5c3c1c2a390c0672d324e254ab823e5e8d197b7abed4c",
+      "reply_pcm_sha256": "0d3caa7ab987099ad473b74ca194f27f071edcba0b5ae61278e7407e1dca74df",
+      "reference": "blue",
+      "text": "The blue light flashed more times.",
+      "text_correct": null,
+      "generated_tokens": 7,
+      "text_stop_found": true,
+      "samples": 68160,
+      "duration_s": 2.84,
+      "rms": 0.092618,
+      "complete_wav_s": 1.8885
+    }
+  ]
+}

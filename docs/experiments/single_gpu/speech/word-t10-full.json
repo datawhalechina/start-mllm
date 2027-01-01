@@ -1,0 +1,64 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 11549.55
+  },
+  "transformers": "4.57.6",
+  "numpy": "2.2.6",
+  "model": "Qwen/Qwen2.5-Omni-3B",
+  "revision": null,
+  "question": "Which light flashed more times? Answer with one word only: blue or red.",
+  "streaming": false,
+  "stop_at_period": true,
+  "sample_rate_hz": 24000,
+  "seed": 42,
+  "wave_steps": 10,
+  "rows": [
+    {
+      "id": "blue",
+      "pcm_sha256": "b93593f5180560cab6165854860c4a3c2d6608dde9a7d8fe9c479da670072624",
+      "reply_pcm_sha256": "1ffae5479a09c8f9cfb5bbedad4fbec645d0c1148aa1a313008b2b85471ddf06",
+      "reference": "blue",
+      "text": "Blue.",
+      "text_correct": true,
+      "generated_tokens": 2,
+      "text_stop_found": true,
+      "samples": 19200,
+      "duration_s": 0.8,
+      "rms": 0.075041,
+      "complete_wav_s": 2.3978
+    },
+    {
+      "id": "red",
+      "pcm_sha256": "1c651c587e48123a7769b4fb6f7c715c7e949a040fa59fa65296e527d5f52694",
+      "reply_pcm_sha256": "4765925f37da56026aff724ea9680768cbef5361a78b5913117d63899ba9c3d7",
+      "reference": "red",
+      "text": "Red.",
+      "text_correct": true,
+      "generated_tokens": 2,
+      "text_stop_found": true,
+      "samples": 19680,
+      "duration_s": 0.82,
+      "rms": 0.068804,
+      "complete_wav_s": 1.0805
+    },
+    {
+      "id": "question",
+      "pcm_sha256": "f70aa3306e92382da1a5c3c1c2a390c0672d324e254ab823e5e8d197b7abed4c",
+      "reply_pcm_sha256": "45ee43afa646ee802e7a7cee19dff10edb45daa7a7f999c38692bb95bb40a4c9",
+      "reference": "blue",
+      "text": "Blue.",
+      "text_correct": true,
+      "generated_tokens": 2,
+      "text_stop_found": true,
+      "samples": 19200,
+      "duration_s": 0.8,
+      "rms": 0.075924,
+      "complete_wav_s": 1.0405
+    }
+  ]
+}

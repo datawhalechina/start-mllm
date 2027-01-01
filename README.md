@@ -27,10 +27,11 @@
 | 已有 PyTorch / LLM 基础 | [第二章 视觉编码与对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | `第 2～6 章` → 按需选 `第 7～12 章` 与 `Extra01～12` |
 | 手写模型与多卡复现 | [底层实现路线](./docs/前言.md#advanced-build-route) | `第 1～6 章` → 联动 `happy-llm` → `第 11～12 章` |
 | 8GB 单卡直跑旗舰项目 | [DocQA 8GB 启动指南](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) | PDF 五路线对照 → Web Demo → 本地 HTTP 压测 |
+| 16GB 单卡部署与微调 | [三款模型同图对照与 vLLM](./docs/projects/docqa_flagship/results/rtx5060ti_vllm/README.md) | [LoRA 训练和导出](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) → 文档评测 → 并发压测 |
 
 ## 课程目录
 
-> `✅ 已完成` 表示正文和主要离线或单卡实验已验证。`🚧 建设中` 表示还有专项、云端或硬件实验待跑。各项覆盖范围和复现入口见[验证状态矩阵](./docs/VERIFICATION_MATRIX.md)。
+> `✅ 已完成` 表示正文和主要离线或单卡实验已验证。`🚧 建设中` 表示主实验仍有关键步骤待跑。各项覆盖范围和复现入口见[验证状态矩阵](./docs/VERIFICATION_MATRIX.md)。
 
 ### 一、主线课程（0→1 系统学习）
 
@@ -134,28 +135,28 @@
   <tr><td colspan="3"><strong>实战篇（第 5～10 章）</strong></td></tr>
   <tr>
     <td valign="top"><a href="./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md">第五章 动手跑通你的第一个 VLM</a></td>
-    <td valign="top">本地 Transformers、vLLM 与 OpenAI 兼容 API</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">本地推理、8192 上下文与流式图文请求</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter6/第六章%20评测体系与工程选型.md">第六章 评测体系与工程选型</a></td>
-    <td valign="top">双模型逐题对照、输出截断与标准基准评测</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">OCRBench 全量双提示词对照、截断与选项轮换</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter7/第七章%20构建一个图像问答%20Demo.md">第七章 构建一个图像问答 Demo</a></td>
-    <td valign="top">Gradio 图像问答与本机模型接口联调</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">Gradio 四模式流式回答与跨机接口验证</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md">第八章 从单模态到多模态 Agent</a></td>
-    <td valign="top">图像感知、局部裁剪放大与受控工具循环</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">截图错误码、OCR 证据、局部裁剪与工具调用</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter9/第九章%20推理部署与%20Serving.md">第九章 推理部署与 Serving</a></td>
-    <td valign="top">推理引擎部署、显存预算、压测与可观测性</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">16GB vLLM 部署、并发压测与延迟分析</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter10/第十章%20学习路线与开源项目实战建议.md">第十章 学习路线与开源项目建议</a></td>
@@ -170,7 +171,7 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md">第十二章 经典复现与多卡分布式</a></td>
-    <td valign="top">LLaVA-1.5 配方、ZeRO 显存账本与分桶 DDP</td>
+    <td valign="top">分桶 DDP、FSDP2 双进程分片已验，多 GPU 待验</td>
     <td align="center" valign="top">🚧 建设中</td>
   </tr>
 </tbody>
@@ -207,8 +208,8 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md">Extra04 主流 VLM 单卡配方</a></td>
-    <td valign="top">Qwen3-VL / InternVL3.5 / Gemma 3 单卡 24GB 配方</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">16GB 单卡 4B 导出、8B NF4 训练和重载，24GB 待验</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr><td colspan="3"><strong>前沿扩展专题（Extra05～12）</strong></td></tr>
   <tr>
@@ -218,13 +219,13 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md">Extra06 音频语音与全模态</a></td>
-    <td valign="top">Whisper 级联与 Omni 音频问答的带噪对照</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">带噪问答、响度对照、<a href="./docs/experiments/single_gpu/speech/README.md">Omni 流式首包与 Whisper 回听</a></td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md">Extra07 统一理解与视觉生成</a></td>
-    <td valign="top">二维 Flow Matching 实验、DiT 与统一多模态模型</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">二维 Flow Matching、DiT 与<a href="./docs/experiments/single_gpu/visual/README.md">五条编辑指令的逐图验收</a></td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md">Extra08 多模态推理与 RLVR</a></td>
@@ -259,8 +260,8 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：DocQA 五路线评测</a></td>
-    <td valign="top">v1.1.0 + PDF 留出集、8GB 启动指南与本地 HTTP 压测</td>
-    <td align="center" valign="top">🚧 建设中</td>
+    <td valign="top">双模型五路线、PDF 留出集与分辨率对照</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/projects/OFFLINE_LAB_MANUAL.md">离线实验讲义</a></td>

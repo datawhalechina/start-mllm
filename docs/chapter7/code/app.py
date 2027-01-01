@@ -7,7 +7,7 @@ _DOCS = Path(__file__).resolve().parents[2]
 if str(_DOCS) not in sys.path:
     sys.path.insert(0, str(_DOCS))
 from learner_io import to_data_url
-from learner_runtime import first_message, positive_env_int
+from learner_runtime import first_message, positive_env_int, stream_text
 
 import gradio as gr
 from dotenv import load_dotenv
@@ -32,11 +32,14 @@ def build_prompt(task_mode: str, question: str) -> str:
     return template.format(question=question.strip() or "请分析这张图片。")
 
 
-def ask_vlm(image_path: str, question: str, task_mode: str) -> tuple[str, str]:
+def _answers(image_path, question, task_mode, *, streaming):
     if not image_path:
-        return "请先上传一张图片。", "状态：未执行"
+        yield "请先上传一张图片。", "状态：未执行"
+        return
 
     start = time.perf_counter()
+    answer = ""
+    client = None
     try:
         client = OpenAI(
             base_url=_DEFAULT_BASE,
@@ -58,25 +61,47 @@ def ask_vlm(image_path: str, question: str, task_mode: str) -> tuple[str, str]:
                 }
             ],
             # 与仓库自带的 Transformers HTTP 服务（上限 256）兼容。
-            max_tokens=256,
+            max_tokens=positive_env_int("MAX_TOKENS", 256),
+            temperature=0,
+            **({"stream": True} if streaming else {}),
         )
-        answer = first_message(response).content
-        if not isinstance(answer, str) or not answer.strip():
-            raise ValueError("接口未返回文本回答，请检查模型是否支持当前图文请求。")
+        if streaming:
+            for text, reason in stream_text(response):
+                if text:
+                    answer += text
+                    yield answer, f"状态：生成中，模式={task_mode}"
+        else:
+            content = first_message(response).content
+            if not isinstance(content, str) or not content.strip():
+                raise ValueError("接口未返回文本回答，请检查模型是否支持当前图文请求。")
+            answer = content
+            reason = getattr(response.choices[0], "finish_reason", None)
         elapsed = time.perf_counter() - start
-        if getattr(response.choices[0], "finish_reason", None) == "length":
-            return answer, f"状态：达到输出上限，回答可能不完整，模式={task_mode}，耗时={elapsed:.2f}s"
-        return answer, f"状态：已完成，模式={task_mode}，耗时={elapsed:.2f}s"
+        state = "达到输出上限，回答可能不完整" if reason == "length" else "已完成"
+        yield answer, f"状态：{state}，模式={task_mode}，耗时={elapsed:.2f}s"
     except Exception as exc:
         elapsed = time.perf_counter() - start
-        return f"请求失败：{exc}", f"状态：失败，模式={task_mode}，耗时={elapsed:.2f}s"
+        detail = str(exc) if isinstance(exc, ValueError) else type(exc).__name__
+        yield answer or f"请求失败：{detail}", f"状态：失败，模式={task_mode}，耗时={elapsed:.2f}s"
+    finally:
+        if client is not None:
+            client.close()
+
+
+def ask_vlm(image_path: str, question: str, task_mode: str) -> tuple[str, str]:
+    result, = _answers(image_path, question, task_mode, streaming=False)
+    return result
+
+
+def stream_vlm(image_path, question, task_mode):
+    yield from _answers(image_path, question, task_mode, streaming=True)
 
 
 def build_demo(default_mode):
     with gr.Blocks(title="Start-MLLM Demo") as demo:
         gr.Markdown("# Start-MLLM 图像问答 Demo")
         gr.Markdown(
-            f"**当前后端**：`{_DEFAULT_BASE}` · **MODEL_ID**：`{_DEFAULT_MODEL}`  "
+            f"**MODEL_ID**　`{_DEFAULT_MODEL}`  "
             "（复制 `.env.example` 为 `.env` 或改环境变量后重启本页）"
         )
         gr.Markdown("上传图片，输入问题，通过 OpenAI 兼容接口调用你的多模态模型。")
@@ -102,7 +127,7 @@ def build_demo(default_mode):
         status_output = gr.Textbox(label="运行状态", lines=1)
 
         submit_btn.click(
-            fn=ask_vlm,
+            fn=stream_vlm if os.getenv("STREAM", "0").strip() == "1" else ask_vlm,
             api_name="ask_vlm",
             inputs=[image_input, question_input, task_mode],
             outputs=[answer_output, status_output],
@@ -120,7 +145,7 @@ def main() -> int:
         print(f"配置错误：{exc}", file=sys.stderr)
         return 1
     demo = build_demo(mode)
-    print(f"[Start-MLLM Demo] OPENAI_BASE_URL={_DEFAULT_BASE} MODEL_ID={_DEFAULT_MODEL}")
+    print(f"[Start-MLLM Demo] MODEL_ID={_DEFAULT_MODEL}")
     demo.launch(server_name=os.getenv("GRADIO_SERVER_NAME", "").strip() or "127.0.0.1", server_port=port)
     return 0
 

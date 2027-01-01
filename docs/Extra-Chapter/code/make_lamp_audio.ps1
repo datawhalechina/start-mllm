@@ -1,11 +1,18 @@
 # Windows PowerShell 5.1. Create new files only. No speaker or microphone access.
 param(
     [Parameter(Mandatory=$true)][string]$OutputDir,
-    [string]$Voice = "Microsoft Zira Desktop"
+    [string]$Voice = "Microsoft Zira Desktop",
+    [switch]$WordPairs
 )
 $ErrorActionPreference = "Stop"
 Add-Type -AssemblyName System.Speech
 $cases = Get-Content -LiteralPath (Join-Path $PSScriptRoot "lamp_cases.json") -Raw -Encoding UTF8 | ConvertFrom-Json
+if ($WordPairs) {
+    $cases = @(
+        @{ id = "word-blue"; transcript = "Blue." }
+        @{ id = "word-red"; transcript = "Red." }
+    )
+}
 $target = [IO.Directory]::CreateDirectory($ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($OutputDir))
 $format = [System.Speech.AudioFormat.SpeechAudioFormatInfo]::new(16000, "Sixteen", "Mono")
 $speaker = [System.Speech.Synthesis.SpeechSynthesizer]::new()

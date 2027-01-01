@@ -1,0 +1,63 @@
+{
+  "environment": {
+    "python": "3.12.3",
+    "torch": "2.9.1+cu128",
+    "device": "cuda",
+    "gpu": "NVIDIA GeForce RTX 5060 Ti",
+    "cuda": "12.8",
+    "peak_allocated_mib": 11552.13
+  },
+  "transformers": "4.57.6",
+  "numpy": "2.2.6",
+  "model": "Qwen/Qwen2.5-Omni-3B",
+  "revision": null,
+  "question": "Which light flashed more times? Answer with one word only: blue or red.",
+  "streaming": false,
+  "stop_at_period": false,
+  "sample_rate_hz": 24000,
+  "seed": 42,
+  "rows": [
+    {
+      "id": "blue",
+      "pcm_sha256": "b93593f5180560cab6165854860c4a3c2d6608dde9a7d8fe9c479da670072624",
+      "reply_pcm_sha256": "d0feb3fe9a9116e3af64cd09f79a809fc4138ed598cecc4350591c3555ea26db",
+      "reference": "blue",
+      "text": "Blue. So, what do you think about that? Do you have any other",
+      "text_correct": false,
+      "generated_tokens": 16,
+      "text_stop_found": false,
+      "samples": 60960,
+      "duration_s": 2.54,
+      "rms": 0.094574,
+      "complete_wav_s": 3.8186
+    },
+    {
+      "id": "red",
+      "pcm_sha256": "1c651c587e48123a7769b4fb6f7c715c7e949a040fa59fa65296e527d5f52694",
+      "reply_pcm_sha256": "75f0e6514452694a41275d7c1295ada52d46e783021de794b7f43becab011912",
+      "reference": "red",
+      "text": "Red. So, what do you think about that? Do you have any other",
+      "text_correct": false,
+      "generated_tokens": 16,
+      "text_stop_found": false,
+      "samples": 60960,
+      "duration_s": 2.54,
+      "rms": 0.068278,
+      "complete_wav_s": 2.5126
+    },
+    {
+      "id": "question",
+      "pcm_sha256": "f70aa3306e92382da1a5c3c1c2a390c0672d324e254ab823e5e8d197b7abed4c",
+      "reply_pcm_sha256": "c34130cc0e2d8967746356a0d99a5b239b12b4e10d6ebc2cbd3e24dd22e12c02",
+      "reference": "blue",
+      "text": "Blue. So, what do you think about that? Do you have any other",
+      "text_correct": false,
+      "generated_tokens": 16,
+      "text_stop_found": false,
+      "samples": 60960,
+      "duration_s": 2.54,
+      "rms": 0.088293,
+      "complete_wav_s": 2.5353
+    }
+  ]
+}

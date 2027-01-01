@@ -96,52 +96,42 @@ python docs/chapter7/code/check_demo.py --port 7860
 | --- | --- | --- |
 | 1. 上传图片与选择模式 | Gradio `gr.Image(type="filepath")` + `TASK_PROMPTS` | 拿到本地临时文件路径与对应任务提示词 |
 | 2. 图片编码为 data URL | `to_data_url()`（复用 `docs/learner_io.py`） | 校验文件可读并编码为带 MIME 前缀的 base64 `data:` URL |
-| 3. 发送图文请求 | `ask_vlm()` 内调用 `client.chat.completions.create()` | 构造含 `text` 与 `image_url` 的 `messages` 并记录起止耗时 |
-| 4. 校验并展示结果 | `first_message()` 与状态栏 | 检查非空文本及停止原因，保留截断回答并提示可能不完整 |
+| 3. 发送图文请求 | `_answers()` 内调用 `client.chat.completions.create()` | 构造含 `text` 与 `image_url` 的 `messages` 并记录起止耗时 |
+| 4. 校验并展示结果 | `first_message()` 或 `stream_text()` 与状态栏 | 检查非空文本及停止原因，保留截断回答并提示可能不完整 |
 
-### 核心源码拆解（摘自 `app.py`）
+### 检查流式回答到达了哪一步
 
-以下代码展示从图片路径到模型回答的主要步骤。
+默认的 `STREAM=0` 适用于只支持一次性回答的服务。如果后端是[第五章的 vLLM](../chapter5/第五章%20动手跑通你的第一个%20VLM.md#context-8192)，在第七章的 `.env` 中设好接口地址、模型名和 `STREAM=1`，再重启 Demo。下面的检查会发送四次模型请求，使用计费接口时会消耗额度。
+
+```bash
+python docs/chapter7/code/check_demo.py --port 7860 --stream
+```
+
+[实测记录](../experiments/single_gpu/extended/gradio.json)来自 Windows 上的 Gradio 5.50.0 与 gradio-client 1.14.0，后端是另一台 Linux 主机上的 Qwen3-VL-4B-Instruct。客户端上传合成图片并订阅 `/ask_vlm`。每次更新都应保留上一次的前缀，最后应收到完成状态，且答案必须包含指定证据。
+
+| 模式 | 要找的证据 | 本次文本更新次数 |
+| --- | --- | ---: |
+| 自由问答 | 柱状图的 `40` | 2 |
+| 截图报错分析 | `E_DB_CONNECT` | 48 |
+| 关键信息提取 | 含税总额 `58.60` | 145 |
+| 商品图卖点总结 | 商品名 `DESK ORGANIZER` | 77 |
+
+更新次数受分词和传输缓冲影响，无需与上表相同。命中商品名也不能证明所有卖点都能从图片推出。例如这次回答中“适合教学”的推断就值得单独核实。此处验收到 Gradio 的事件接口，页面布局还要单独查看。
+
+### 从增量到完整回答
+
+[app.py](./code/app.py) 把一次性回答与流式回答共用的部分放在 `_answers` 中。以下片段突出状态转换，省略请求构造和异常处理。
 
 ```python
-def ask_vlm(image_path: str, question: str, task_mode: str) -> tuple[str, str]:
-    if not image_path:
-        return "请先上传一张图片。", "状态：未执行"
-
-    start = time.perf_counter()
-    try:
-        client = OpenAI(base_url=_DEFAULT_BASE, api_key=os.getenv("OPENAI_API_KEY", "EMPTY"))
-        data_url = to_data_url(image_path)           # 本地图片 -> data:image/png;base64,...
-        prompt = build_prompt(task_mode, question)   # 按所选模式拼接提示词模板
-
-        response = client.chat.completions.create(
-            model=_DEFAULT_MODEL,
-            messages=[{
-                "role": "user",
-                "content": [
-                    {"type": "text", "text": prompt},
-                    {"type": "image_url", "image_url": {"url": data_url}},
-                ],
-            }],
-            max_tokens=256,
-        )
-        answer = first_message(response).content
-        if not isinstance(answer, str) or not answer.strip():
-            raise ValueError("接口未返回文本回答")
-        if getattr(response.choices[0], "finish_reason", None) == "length":
-            return answer, "状态：达到输出上限，回答可能不完整"
-        return answer, f"状态：已完成，模式={task_mode}，耗时={time.perf_counter() - start:.2f}s"
-    except Exception as exc:
-        return f"请求失败：{exc}", f"状态：失败，模式={task_mode}，耗时={time.perf_counter() - start:.2f}s"
-
-# 用 Gradio Blocks 把按钮点击绑定到 ask_vlm(inputs -> outputs)
-submit_btn.click(
-    fn=ask_vlm,
-    api_name="ask_vlm",
-    inputs=[image_input, question_input, task_mode],
-    outputs=[answer_output, status_output],
-)
+answer = ""
+for text, reason in stream_text(response):
+    if text:
+        answer += text
+        yield answer, "生成中"
+yield answer, "回答可能不完整" if reason == "length" else "已完成"
 ```
+
+[`stream_text`](../learner_runtime.py) 忽略只有角色或用量的块，要求流包含非空文本和明确的停止原因。网络中断时界面保留已收到的回答并标记失败。把 `MAX_TOKENS` 改成 1 再问错误码，可以观察截断与正常结束的区别。
 
 读懂这三步（`gr.Image(type="filepath")` 拿路径 → `to_data_url()` 编码发请求 → `submit_btn.click()` 绑定回调），你就能照着这套骨架自由加下拉框、多图上传或历史记录。
 

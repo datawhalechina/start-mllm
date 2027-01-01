@@ -217,6 +217,7 @@ def main() -> None:
                             }
                         ],
                         max_tokens=args.max_tokens,
+                        temperature=0.0,
                     )
                     if not response.choices:
                         raise ValueError("Model returned no choices.")

@@ -58,7 +58,17 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformer
 python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --route crop_zoom  --output output/docqa_crop.jsonl
 ```
 
-### 入口 C：本地单卡 24GB Linux GPU（`vLLM` 服务化）
+### 入口 C：Linux 16GB，先验证一次端到端请求
+
+[RTX 5060 Ti 实测与完整命令](./results/rtx5060ti_vllm/README.md#reproduce)使用 vLLM 0.14.1 和 BF16。启动脚本默认绑定回环地址。另开终端使用相同的 `MODEL_ID`，再运行下文的评测命令。
+
+```bash
+MODEL_ID=qwen4b bash docs/projects/docqa_flagship/serve_vllm_single_gpu.sh Qwen/Qwen3-VL-4B-Instruct
+# 第二个终端
+export OPENAI_BASE_URL=http://127.0.0.1:8000/v1 OPENAI_API_KEY=EMPTY MODEL_ID=qwen4b
+```
+
+### 入口 D：Linux 24GB，保留原始 vLLM 配方待验
 
 ```bash
 vllm serve Qwen/Qwen3-VL-4B-Instruct \
@@ -139,6 +149,58 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare \
 > - 引入问题关键词筛选（`--max-ocr-chars 900`，**逐页**字符预算）+ 图像最长边上限（`--max-image-side 1280`）+ 逐题 `empty_cache()` 后，**2 例 CUDA OOM（`docqa-013` / `docqa-014`）彻底清零**，峰值显存从 **`12067.1 MiB` 骤降至 `5056.0 MiB`（-58.1%）**，P95 延迟从 `94.8s` 降至 `36.0s`（-62.0%）。
 > - 筛选统计口径说明：归档 JSONL 的 `ocr_stats` 记录了每题筛选前后的块数与字符数（可确认 `docqa-013` 从 221 块筛至 28 块后正确答出 `CHK-7391`，且 `docqa-007`/`009` 保留了全部 OCR 块，无法仅凭块数确定错因）；由于未把筛选后的整段 OCR 原文落盘，若需逐字审计每一题的筛选保留率，可单独打印 `filter_ocr_blocks_for_question` 输出核对。
 
+<a id="pdf-4b"></a>
+### 在 16GB 单卡服务上回放两套 PDF
+
+这 7 份 PDF 共 10 页，每页只有一张图，没有可提取的文本层。页面按 150 DPI 渲染，在原尺寸上定位、裁剪或执行 RapidOCR，送给模型前再把每张输入图的长边限制为 1280 像素。OCR 按问题筛选，每页至多 900 个字符。定位与回答分别保留停止原因。
+
+| 数据集 | 整页 | 自主裁剪 | 真实 OCR | 相对整页，真实 OCR 新增 / 丢失命中 |
+| --- | ---: | ---: | ---: | ---: |
+| [扩展集](./results/rtx5060ti_vllm/4b/pdf/ext/) | 3/12 | 3/12 | 5/12 | +3 / −1 |
+| [冻结留出集](./results/rtx5060ti_vllm/4b/pdf/holdout/) | 2/8 | 4/8 | 6/8 | +4 / 0 |
+
+**先追查退步的题。** `pdf-ext-001` 的目标值是 `461.50`，整页回答正确，加上 OCR 后输出 `461.58`。参考值没出现在原始 OCR 文本中。这个线索能帮助排查识别环节，不能证明模型一定照抄了 OCR。扩展集的 12 个定位框中有 11 个通过解析，两阶段的命中题却和整页完全相同。框的格式合法，仍可能没有圈中关键数字。
+
+**不用显卡即可核对。** 在仓库根目录运行下列命令，再把 `holdout` 改成 `ext` 查看另一组。
+
+```bash
+P=docs/projects/docqa_flagship
+D="$P/results/rtx5060ti_vllm/4b/pdf/holdout"
+python "$P/run_docqa_benchmark.py" --compare "$D/results_full_page.jsonl" \
+  "$D/results_auto_crop.jsonl" "$D/results_real_ocr.jsonl"
+```
+
+**复跑实测。** 服务端采用[第五章的 8192 配置](../../chapter5/第五章%20动手跑通你的第一个%20VLM.md#context-8192)。客户端在独立环境中运行，默认地址为 `http://127.0.0.1:8000/v1`，可用 `OPENAI_BASE_URL` 指向转发端口。开始前核对服务地址，两套 PDF 测完共需 80 次模型请求，其中自主裁剪每题两次。
+
+```bash
+python -m pip install openai==2.54.0 Pillow==11.3.0 PyMuPDF==1.27.2.3 rapidocr-onnxruntime==1.4.4
+python docs/projects/docqa_flagship/run_pdf_benchmark.py --backend openai --model qwen4b \
+  --max-image-side 1280 --timeout 120 --output-dir output/pdf_4b
+```
+
+60 条最终答案均收到正常结束信号，定位另有 20 条。记录中的 `peak_vram_mb=null` 表示 HTTP 客户端拿不到服务端显存。耗时含跨机传输，期间还有其他请求，适合排查异常，不适合做独占性能比较。两套题规模都很小，特别是留出集每题就占 12.5 个百分点。
+
+#### 保留渲染尺寸，小字就一定更清楚吗？
+
+在前述 2048 调度预算下，首条未缩图请求超过两分钟仍未完成，已取消。接下来单独启动一组服务，把调度预算改为 4096，同时明确图像像素上下限。为隔离这两处变化，在同一个新服务上重跑全部 20 题的两种尺寸。服务端还会按像素预算缩放，`--max-image-side 0` 只关闭客户端缩图。
+
+```bash
+MODEL_ID=qwen4b MAX_MODEL_LEN=8192 MAX_BATCHED_TOKENS=4096 GPU_MEMORY_UTILIZATION=0.72 \
+  bash docs/projects/docqa_flagship/serve_vllm_single_gpu.sh Qwen/Qwen3-VL-4B-Instruct \
+  --enable-chunked-prefill --mm-processor-kwargs '{"min_pixels":65536,"max_pixels":1638400}'
+```
+
+```bash
+# 另一个终端
+for side in 0 1280; do
+  python docs/projects/docqa_flagship/run_pdf_benchmark.py --backend openai --model qwen4b \
+    --routes full_page --max-image-side "$side" --timeout 25 --output-dir "output/pdf_4096_$side"
+done
+```
+
+- [扩展集](./results/rtx5060ti_vllm/4b/pdf/resolution/ext/)的两组都是 3/12。保留渲染尺寸后，`pdf-ext-007` 从错变对，`pdf-ext-001` 从对变错。首题单独检查时，提示从 1238 增至 1642 个 token，金额从正确的 `461.50` 变成了 `881.50`。
+- [留出集](./results/rtx5060ti_vllm/4b/pdf/resolution/holdout/)从 2/8 增至 3/8，多答对了 `holdout-004`。40 条请求全部正常结束。两组都只跑整页路线，不能推断其他路线也会有相同变化。
+
 ### 启动端到端 PDF 拆页与路线对比 Web Demo（12 题 PDF 扩展集 + OCR 证据追踪实测）
 
 从根目录运行 `python docs/projects/docqa_flagship/run_pdf_benchmark.py` 可复跑两套 PDF 三路线，默认写入 `output/pdf_replay`。计时从拆页完成后开始，包含 OCR 和定位。
@@ -187,13 +249,15 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 > - 24 条输出已人工核对。OCR 归因仅按字符串命中和计算题标记生成，不能证明因果。示例中 `holdout-006`（`550` 匹配 `550.0`）与 `holdout-007`（`75` 匹配 `75.0`）均正确判分；跨页计算错题 `holdout-007`（`real_ocr` 误算为 `17.5`）按规则标为 `computed_reasoning_error` 而非误怪 OCR 引擎。
 > - `real_ocr` 其余 3 错题归因：`holdout-001/002` 为 `filter_dropped_evidence`（逐页 900 字符预算裁掉 `AST-018` 行），`holdout-005` 为 `ocr_engine_error`（RapidOCR 误识 `SVT→SUT`）；同时 `auto_crop` 救回了跨页差值 `holdout-007`，`real_ocr` 救回了第 2 页微缩签批码 `holdout-008`（`ENR-6590-D3`），再次验证两者在 8GB 显卡上形成互补。
 
-#### 2）24GB 单卡 `Qwen/Qwen3-VL-4B-Instruct`（`vLLM` 路线，🚧 待 24GB Linux 单卡实跑回填）
+#### 2）RTX 5060 Ti 16GB，Qwen3-VL-2B 与 4B
 
-| 路线 | 总准确率 | `plain_text` | `dense_table` | `scanned_doc` | `cross_page` | P50 (ms) | P95 (ms) | 峰值显存 |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `full_page`（整页图像） | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
-| `ocr_assist`（OCR 文本辅助） | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
-| `crop_zoom`（按需裁剪放大） | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
+[五路线全量记录](./results/rtx5060ti_vllm/README.md#docqa)各有 16 条。4B 的整页和自动裁剪分别通过 14 和 16 题，P95 从 2502 增至 3490 ms。2B 则从 12 题降到 11 题。自动裁剪要先定位再回答，即便解析出了合法框，也要看框是否截全证据。
+
+实测给每次生成 128 个 token。用 `--max-tokens` 显式设定预算，定位和回答分别计数。比较 `finish_reason` 与 `locate_finish_reason` 后再检查错题。重复实验用新输出名，需要替换旧结果时传入 `--overwrite`。
+
+#### 3）24GB 单卡 Qwen3-VL-4B-Instruct
+
+此配置仍待实测。提交记录时请报告同版评测集的五条路线，包含 `fine_print_hard` 四题，以及服务配置、端到端 P50/P95 和显存测量口径。
 
 ---
 
@@ -208,7 +272,7 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests
 # 真实单卡压测（并发 1 / 4 / 8 各跑一组并保留原始 JSONL）
 python docs/projects/docqa_flagship/benchmark_vllm_load.py \
   --image docs/projects/docqa_flagship/images/invoice_table_p1.png \
-  --num-requests 20 --concurrency 4 \
+  --warmup 2 --num-requests 20 --max-tokens 32 --concurrency 4 \
   --output docs/projects/docqa_flagship/vllm_load_c4.jsonl
 ```
 
@@ -216,9 +280,10 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py \
 | --- | ---: | ---: | ---: | ---: | --- | --- | --- | ---: |
 | RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=2`) | 1（串行） | 20 | `0.0%` | `1.17` | `0.0 / 0.0` | `828.7 / 928.2` | `834.7 / 932.8` | `4154.7 MiB` |
 | RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=2`) | 2（并发 2） | 20 | `0.0%` | `1.18` | `839.3 / 916.6` | `844.5 / 924.5` | `1659.9 / 1816.9` | `4154.7 MiB` |
+| [RTX 5060 Ti 16GB · vLLM 0.14.1](./results/rtx5060ti_vllm/README.md#load)（Qwen3-VL-4B） | 4 | 20 | 0.0% | 17.84 | 无 | 无 | 199.2 / 272.0 | 未采集 |
 | 24GB Linux 单卡 · `vLLM`（`Qwen3-VL-4B`） | 1 / 4 / 8 | 20 | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
 
-> 上表为修复后重新实测，每组预热 2 次，生成上限 32。修复后仅支持同名模型、1～256 个新 token、温度 0 和非流式请求。显存为进程累计峰值。
+> 每组预热 2 次，生成上限 32。表中 4060 的教学 HTTP 服务仅支持同名模型、1～256 个新 token、温度 0 和非流式请求。显存为进程累计峰值。vLLM 另记录输出 token 数、吞吐和长度截断。
 >
 > 本机 HTTP 压测逐请求日志与整轮汇总 JSON（含 `wall_seconds`、`warmup_requests` 与配置，可直接复算 QPS）已完整归档：[load_c1.jsonl](./results/rtx4060_http_load/load_c1.jsonl) · [load_c1.summary.json](./results/rtx4060_http_load/load_c1.summary.json) · [load_c2.jsonl](./results/rtx4060_http_load/load_c2.jsonl) · [load_c2.summary.json](./results/rtx4060_http_load/load_c2.summary.json)；完整离线实操步骤见 [可离线本地实验讲义](../OFFLINE_LAB_MANUAL.md)。
 

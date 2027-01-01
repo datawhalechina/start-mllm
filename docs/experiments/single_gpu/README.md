@@ -1,6 +1,6 @@
 # 从合成样本到真实权重的复现实验
 
-2026-12-31，代码版本 `761d016feeb622f965d5bb1126896cce1a86a945`。下面每组记录只回答一个有限的问题。合成图片与合成语音都没有覆盖真实用户的数据分布。
+2026-12-31，首轮代码版本 `761d016feeb622f965d5bb1126896cce1a86a945`。下面每组记录只回答一个有限的问题。合成图片与合成语音都没有覆盖真实用户的数据分布。
 
 | 要核对什么 | CPU 记录 | RTX 5060 Ti 记录 | GPU 峰值分配 |
 | --- | --- | --- | ---: |
@@ -10,7 +10,47 @@
 
 峰值用各自独立进程的 `torch.cuda.max_memory_allocated()` 记录，含模型权重和计算张量，不含驱动、CUDA 上下文和缓存分配器保留的空闲块。不能据此直接推算最低显存。固定种子后，不同设备的随机数流和低精度算子仍可能不同。CPU 与 GPU 的 20 步投影距离分别为 0.06162 和 0.08412，均低于各自的 5 步结果。
 
-## 环境与权重
+## 第二轮，单卡能支持哪些实际任务？
+
+同日使用相同硬件和驱动。第二轮模型端使用 Python 3.12.3、PyTorch 2.9.1+cu128、Transformers 4.57.6、Accelerate 1.12.0、PEFT 0.18.0、NumPy 2.2.6 和 Pillow 11.3.0。各实验的版本以本表和对应章节为准。生成音频仅在本机回听，仓库保留输入与输出 PCM 摘要。
+
+| 问题 | 代码版本与复现入口 | 核对材料 |
+| --- | --- | --- |
+| 三款模型看同一张图，各要多少显存 | `699eb3f`，[原生推理](../../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native) | [设备、长度和输出](../../projects/docqa_flagship/results/rtx5060ti_vllm/native.json) |
+| 并发与切图能改善什么 | `12d2ce9`，[本地 vLLM](../../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#reproduce) | 2 个模型 × 5 条路线 × 16 题，另有 120 条固定负载和 2B 长回答复测 |
+| 选项顺序与评分规则是否影响结果 | `d778a2d`，[选项轮换](../../chapter6/第六章%20评测体系与工程选型.md#rotated-mcq) | [2B](../../projects/docqa_flagship/results/rtx5060ti_vllm/2b/score_mcq.json) 与 [4B](../../projects/docqa_flagship/results/rtx5060ti_vllm/4b/score_mcq.json) |
+| 抽取结果为何又被改写 | `9aafc88` → `3d52166`，[工具调用](../../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md#receipt-ocr) | [两版 Agent 的问题、调用和工具证据](./receipt_tools.json) |
+| 4B 教学脚本的训练能否重载 | `856d716`，[第 4 章](../../chapter4/第四章%20数据、训练与微调.md) | [重载差异与峰值显存](./lora_4b_excerpt.txt) |
+| 框架训练能否导出再服务 | `e912889` 数据转换，`0c24a08` 核对处理器，[Extra04](../../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) | [训练日志](./swift_4b.jsonl)、[重载与合并](./swift_reload.json)、[六题复核](../../projects/RECEIPT_LAB.md) |
+| 输出声音是否遵守单词要求 | `37bd996`，[语音输出与回听](../../Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#speech-output) | [原始波形指标](./omni_speech.json)、[句号停止后](./omni_period.json) |
+| 多久能交付首包，之后会不会断音 | `e49a875` 单词、`55aaa8a` 整句，[逐包解码](../../Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#streaming-pcm) | [10 组分包、整段与回听记录](./speech/README.md)，含首包时间、预计停顿和逐包摘要 |
+| 词序不变，只交换音量能答对吗 | `b5f164b`，[响度对照](../../Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#word-levels) | [8 段语音](./speech/levels.json)中有 7 次选了第一个词 |
+| NF4 能否重载 | `e912889` 数据转换，[ms-swift 3.12.6 与 bitsandbytes 0.49.1](../../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-run) | [训练两步](./swift_qlora.jsonl)和[回答](./qlora_reload.json) |
+| 扩散条件改变了哪些区域 | `3c5da21`，[五条指令](../../Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md#condition-probe) | [1 步](./condition_1.json)与 [10 步](./condition_10.json)的潜变量差值 |
+| 生成图像满足了哪些要求 | `4616091`，[解码与复算](../../Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md#decoded-review) | [原图、空指令和五组逐图对照](./visual/README.md)，同时检查改动和保留项 |
+| MiniLLaVA 模型能否保存和续训 | `3856f9d`，单独执行下列三条 GPU 冒烟命令 | [保存、重载与续训记录](./mini_reload.txt) |
+
+```bash
+python docs/chapter11/code/mini_llava.py --stage1-epochs 4 --stage2-epochs 10 --save-dir output/preflight_minillava_ckpt
+python docs/chapter12/code/ddp_minillava_train.py --epochs 4 --save-dir output/preflight_ch12_ckpt
+python docs/chapter12/code/ddp_minillava_train.py --epochs 2 --resume-from output/preflight_ch12_ckpt --save-dir output/preflight_ch12_ckpt_resumed
+```
+
+第 11 章的 40 张合成图中，交换视觉输入后预测标签变化 40 次，保存重载的最大差值为零。第 12 章按 `world=1` 训练，留出损失从 0.1653 降到 0.0675。多卡同步和跨机通信仍需单独验证。
+
+## 继续复现，哪些任务可以在 16GB 上完成？
+
+| 场景 | 复现入口与观察 |
+| --- | --- |
+| 接口与应用 | [实测长输入和截断](../../chapter5/第五章%20动手跑通你的第一个%20VLM.md#context-8192)和 [Gradio 四种模式的逐次更新统计](./extended/gradio.json) |
+| 完整公开评测 | [OCRBench v1 双提示词对照](../../chapter6/第六章%20评测体系与工程选型.md#ocrbench-v1)，两组各 1000 题，评分规则改变了排序 |
+| 文档问答 | [PDF 三路线与分辨率对照](../../projects/docqa_flagship/README.md#pdf-4b)，60 条主实验答案，40 条分辨率对照答案 |
+| 训练和重载 | [8B NF4 配方](../../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b)，10 条样本，3 次更新，首个答案位置的重载误差为 0 |
+| 分布式数值检查 | [FSDP2](../../chapter12/第十二章%20经典模型复现与多卡分布式训练.md#fsdp-parity) 用双进程 CPU 验分片，单卡走 NCCL，尚缺真实多卡实测 |
+
+以上实验分时使用一张 RTX 5060 Ti。先停止 vLLM，再运行 8B 训练，释放训练进程后才独立加载适配器。推理和训练的预算不能直接相加后假设可同时运行。
+
+## 首轮环境与权重
 
 - CPU 端为 Windows 11、Core i7-1185G7、Python 3.12.16、PyTorch 2.6.0+cpu。语音由 Windows PowerShell 5.1 与 Microsoft Zira Desktop 生成，未录音。
 - 单卡端为 Ubuntu 24.04、GeForce RTX 5060 Ti（16,311 MiB）、驱动 595.99.02、Python 3.12.3、PyTorch 2.9.1+cu128、torchvision 0.24.1+cu128。训练还使用 PEFT 0.18.0、Accelerate 1.12.0。
