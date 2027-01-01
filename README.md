@@ -127,16 +127,17 @@
 
 ### 核心贡献者
 
-| 姓名 | 职责 | 简介 |
-| :---- | :---- | :---- |
-| [ZXJC-niusile](https://github.com/ZXJC-niusile) | 项目负责人 / 核心作者 | 和大家一起学习多模态大模型，把复杂知识拆成能读懂、能跑通的教程 |
+| 头像 | 姓名 | 职责 | 简介 |
+| :---: | :---- | :---- | :---- |
+| <img src="https://github.com/ZXJC-niusile.png?size=64" width="40" height="40" alt="ZXJC-niusile"> | [ZXJC-niusile](https://github.com/ZXJC-niusile) | 项目负责人 / 核心作者 | 和大家一起学习多模态大模型，把复杂知识拆成能读懂、能跑通的教程 |
+| <img src="https://github.com/Micheal024.png?size=64" width="40" height="40" alt="Micheal024"> | [Micheal024](https://github.com/Micheal024) | 核心贡献者 | Datawhale 成员，WiCi 开发者生态运营 |
 
 ### 社区贡献者
 
 感谢每一位为本项目提交 PR、反馈问题或补充实验的社区同学！
 
 <a href="https://github.com/datawhalechina/start-mllm/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=datawhalechina/start-mllm" alt="Start-MLLM contributors" />
+  <img src="https://contrib.rocks/image?repo=datawhalechina/start-mllm&columns=12" alt="Start-MLLM contributors" />
 </a>
 
 ## Star History
