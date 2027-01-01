@@ -20,10 +20,7 @@
 import json
 from pathlib import Path
 
-import torch
-from peft import LoraConfig, get_peft_model
 from PIL import Image
-from transformers import AutoModelForImageTextToText, AutoProcessor, TrainingArguments, Trainer, set_seed
 
 
 # ======================== 用户配置区 ========================
@@ -152,7 +149,7 @@ def collate_fn(batch, processor):
     return inputs
 
 
-class SimpleMultimodalDataset(torch.utils.data.Dataset):
+class SimpleMultimodalDataset:
     """极简 Dataset，返回格式化后的单条样本。"""
     def __init__(self, samples: list[dict]):
         formatted = [format_for_qwen25vl(s) for s in samples]
@@ -172,6 +169,8 @@ class SimpleMultimodalDataset(torch.utils.data.Dataset):
 
 def verify_adapter(model, processor, item, adapter_dir):
     """同一基座上对照禁用、训练后、从磁盘重载三种状态，检查首个答案 token 的整行 logits。"""
+    import torch
+    from transformers import AutoProcessor
     def next_logits(current_processor):
         model.eval()
         batch = collate_fn([item], current_processor)
@@ -199,6 +198,9 @@ def verify_adapter(model, processor, item, adapter_dir):
 
 def load_base_model(model_id, *, nf4=False):
     """训练和冷启动评测使用同一套基座加载参数。"""
+    import torch
+    from transformers import AutoModelForImageTextToText
+
     load_options = {}
     if nf4:
         import bitsandbytes as bnb
@@ -262,6 +264,10 @@ def main(argv=None):
     if args.dry_run:
         print(f"[LoRA dry-run] validated {len(dataset)}/{len(raw_samples)} samples from {DATA_PATH}")
         return
+
+    import torch
+    from peft import LoraConfig, get_peft_model
+    from transformers import AutoProcessor, TrainingArguments, Trainer, set_seed
 
     if not args.overwrite and (OUTPUT_DIR / "lora_adapter").exists():
         raise FileExistsError(f"LoRA adapter already exists: {OUTPUT_DIR / 'lora_adapter'}; pass --overwrite or use a fresh --output-dir")

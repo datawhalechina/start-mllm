@@ -142,11 +142,17 @@ def build_release_bundle(
                 "expected_pred_label": pred_name,
             })
 
+        cifar_root = Path(cifar10_dir)
+        uses_parquet = (
+            (cifar_root / "train-00000-of-00001.parquet").is_file()
+            and (cifar_root / "test-00000-of-00001.parquet").is_file()
+        )
         manifest = {
             "package": f"minillava-cifar10-v{version}",
             "version": version,
             "dataset": {
-                "name": "CIFAR-10 (uoft-cs/cifar10)",
+                "name": "CIFAR-10",
+                "loader": "parquet" if uses_parquet else "torchvision",
                 "training": training,
             },
             "single_image_infer_command": "python docs/chapter11/code/infer_minillava.py --ckpt ./ckpt --image ./samples/sample_3_airplane.png",

@@ -195,7 +195,7 @@ python docs/chapter8/app/agent_workflow_demo.py
 <a id="receipt-ocr"></a>
 #### 真实工具调用与遮挡反例
 
-按[16GB 服务说明](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#reproduce)启动支持工具调用的 vLLM 服务。客户端需安装 `rapidocr-onnxruntime==1.4.4`。以下命令从仓库根目录执行。
+按[16GB 服务说明](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#reproduce)启动支持工具调用的 vLLM 服务。客户端需额外安装 `rapidocr-onnxruntime>=1.4.0`（归档实测版本 `1.4.4`）。以下 Bash 命令从仓库根目录执行（Windows PowerShell 请将 `export KEY=VAL` 改为 `$env:KEY="VAL"`）：
 
 ```bash
 python docs/chapter4/code/create_placeholder_images.py
@@ -204,9 +204,9 @@ export AGENT_RECEIPT_OCR=1 IMAGE_PATH=docs/chapter4/code/images/sample_receipt.p
 export QUESTION='请调用 structured_extract 工具提取商户名、日期、总金额，只列工具提取的值，缺失金额请明确说明，不要推算。'
 python docs/chapter8/app/agent_workflow_v2.py
 
-# 从同一模板生成总额不可见的小票，保留小计和税额
-python -c "import sys; sys.path.insert(0, 'docs'); from sample_images import render_receipt; open('hidden.png', 'xb').write(render_receipt(2, hide_total=True))"
-IMAGE_PATH=hidden.png python docs/chapter8/app/agent_workflow_v2.py
+# 从同一模板生成总额不可见的小票（写入 output/，避免污染仓库根目录）
+python -c "import pathlib, sys; sys.path.insert(0, 'docs'); from sample_images import render_receipt; p = pathlib.Path('output/hidden.png'); p.parent.mkdir(exist_ok=True); p.write_bytes(render_receipt(2, hide_total=True))"
+IMAGE_PATH=output/hidden.png python docs/chapter8/app/agent_workflow_v2.py
 ```
 
 [看 2B 的前后轨迹](../experiments/single_gpu/receipt_tools.json)。第一次工具已将总额标为 `null`，模型仍给出 58.60，恰好等于小计 55.28 加税额 3.32。这不符合“提取原文”的要求。现在启用 OCR 且模型调用抽取工具后，程序直接用[证据与模板](./app/receipt_ocr.py)拼出最终回答，缺失项写“未识别”。同轮其他工具的结果保留在 `tool_outputs`。
@@ -215,9 +215,9 @@ IMAGE_PATH=hidden.png python docs/chapter8/app/agent_workflow_v2.py
 
 验收时先检查 `tool_calls` 和 `tool_outputs` 中是否真的有抽取，再对照 `values`、`evidence` 和 `final_answer`。若模型直接回答，未执行工具，就没有字段证据。脚本的 `status=ok` 只说明调用流程结束。
 
-#### 核心协议代码拆解（摘自 `agent_workflow_v2.py`）
+#### 核心协议代码示意（对应 `agent_workflow_v2.py`）
 
-以 `crop_image` 为例，在 OpenAI 兼容协议里声明工具并触发主动裁剪循环，只需要这两段核心结构：
+以 `crop_image` 为例，在 OpenAI 兼容协议里声明工具并触发主动裁剪循环的核心结构如下（实际实现见 `agent_workflow_v2.py` 的 `_append_tool_messages`）：
 
 ```python
 # 1) 声明工具 JSON Schema，传给 chat.completions.create(..., tools=TOOLS, tool_choice="auto")
@@ -236,13 +236,13 @@ TOOLS = [{
     },
 }]
 
-# 2) 模型返回 tool_calls 后，本地执行裁剪，再把 tool 结果与放大图一起回传给下一轮模型
-messages.append({"role": "tool", "tool_call_id": tc["id"], "content": json.dumps(tool_result, ensure_ascii=False)})
+# 2) 模型返回 tool_calls 后，本地执行裁剪，再把 tool 结果（已是 JSON 字符串）与放大图回传下一轮模型
+messages.append({"role": "tool", "tool_call_id": out["tool_call_id"], "content": out["output"]})
 if extra_image_url:
     messages.append({
         "role": "user",
         "content": [
-            {"type": "text", "text": "这是刚裁剪放大的局部区域，请结合细节继续回答："},
+            {"type": "text", "text": "以下是刚才 crop_image 裁剪得到的局部放大图，请结合原图继续分析："},
             {"type": "image_url", "image_url": {"url": extra_image_url}},
         ],
     })
@@ -282,6 +282,20 @@ python -m unittest discover -s docs/chapter8/app -p "test_agent_workflow.py" -v
 
 把 `ADD USD` 交给[计算函数](../projects/evidence_lab/calculator.py)，再故意送入 `USD ADD`、重复页、不同币种、同页两个候选值。错误输入应停止执行。即使格式合法，模型仍可能选错加减号，最终要与独立结果核对。
 
+### 参考项目实测：三路径视觉 Agent 对照（RTX 4060 8GB，2026-12-08）
+
+配套脚本 [visual_agent_reference.py](./app/visual_agent_reference.py)（运行需额外安装 `pymupdf`、`torch`、`transformers` 与 `rapidocr-onnxruntime`，支持 `--mock` 离线演练）在 4 道冻结留出题（含 1 道小字表格回归难例、1 道低清扫描证号、2 道跨页题）上用 `Qwen/Qwen3-VL-2B-Instruct`（`1280px`）对比了三条路径，完整工具轨迹已归档至 [rtx4060_visual_agent_traces.jsonl](./app/results/rtx4060_visual_agent_traces.jsonl)：
+
+| 题目 | `direct_answer`（1 步直答） | `locate_and_crop`（2 步定位裁剪） | `locate_fail_fallback`（强制定位失败→降级 OCR） |
+| --- | :---: | :---: | :---: |
+| `holdout-001`（小字表格回归难例） | ❌ `1049.30` (`2.1s`) | ❌ `1049.50` (`5.0s`) | ❌ `1070.00` (`9.0s`) |
+| `holdout-004`（低清扫描证书号） | ❌ `CAL-3959-M7` (`1.1s`) | ✅ `CAL-3958-N7` (`3.4s`) | ✅ `CAL-3958-N7` (`8.8s`) |
+| `holdout-007`（跨页差值 `312.5-237.5`） | ❌ `18.0` (`2.1s`) | ✅ `75` (`9.1s`) | ❌ `17.5` (`17.0s`) |
+| `holdout-008`（第 2 页微缩签批码） | ❌ `EMR-6598-03` (`2.3s`) | ❌ `ENR-6598-03` (`6.0s`) | ✅ `ENR-6590-D3` (`8.5s`) |
+| **总分** | **0/4** | **2/4** | **2/4** |
+
+- **关键观察**：直答 0/4；定位裁剪与失败降级 OCR（通过注入无效定位触发）各救回 2/4 且在两道跨页题上互补（`007` vs `008`），定位失败时安全降级、无死循环。
+
 ## 九、章末练习
 
 本节围绕感知错误、工具选择和失败处理整理工作流，并与第六章记录的失败模式对应。
@@ -307,27 +321,11 @@ python -m unittest discover -s docs/chapter8/app -p "test_agent_workflow.py" -v
 - **常见报错排查**：
   1. 多轮工具调用死循环：必须设置 `max_steps` 上限，并在达到上限后强制汇总已有观测返回降级答复。
   2. 裁剪框越界或坐标系混用（`0..1` 与 `0..1000`）：解析模型输出坐标时须做归一化兼容与 `[0, 1]` 截断保护。
-- **进阶改动**：在 `agent_workflow_v2.py` 中新增一个本地 OCR 工具分支，并记录每次工具调用的输入参数、状态码与耗时。
+- **进阶改动**：在 `agent_workflow_v2.py` 现有 `crop_image` 与 `structured_extract` 基础上新增一个字段校验/单位换算工具，并记录每次工具调用的输入参数、状态码与耗时。
 
 </details>
 
 ## 十、本章小结
-
-### 参考项目实测：三路径视觉 Agent 对照（RTX 4060 8GB，2026-12-08）
-
-配套脚本 [visual_agent_reference.py](./app/visual_agent_reference.py) 在 4 道冻结留出题（含 1 道小字表格回归难例、1 道低清扫描证号、2 道跨页题）上用 `Qwen/Qwen3-VL-2B-Instruct`（`1280px`）对比了三条路径，完整工具轨迹已归档至 [rtx4060_visual_agent_traces.jsonl](./app/results/rtx4060_visual_agent_traces.jsonl)：
-
-| 题目 | `direct_answer`（1 步直答） | `locate_and_crop`（2 步定位裁剪） | `locate_fail_fallback`（强制定位失败→降级 OCR） |
-| --- | :---: | :---: | :---: |
-| `holdout-001`（小字表格回归难例） | ❌ `1049.30` (`2.1s`) | ❌ `1049.50` (`5.0s`) | ❌ `1070.00` (`9.0s`) |
-| `holdout-004`（低清扫描证书号） | ❌ `CAL-3959-M7` (`1.1s`) | ✅ `CAL-3958-N7` (`3.4s`) | ✅ `CAL-3958-N7` (`8.8s`) |
-| `holdout-007`（跨页差值 `312.5-237.5`） | ❌ `18.0` (`2.1s`) | ✅ `75` (`9.1s`) | ❌ `17.5` (`17.0s`) |
-| `holdout-008`（第 2 页微缩签批码） | ❌ `EMR-6598-03` (`2.3s`) | ❌ `ENR-6598-03` (`6.0s`) | ✅ `ENR-6590-D3` (`8.5s`) |
-| **总分** | **0/4** | **2/4** | **2/4** |
-
-- **关键观察**：这 4 题为选定样例，降级路径通过注入无效定位结果触发，不能估计实际失败率。直答 0/4；定位裁剪与失败降级 OCR 各救回 2/4 且在两道跨页题上严格互补（`007` vs `008`）；定位失败时安全降级、无死循环。
-
----
 
 - 多模态输入提供视觉证据，感知结果仍需要检查。
 - 根据任务选择直接回答、固定工作流或动态工具决策，并比较其实际收益。

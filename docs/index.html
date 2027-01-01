@@ -51,7 +51,31 @@
       },
       mermaidConfig: {
         querySelector: '.mermaid'
-      }
+      },
+      plugins: [
+        function rewriteNonMarkdownLinks(hook) {
+          var repoBase = 'https://github.com/datawhalechina/start-mllm';
+          var fileExt = /\.(?:py|ipynb|json|jsonl|csv|txt|pdf|sh|ps1|example|png|jpg|jpeg|webp)$/i;
+          hook.doneEach(function () {
+            var root = document.querySelector('.markdown-section');
+            if (!root) return;
+            root.querySelectorAll('a[href^="#/"]').forEach(function (a) {
+              var href = a.getAttribute('href');
+              var rawPath = href.slice(2).split('?')[0].split('#')[0];
+              if (!rawPath || /\.md$/i.test(rawPath) || /\.html$/i.test(rawPath)) return;
+              if (fileExt.test(rawPath)) {
+                a.setAttribute('href', repoBase + '/blob/main/docs/' + rawPath);
+                a.setAttribute('target', '_blank');
+                a.setAttribute('rel', 'noopener');
+              } else if (/\/$/.test(rawPath) && !/^README/i.test(rawPath)) {
+                a.setAttribute('href', repoBase + '/tree/main/docs/' + rawPath.replace(/\/+$/, ''));
+                a.setAttribute('target', '_blank');
+                a.setAttribute('rel', 'noopener');
+              }
+            });
+          });
+        }
+      ]
     };
   </script>
   <!-- Upgrade these pinned versions together after checking diagrams, search and navigation. -->

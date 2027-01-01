@@ -1,5 +1,11 @@
 # 第十一章：从零搭建 MiniViT / MiniCLIP / MiniLLaVA 依赖
 torch>=2.5.0
-# 可选（仅运行 CIFAR-10 外部数据集加载时需要；仓库内置合成数据集不依赖 torchvision）
-torchvision>=0.20.0
+numpy>=1.26.0
 pillow>=10.0.0
+# 可选（使用 torchvision 自动下载 CIFAR-10 时安装）
+torchvision>=0.20.0
+# 可选（本地 Parquet 镜像加载 CIFAR-10 时额外安装）
+# pyarrow>=18.0.0
+# 可选（运行 hf_export_minillava.py 或 package_minillava_release.py 时额外安装）
+# transformers>=4.57.0
+# safetensors>=0.4.0

@@ -25,7 +25,7 @@ def estimate_static_memory_gb(num_params_billions: float, *, zero_stage: int, wo
     """
     if num_params_billions <= 0 or world_size <= 0 or zero_stage not in (0, 1, 2, 3):
         raise ValueError("参数规模、world_size 须为正数，zero_stage 须在 0..3")
-    # 1B 参数 * 1 byte ≈ 1e9 / 1024^3 GB ≈ 0.9313 GB
+    # 1B 参数 * 1 byte = 1e9 / 1024^3 GiB ≈ 0.9313 GiB
     scale = num_params_billions * (1e9 / (1024**3))
     w_gb = 2.0 * scale
     g_gb = 2.0 * scale
@@ -80,7 +80,7 @@ def main() -> None:
     assert len(audit_llava15_repro(bad)) == 3
     assert audit_llava15_repro(good) == []
 
-    print(f"7B 8-GPU static GB: ZeRO-0={s0:.1f}, ZeRO-1={s1:.1f}, ZeRO-2={s2:.1f}, ZeRO-3={s3:.1f}")
+    print(f"7B 8-GPU static GiB: ZeRO-0={s0:.1f}, ZeRO-1={s1:.1f}, ZeRO-2={s2:.1f}, ZeRO-3={s3:.1f}")
     print("repro audit good cfg warnings:", json.dumps(audit_llava15_repro(good)))
     print("self-test: PASS (global BS conservation, ZeRO memory model, LLaVA-1.5 repro audit)")
 

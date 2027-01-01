@@ -49,6 +49,8 @@ pip install -r docs/chapter7/code/requirements.txt
 OPENAI_BASE_URL=http://127.0.0.1:8000/v1
 OPENAI_API_KEY=EMPTY
 MODEL_ID=your-vlm
+MAX_TOKENS=256
+STREAM=0
 GRADIO_SERVER_NAME=127.0.0.1
 GRADIO_SERVER_PORT=7860
 DEFAULT_MODE=自由问答
@@ -62,7 +64,7 @@ DEFAULT_MODE=自由问答
 python docs/chapter7/code/app.py
 ```
 
-运行后会启动本地页面。页眉和终端会显示当前 `OPENAI_BASE_URL` 与 `MODEL_ID`，修改 `.env` 后请重启进程。上传图片后可以试试下面几个问题。
+运行后会启动本地页面。页眉和终端会显示当前 `MODEL_ID`，修改 `.env` 后请重启进程。上传图片后可以试试下面几个问题。
 
 - 请描述这张图的主要内容
 - 这张截图里报了什么错误
@@ -101,7 +103,7 @@ python docs/chapter7/code/check_demo.py --port 7860
 
 ### 检查流式回答到达了哪一步
 
-默认的 `STREAM=0` 适用于只支持一次性回答的服务。如果后端是[第五章的 vLLM](../chapter5/第五章%20动手跑通你的第一个%20VLM.md#context-8192)，在第七章的 `.env` 中设好接口地址、模型名和 `STREAM=1`，再重启 Demo。下面的检查会发送四次模型请求，使用计费接口时会消耗额度。
+默认的 `STREAM=0` 适用于只支持一次性回答的服务。如果后端是[第五章的 vLLM](../chapter5/第五章%20动手跑通你的第一个%20VLM.md#context-8192)，在第七章的 `.env` 中设好接口地址、模型名和 `STREAM=1`，再重启 Demo 并执行流式检查（发送 4 次请求）：
 
 ```bash
 python docs/chapter7/code/check_demo.py --port 7860 --stream
@@ -116,7 +118,7 @@ python docs/chapter7/code/check_demo.py --port 7860 --stream
 | 关键信息提取 | 含税总额 `58.60` | 145 |
 | 商品图卖点总结 | 商品名 `DESK ORGANIZER` | 77 |
 
-更新次数受分词和传输缓冲影响，无需与上表相同。命中商品名也不能证明所有卖点都能从图片推出。例如这次回答中“适合教学”的推断就值得单独核实。此处验收到 Gradio 的事件接口，页面布局还要单独查看。
+更新次数受分词和传输缓冲影响，无需与上表相同。命中商品名也不能证明所有卖点都能从图片推出（例如回答中“适合教学”的推断仍需人工核实）。
 
 ### 从增量到完整回答
 
@@ -179,7 +181,7 @@ def parse_and_validate_receipt(raw_text: str) -> tuple[dict | None, str]:
 
 比较修改前后的模板时，使用相同的图片和问题，并记录模板版本、模型与生成参数、原始回答、解析结果和失败原因。现有页面显示的耗时和状态可供观察，但不会自动形成这些持久记录。
 
-这样，第六章的失败样本能用于检查这次扩展是否改善了字段抽取；第九章的服务记录则帮助区分模型回答错误与请求链路故障。多图和多轮历史可在任务确有需要时另行扩展，不必同时加入。
+这样，第六章的失败样本能用于检查这次扩展是否改善了字段抽取；第九章的服务记录则帮助区分模型回答错误与请求链路故障。
 
 ### 复现一个很像模型幻觉的界面错误
 

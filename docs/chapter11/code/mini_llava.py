@@ -467,6 +467,8 @@ model = MiniLLaVA.from_pretrained("path/to/checkpoint", map_location="cpu").eval
             resume_dir = Path(args.resume_from)
             model = MiniLLaVA.from_pretrained(resume_dir, map_location=device).to(device)
             state_path = resume_dir / "training_state.pt"
+            if not state_path.is_file():
+                parser.error(f"续训需要完整训练检查点中的 training_state.pt，未在 {resume_dir} 找到")
             resumed_state = torch.load(state_path, map_location=device, weights_only=True)
             if "stage1_epochs" not in resumed_state or "stage2_epochs" not in resumed_state:
                 parser.error("需要第十一章的两阶段训练状态。第十二章的检查点请用 ddp_minillava_train.py 续训。")

@@ -4,8 +4,6 @@
 
 > **先修分工**：若此前只在文本 LLM 上动手实现过组件，可先按 [前言](../前言.md#advanced-build-route) 配合 Datawhale [happy-llm](https://github.com/datawhalechina/happy-llm) 熟悉手写 `RMSNorm / RoPE / GQA / SwiGLU` 与分词器；本章把这套现代语言解码器同构移植进来，再亲手把视觉分支接通。
 
-> 恢复时轮数表示追加训练量。已进入第二阶段时自动跳过第一阶段，需保留 training_state.pt 和原解冻配置。下文训练表保留旧版记录，旧版续训曾重新进入第一阶段。
-
 ## 一、学习目标与环境准备
 
 学完本章，你应当独立做到：
@@ -206,10 +204,10 @@ CIFAR-10 检查点有 10 个类别，评测留出集时须指定 `--cifar10-dir`
 
 ### 可选实验 · 导出前后能否得到同一组预测
 
-若要使用 Transformers 的保存与重载接口，额外安装对应依赖，再用上一节保存的合成检查点做一次对照。
+若要使用 Transformers 的保存与重载接口，额外安装对应依赖（归档实测版本 `transformers==4.57.6`），再用上一节保存的合成检查点做一次对照：
 
 ```bash
-python -m pip install "transformers==4.57.6" safetensors
+python -m pip install "transformers>=4.57.0" safetensors
 python docs/chapter11/code/hf_export_minillava.py --ckpt output/mini_llava_ckpt --export-dir output/mini_llava_hf
 ```
 
@@ -239,22 +237,47 @@ python docs/chapter11/code/hf_export_minillava.py --ckpt output/mini_llava_ckpt 
 python -m unittest discover -s docs/chapter11/code/tests -v
 ```
 
-1. 为什么 `MiniLLaVA` 调 `self.vision_encoder.forward_features()` 可以包裹在 `with torch.no_grad():` 里，而调用 `self.llm.forward_embeds()` 时却绝不能包裹在 `no_grad()` 里？
+1. 在 Stage 1 冻结视觉塔和 LLM、仅训练连接器时，为什么 `MiniLLaVA` 调 `self.vision_encoder.forward_features()` 可以包裹在 `with torch.no_grad():` 里，而调用 `self.llm.forward_embeds()` 时却绝不能包裹在 `no_grad()` 里？如果在 Stage 2 传入 `--unfreeze-vision-stage2`，视觉塔前向还能用 `no_grad()` 吗？
 2. `expand_multimodal_sequence_spec` 在 `N_v=16` 时，如果忘记把 `labels` 在视觉插入位置同样扩展成 16 个 `-100`，会在 `F.cross_entropy` 报错还是悄然错位监督？
 3. 在 `MiniCLIP` 中，如果把 `logit_scale.exp().clamp(max=100.0)` 去掉，训练后期可能会发生什么现象？
 
 <details>
 <summary>参考答案</summary>
 
-1. 视觉编码器在前向最前端且没有上游可训练参数，不需要反向图；而 `connector` 位于 `llm` 上游，损失由 `llm` 输出头算出，必须让梯度流回 `connector`。
+1. Stage 1 冻结视觉塔时，视觉编码器在前向最前端且上游无任何可训练参数，不需要构图；而 `connector` 位于 `llm` 上游，损失由 `llm` 输出头算出，必须让梯度流回 `connector`。一旦 Stage 2 传入 `--unfreeze-vision-stage2` 解冻视觉塔，就必须关闭 `no_grad()`（脚本通过检查 `vision_encoder` 是否含 `requires_grad=True` 参数动态切换），否则视觉塔拿不到梯度。
 2. 序列总长会比 `labels` 长度多 15，在 `shift_logits.reshape(-1, vocab_size)` 与 `shift_labels.view(-1)` 对齐时因预测数和目标数不同而报错。
 3. 对比损失会持续推高 `logit_scale` 让温度趋近于 0，导致 `logits` 数值急剧放大、softmax 饱和甚至梯度爆炸或 `NaN`。
 
 </details>
 
+### 连续复现路径：CIFAR-10 训练 → 推理 → HF 导出 → 复现包验收
+
+CIFAR-10 加载支持两条路径：默认由 `torchvision` 自动下载到 `output/cifar10_data`；若手动放置本地 Parquet 镜像（`train-00000-of-00001.parquet` 与 `test-00000-of-00001.parquet`），请额外安装 `pyarrow`。在仓库根目录依次执行以下 5 步即可跑通完整交付（打包校验说明另见[本地实验验收清单](../projects/OFFLINE_LAB_MANUAL.md)）：
+
+```bash
+# 1. 训练并保存完整检查点（含 training_state.pt 与 train_metrics.jsonl）
+python docs/chapter11/code/mini_llava.py --cifar10-dir output/cifar10_data --max-train 5000 --max-test 1000 --stage1-epochs 3 --stage2-epochs 18 --unfreeze-vision-stage2 --save-dir output/minillava_cifar10_ckpt
+# 2. 留出集与固定样例推理
+python docs/chapter11/code/infer_minillava.py --ckpt output/minillava_cifar10_ckpt --cifar10-dir output/cifar10_data --num-samples 5
+# 3. 导出为标准 Transformers PreTrainedModel 并校验 max_diff=0
+python docs/chapter11/code/hf_export_minillava.py --ckpt output/minillava_cifar10_ckpt --cifar10-dir output/cifar10_data --export-dir output/minillava_cifar10_hf_export
+# 4. 生成带 SHA256SUMS.txt 与固定样图的发布压缩包
+python docs/chapter11/code/package_minillava_release.py --ckpt output/minillava_cifar10_ckpt --hf-dir output/minillava_cifar10_hf_export --cifar10-dir output/cifar10_data --version 1.0.0 --out-zip output/releases/minillava-cifar10-v1.0.0.zip
+```
+
+**CIFAR-10 训练过程关键节点（来自该次 RTX 4060 运行的 `train_metrics.jsonl`）**：
+
+| 阶段与轮次 | 训练集 loss | 观察说明 |
+| --- | ---: | --- |
+| Stage 1 · Epoch 1（仅训连接器） | `2.8083` | 冻结视觉塔与 LLM，初步建立跨模态映射 |
+| Stage 1 · Epoch 3（Stage 1 结束） | `2.7259` | 连接器收敛到平台，准备进入全量微调 |
+| Stage 2 · Epoch 1（解冻视觉塔 + LLM） | `1.3799` | 联合更新后 loss 显著跳降 |
+| Stage 2 · Epoch 9（中段） | `1.1606` | 持续稳步下降 |
+| Stage 2 · Epoch 18（末轮） | `0.9271` | 留出集 `normal=0.9454` 与末轮训练 loss 接近，未见剧烈过拟合 |
+
 ### 单卡 GPU 实测参考记录（RTX 4060 Laptop 8GB，2026-12-07）
 
-> 下表中 MiniCLIP 的历史 `R@1` 取自训练模式下的前 4 张训练图，与当前脚本的 40 张留出图 `test R@1` 口径不同。
+> 下表中历史 `MiniCLIP` `R@1` 取自当时 4 张训练图口径（现行脚本已统一为 40 张留出图 `test R@1`），历史续训行取自旧版续训记录（现行脚本已跳过 Stage 1 且恢复时轮数为追加量）。
 
 环境：`NVIDIA GeForce RTX 4060 Laptop GPU` · Driver `560.94` · CUDA `12.6` · Python `3.10.20` · `torch 2.6.0+cu124`：
 
@@ -263,11 +286,11 @@ python -m unittest discover -s docs/chapter11/code/tests -v
 | `mini_vit.py` | `--epochs 6` | `8.50s` | `loss=0.0042`，`test_acc=100.0%` |
 | `mini_clip.py` | `--loss infonce --epochs 12` | `20.04s` | `loss=0.0001`，`R@1=100.0%` |
 | `mini_clip.py` | `--loss siglip --epochs 20` | `28.33s` | `loss=0.0168`，`R@1=100.0%` |
-| `mini_llava.py` | `--stage1-epochs 15 --stage2-epochs 20 --save-dir ...` | `16.79s` | `normal loss=0.0296 (acc=97.5%)`，`swapped=3.1478`，`zero=2.3659`，重载 `max_diff=0.00e+00` |
-| `mini_llava.py` | `--resume-from ... --stage1-epochs 1 --stage2-epochs 2` | `8.30s` | `normal loss=0.0145 (acc=100.0%)`，`swapped=3.1791`，`zero=2.5627`（完整优化器状态恢复） |
-| `mini_llava.py` | `--cifar10-dir ... --max-train 5000 --max-test 1000 --stage1-epochs 3 --stage2-epochs 18 --unfreeze-vision-stage2 --save-dir ...` | `124.1s` | 真实 10 类自然图像（随机基线 10%）：留出集 `acc=27.7%`，`normal=0.9454 < swapped=1.4101 < zero=1.6261`，重载 `max_diff=0.00e+00`，自动生成 Hugging Face 风格 Model Card `README.md` |
-| `hf_export_minillava.py` | `--ckpt output/minillava_cifar10_clean_pkg --cifar10-dir output/cifar10_data --export-dir output/minillava_cifar10_hf_export` | `< 3s` | 用**真实 CIFAR-10 权重**从干净目录导出标准 `Transformers PreTrainedModel` 并重载验收 `max_diff=0.00e+00`，固定样本预测 `[15, 19, 10, 10]` 与 `infer_minillava.py` 完全一致 |
-| `infer_minillava.py` | `--ckpt output/minillava_cifar10_clean_pkg --cifar10-dir output/cifar10_data --num-samples 5` | `< 2s` | 从仅含 `config.json / model.pt / README.md` 的干净目录加载权重完成预处理与固定样例推理 |
+| `mini_llava.py` | `--stage1-epochs 15 --stage2-epochs 20 --save-dir output/minillava_gpu_ckpt` | `16.79s` | `normal loss=0.0296 (acc=97.5%)`，`swapped=3.1478`，`zero=2.3659`，重载 `max_diff=0.00e+00` |
+| `mini_llava.py` | `--resume-from output/minillava_gpu_ckpt --stage1-epochs 1 --stage2-epochs 2` | `8.30s` | `normal loss=0.0145 (acc=100.0%)`，`swapped=3.1791`，`zero=2.5627`（完整优化器状态恢复） |
+| `mini_llava.py` | `--cifar10-dir output/cifar10_data --max-train 5000 --max-test 1000 --stage1-epochs 3 --stage2-epochs 18 --unfreeze-vision-stage2 --save-dir output/minillava_cifar10_ckpt` | `124.1s` | 真实 10 类自然图像（随机基线 10%）：留出集 `acc=27.7%`，`normal=0.9454 < swapped=1.4101 < zero=1.6261`，重载 `max_diff=0.00e+00` |
+| `hf_export_minillava.py` | `--ckpt output/minillava_cifar10_ckpt --cifar10-dir output/cifar10_data --export-dir output/minillava_cifar10_hf_export` | `< 3s` | 导出标准 `Transformers PreTrainedModel` 并重载验收 `max_diff=0.00e+00`，固定样本预测 `[15, 19, 10, 10]` 与 `infer_minillava.py` 一致 |
+| `infer_minillava.py` | `--ckpt output/minillava_cifar10_ckpt --cifar10-dir output/cifar10_data --num-samples 5` | `< 2s` | 从仅含 `config.json / model.pt / README.md` 的干净目录（或完整检查点）加载权重完成固定样例推理 |
 | `../chapter12/code/ddp_minillava_train.py` | `--epochs 8 --batch-size 32`（含奇数分批等长对齐修复与断点续训） | `2.1s` | 第 12 章统一多卡/单卡脚本复用 `MiniLLaVA` + 分桶采样，留出集 `acc=100.0%` |
 
 ## 参考文献

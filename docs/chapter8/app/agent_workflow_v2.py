@@ -3,18 +3,18 @@
 ===============================================================
 与 agent_workflow_demo.py 的区别：
   - v1（demo 版）用关键字匹配（if "报错" in summary）路由工具，教学和原型可用
-  - v2（本文件）用 OpenAI 标准的 tool-calling JSON schema，演示一轮工具调用协议（仍是教学骨架）
+  - v2（本文件）用 OpenAI 标准的 tool-calling JSON schema，演示多轮工具调用闭环（含 crop_image 局部放大与可选 RapidOCR 小票解析，仍是教学骨架）
 
 依赖：
-    pip install openai python-dotenv
+    python -m pip install -r docs/chapter8/app/requirements.txt
 
-运行：
+运行（在仓库根目录）：
     $env:OPENAI_BASE_URL="你的真实接口"
     $env:OPENAI_API_KEY="你的真实密钥"
     $env:MODEL_ID="你的真实模型名"
     $env:IMAGE_PATH="docs/chapter6/code/images/sample_ui.png"
     $env:QUESTION="请分析这张截图并给出下一步建议。"
-    python agent_workflow_v2.py
+    python docs/chapter8/app/agent_workflow_v2.py
 """
 
 import json

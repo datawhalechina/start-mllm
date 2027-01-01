@@ -41,7 +41,11 @@ def main() -> int:
 
     import importlib.util
 
-    load_kwargs = {"dtype": torch.bfloat16 if torch.cuda.is_available() else "auto"}
+    if torch.cuda.is_available():
+        bf16_ok = torch.cuda.is_bf16_supported(including_emulation=False)
+        load_kwargs = {"dtype": torch.bfloat16 if bf16_ok else torch.float16}
+    else:
+        load_kwargs = {"dtype": "auto"}
     if importlib.util.find_spec("accelerate") is not None:
         load_kwargs["device_map"] = "auto"
     model = AutoModelForImageTextToText.from_pretrained(MODEL_ID, **load_kwargs)

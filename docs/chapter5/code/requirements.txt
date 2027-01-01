@@ -4,3 +4,5 @@ transformers>=4.57.0
 accelerate>=1.0.0
 pillow>=10.0.0
 python-dotenv>=1.0.0
+# 可选（挂载第四章 LoRA 权重 ADAPTER_PATH 时安装）
+# peft>=0.14.0

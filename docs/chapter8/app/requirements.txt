@@ -1,3 +1,6 @@
 openai>=1.55.3
 python-dotenv>=1.0.0
 pillow>=10.0.0
+# 可选（开启 AGENT_RECEIPT_OCR=1 本地小票 OCR 时安装）
+# rapidocr-onnxruntime>=1.4.0
+# 可选（运行 visual_agent_reference.py 真实 PDF 路径时另需 pymupdf、torch、transformers）

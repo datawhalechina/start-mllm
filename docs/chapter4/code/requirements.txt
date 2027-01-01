@@ -2,5 +2,6 @@ torch>=2.5.0
 transformers>=4.57.0
 accelerate>=1.0.0
 peft>=0.14.0
-datasets>=3.0.0
 pillow>=10.0.0
+# 可选（使用 --nf4 QLoRA 量化微调时安装）
+# bitsandbytes>=0.45.0
