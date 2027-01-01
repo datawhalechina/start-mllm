@@ -23,6 +23,24 @@ IMAGE_PATH = os.getenv("IMAGE_PATH", "").strip()
 QUESTION = os.getenv("QUESTION", "请详细描述这张图，并指出最重要的视觉元素。")
 
 
+def adapter_revision(model_id: str, directory: Path, revision: str | None) -> str | None:
+    """读取 PEFT 记录的训练基座，在下载模型前发现明显错配。"""
+    config = json.loads((directory / "adapter_config.json").read_text(encoding="utf-8"))
+    if not isinstance(config, dict):
+        raise ValueError("adapter_config.json 应为 JSON 对象")
+    base = config.get("base_model_name_or_path")
+    if not isinstance(base, str) or not base.strip():
+        raise ValueError("adapter_config.json 缺少 base_model_name_or_path，请核对训练基座")
+    if model_id != base and not (Path(base).is_dir() and Path(base).resolve() == Path(model_id).resolve()):
+        raise ValueError(f"适配器训练基座为 {base}，当前 MODEL_ID={model_id}。请使用训练时的基座或换用匹配的 ADAPTER_PATH")
+    trained = config.get("revision")
+    if trained is not None and not isinstance(trained, str):
+        raise ValueError("adapter_config.json 的 revision 应为版本字符串或 null")
+    if trained and revision and trained != revision:
+        raise ValueError(f"适配器训练版本为 {trained}，当前 MODEL_REVISION={revision}")
+    return trained or revision
+
+
 def main() -> int:
     try:
         max_new_tokens = positive_env_int("MAX_NEW_TOKENS", 256)
@@ -33,6 +51,13 @@ def main() -> int:
     if adapter_path and not Path(adapter_path).is_dir():
         print(f"配置错误：ADAPTER_PATH 目录不存在：{adapter_path}", file=sys.stderr)
         return 1
+    revision = os.getenv("MODEL_REVISION", "").strip() or None
+    if adapter_path:
+        try:
+            revision = adapter_revision(MODEL_ID, Path(adapter_path), revision)
+        except (OSError, ValueError) as exc:
+            print(f"无法核对 LoRA 基座：{exc}", file=sys.stderr)
+            return 1
     image_path = str(resolve_image_path(IMAGE_PATH or None, script_file=__file__))
     profile = os.getenv("SHOW_RUNTIME") == "1"
     if profile and torch.cuda.is_available():
@@ -48,14 +73,15 @@ def main() -> int:
         load_kwargs = {"dtype": "auto"}
     if importlib.util.find_spec("accelerate") is not None:
         load_kwargs["device_map"] = "auto"
-    model = AutoModelForImageTextToText.from_pretrained(MODEL_ID, **load_kwargs)
+    version = {"revision": revision} if revision else {}
+    model = AutoModelForImageTextToText.from_pretrained(MODEL_ID, **load_kwargs, **version)
     if "device_map" not in load_kwargs:
         model = model.to("cuda" if torch.cuda.is_available() else "cpu")
     if adapter_path:
         from peft import PeftModel
 
         model = PeftModel.from_pretrained(model, adapter_path)
-    processor = AutoProcessor.from_pretrained(MODEL_ID)
+    processor = AutoProcessor.from_pretrained(MODEL_ID, **version)
 
     messages = [
         {

@@ -69,7 +69,9 @@ flowchart LR
 先确认端口与模型名，再发送一条有已知答案的图文请求（客户端需安装 `docs/chapter5/code/requirements-api.txt`；Windows PowerShell 请改用 `$env:KEY="VAL"` 设置环境变量）。冷启动的首条请求还可能触发算子编译，不能只凭 `/health` 返回 200 判断能否完成看图任务。
 
 ```bash
-# 1. 确认引擎已暴露 OpenAI 兼容接口与模型名
+# 1. 在客户端环境安装依赖、生成示例图，再确认模型名
+python -m pip install -r docs/chapter5/code/requirements-api.txt
+python docs/chapter4/code/create_placeholder_images.py
 curl http://127.0.0.1:8000/v1/models
 
 # 2. 直接用第五章脚本发一条图文请求
@@ -79,7 +81,7 @@ QUESTION="请只回答小票总金额。" MAX_TOKENS=32 \
 python docs/chapter5/code/openai_compatible_client.py
 ```
 
-示例图片由 `python docs/chapter4/code/create_placeholder_images.py` 生成，预期金额为 58.60。若用了 `--served-model-name`，`MODEL_ID` 也要改为同一别名。客户端对空回答和 `finish_reason=length` 返回非零退出码。
+示例小票的预期金额为 58.60。若用了 `--served-model-name`，`MODEL_ID` 也要改为同一别名。客户端对空回答和 `finish_reason=length` 返回非零退出码。
 
 #### 16GB 实测与容量边界
 
@@ -250,7 +252,7 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests
 <details>
 <summary>参考答案、常见报错与进阶改动</summary>
 
-- **本地 `Transformers` vs OpenAI 兼容接口**：`Transformers` 适合单卡调试、挂载 LoRA 与自定义前向，但缺连续批处理与高并发 KV 管理；`vLLM` / OpenAI 兼容服务适合多并发、统一协议与吞吐优化，但对显存规划和 Linux 环境有要求。
+- **比较具体的推理实现**。第五章的 Transformers `generate` 逐次处理请求，方便调试前向和 LoRA。[回环 HTTP 服务](../projects/evidence_lab/INFERENCE.md#http)提供兼容接口，单推理线程仍会排队。Linux 上的 [vLLM 0.14.1 实验](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#load)测了多并发调度。OpenAI 兼容描述的是请求与响应格式。新版 [Transformers 也提供连续批处理](https://huggingface.co/docs/transformers/continuous_batching)，需要核对具体版本和模型支持，再用同一负载比较。
 - **常见报错排查**：
   1. 8GB 显卡高分图叠加长上下文出现显存溢出与尾延迟飙升：按分辨率路由，仅对低置信度或极小字区域触发局部裁剪。
   2. 线上准确率低于离线评测：优先核查两边的图片缩放上限、JPEG 压缩质量与 `temperature` 采样设置是否一致。

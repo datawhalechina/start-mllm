@@ -2,6 +2,8 @@
 import contextlib
 import importlib.util
 import io
+import json
+import tempfile
 import os
 from pathlib import Path
 import sys
@@ -66,6 +68,25 @@ class RuntimeBoundaries(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, "TEST_PORT"):
                         positive_env_int("TEST_PORT", 7860, maximum=65535)
+
+    def test_adapter_base_and_revision_checked_before_download(self):
+        base = "Qwen/Qwen3-VL-2B-Instruct"
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+            "ADAPTER_PATH": tmp, "MODEL_ID": "Qwen/Qwen3-VL-4B-Instruct", "MAX_NEW_TOKENS": "5",
+        }):
+            module = load("chapter5/code/transformers_chat.py")
+            config = Path(tmp) / "adapter_config.json"
+            config.write_text(json.dumps({"base_model_name_or_path": base, "revision": "abc"}))
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(module.main(), 1)
+            self.assertIn(base, err.getvalue())
+            module.AutoModelForImageTextToText.from_pretrained.assert_not_called()
+            self.assertEqual(module.adapter_revision(base, Path(tmp), None), "abc")
+            with self.assertRaisesRegex(ValueError, "MODEL_REVISION"):
+                module.adapter_revision(base, Path(tmp), "def")
+            config.write_text(json.dumps({"base_model_name_or_path": base, "revision": []}))
+            with self.assertRaisesRegex(ValueError, "revision"):
+                module.adapter_revision(base, Path(tmp), None)
 
     def test_invalid_generation_length_stops_before_download(self):
         for value in ("bad", "0", "-2"):

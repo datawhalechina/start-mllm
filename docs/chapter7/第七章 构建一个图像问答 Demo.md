@@ -38,7 +38,7 @@
 ## 三、安装依赖
 
 ```bash
-pip install -r docs/chapter7/code/requirements.txt
+python -m pip install -r docs/chapter7/code/requirements.txt
 ```
 
 ## 四、配置环境变量
@@ -222,8 +222,8 @@ def parse_and_validate_receipt(raw_text: str) -> tuple[dict | None, str]:
 
 - **`ask_vlm()` 分支梳理**：① 未上传图片直接返回前端提示（不发请求）；② 成功返回后展示模型文本与端到端耗时（含图片编码与网络往返）；③ 接口超时或空 `choices` 走异常捕获分支，保留错误信息方便排障。
 - **常见报错排查**：
-  1. Gradio 上传大 PDF/高分 PNG 超时：限制上传大小或先转成单页 150 DPI PNG（参考旗舰 Demo [app_docqa_demo.py](../projects/docqa_flagship/app_docqa_demo.py)）。
-  2. JSON 输出解析失败：用正则先剥离 Markdown 代码块围栏再 `json.loads`，解析失败时向用户展示原文并提示重试。
+  1. 高分辨率 PNG 上传超时时先缩小长边，再核对关键小字。PDF 可先转换为单页图片，或使用[旗舰 PDF Demo](../projects/docqa_flagship/README.md#pdf-demo)。
+  2. 若普通问答能完成而流式中断，检查后端是否支持 `stream=True`，保留已收到的文本和结束原因。
 - **进阶改动**：在界面增加“整页 vs 自动裁剪”路线单选框，把耗时与裁剪框坐标同步显示在元信息栏里。
 
 </details>

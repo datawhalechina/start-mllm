@@ -80,6 +80,7 @@ class ScoringTests(unittest.TestCase):
         self.assertEqual(result["latency_p95"], 19)
         failed = bench.summarize_results([sample(1, status="error", correct=False, elapsed_ms=123)])
         self.assertEqual(failed["accuracy"], 0)
+        self.assertIn("1 / 0 / 0", bench.format_compare_markdown([failed]))
         self.assertIsNone(failed["p95_ms"])
         self.assertIn("n/a", bench.format_compare_markdown([failed]))
 
@@ -131,6 +132,21 @@ class PairedTests(unittest.TestCase):
         for other in bad:
             with self.subTest(other=other), self.assertRaises(ValueError):
                 paired_markdown(["A", "B"], [[row], other], chapter._rough_ref_hit)
+
+    def test_budget_must_be_an_explicit_variable(self):
+        short = sample("q", max_tokens=16, temperature=0, tags=["doc"], model="A", model_revision="v1")
+        long = dict(short, max_tokens=64)
+        compare = lambda a, b, **kw: paired_markdown(["A", "B"], [[a], [b]], chapter._rough_ref_hit, **kw)
+        with self.assertRaisesRegex(ValueError, "max_tokens"):
+            compare(short, long)
+        self.assertIn("输出预算对照", compare(short, long, allow_budget_change=True))
+        for field, value in [
+            ("tags", ["other"]), ("tags", [{}]), ("temperature", 1), ("temperature", []),
+            ("model", "B"), ("model_revision", "v2"), ("max_tokens", {}),
+        ]:
+            with self.assertRaisesRegex(ValueError, field):
+                compare(short, {**long, field: value}, allow_budget_change=True)
+        self.assertIn("按 id", compare(short, sample("q")))
 
     def test_replays_never_publish_model_comparisons(self):
         rows = [sample("a", dry_run=True)]

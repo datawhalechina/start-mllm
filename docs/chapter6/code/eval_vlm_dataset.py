@@ -2,6 +2,7 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -128,6 +129,7 @@ def parse_args() -> argparse.Namespace:
         default=env.get("MODEL_ID", "your-vlm"),
         help="模型名（默认环境变量 MODEL_ID）",
     )
+    parser.add_argument("--model-revision", help="记录服务端实际权重版本（需自行向服务端确认）")
     parser.add_argument(
         "--max-tokens",
         type=_positive_int,
@@ -150,6 +152,18 @@ def parse_args() -> argparse.Namespace:
         help="任一样本请求失败时以退出码 1 结束（--dry-run 默认开启）",
     )
     return parser.parse_args()
+
+
+def _code_commit() -> str | None:
+    root = _DOCS.parent
+    if not (root / ".git").exists():
+        return None
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL, timeout=3
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
 
 
 def main() -> None:
@@ -181,6 +195,14 @@ def main() -> None:
         from openai import OpenAI
 
         client = OpenAI(base_url=args.base_url, api_key=args.api_key)
+    # 按行保存，保留失败请求的条件。接口地址和密钥不属于实验元数据。
+    run = {
+        "model_revision": args.model_revision if not dry_run else None,
+        "code_commit": _code_commit(),
+        "dataset_sha256": hashlib.sha256(dataset_path.read_bytes()).hexdigest(),
+        "max_tokens": args.max_tokens if not dry_run else None,
+        "temperature": 0.0 if not dry_run else None,
+    }
     results = []
 
     with dataset_path.open("r", encoding="utf-8") as f:
@@ -191,6 +213,7 @@ def main() -> None:
             sample = json.loads(line)
             start = time.perf_counter()
             result = {
+                **run,
                 "id": sample.get("id", ""),
                 "dry_run": dry_run,
                 "model": "dry_run" if dry_run else model_name,
@@ -216,8 +239,8 @@ def main() -> None:
                                 ],
                             }
                         ],
-                        max_tokens=args.max_tokens,
-                        temperature=0.0,
+                        max_tokens=run["max_tokens"],
+                        temperature=run["temperature"],
                     )
                     if not response.choices:
                         raise ValueError("Model returned no choices.")

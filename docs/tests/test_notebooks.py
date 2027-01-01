@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -14,6 +15,16 @@ DOCS_ROOT = REPO_ROOT / "docs"
 
 
 class NotebookIntegrityTests(unittest.TestCase):
+    def test_optional_adapter_matches_chapter4_training_command(self):
+        path = DOCS_ROOT / "chapter5/code/first_vlm_quickstart.ipynb"
+        cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+        code = "".join(line for c in cells if c["cell_type"] == "code" for line in c["source"])
+        chapter, = (DOCS_ROOT / "chapter4").glob("*.md")
+        # Notebook 的选做行默认注释，普通语法检查不会运行它。
+        model = re.search(r"env_local\['MODEL_ID'\] = '([^']+)'", code)[1]
+        directory = re.search(r"ROOT / '([^']+)/lora_adapter'", code)[1]
+        self.assertIn(f"--model-id {model} --output-dir {directory}", chapter.read_text(encoding="utf-8"))
+
     def test_offline_labs(self):
         for name in ("eval_and_metrics_lab", "multimodal_agent_lab",
                      "vlm_demo_lab", "serving_budget_lab", "distributed_repro_lab",

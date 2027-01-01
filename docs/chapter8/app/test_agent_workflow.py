@@ -259,6 +259,12 @@ class AgentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'no perception summary'):
             agent.run(str(self.image), 'Explain')
 
+    def test_crop_requires_ordered_unit_coordinates(self):
+        agent, _ = agent_with()
+        for box in ([100, 100, 500, 500], [0.7, 0, 0.1, 1], [0, -0.1, 0.5, 0.5]):
+            with self.subTest(box=box), self.assertRaisesRegex(ValueError, 'coordinates'):
+                agent.crop_image(str(self.image), box)
+
     def test_crop_image_and_bounded_multiturn_loop(self):
         # Generate a tiny real PNG via sample_images so PIL can crop it offline.
         docs_dir = Path(__file__).resolve().parents[2]

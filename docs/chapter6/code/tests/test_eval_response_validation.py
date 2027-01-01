@@ -72,6 +72,10 @@ class EvalResponseTests(unittest.TestCase):
                     ok = answer == 'valid answer' and not empty_choices
                     self.assertRegex(row['image_sha256'], '^[0-9a-f]{64}$')
                     self.assertEqual(row['status'], 'ok' if ok else 'error')
+                    self.assertRegex(row['dataset_sha256'], '^[0-9a-f]{64}$')
+                    self.assertNotIn('api_key', row)
+                    for field in ('max_tokens', 'temperature'):
+                        self.assertEqual(row[field], client.chat.completions.create.call_args.kwargs[field])
                     self.assertEqual(row['prediction'], answer if ok else '')
                     if not ok:
                         self.assertIn('Model returned no', row['error'])
