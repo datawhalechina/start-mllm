@@ -144,6 +144,8 @@ done
 
 [QC-T2I-Bench](https://arxiv.org/abs/2608.24112)把评估拆到问题与依赖关系，[Imago](https://arxiv.org/abs/2612.16496)从组合生成的后训练讨论奖励、提示和采样。回到[已有编辑图](../experiments/single_gpu/visual/README.md)，先独立记录每条要求，再看联合通过率。扩展到多种子时，记得每个种子都保留失败图。
 
+[27 张配对生成图](../projects/evidence_lab/results/edits/README.md)固定 20 步，用收纳格、柱状图和按钮比较三个种子。先只查目标区域，能找到 5 次橙色增幅达标。加上[其他对象的保留要求](../projects/evidence_lab/EDITS.md#edits)就变成 0/18。尝试写出一种固定框打分会冤枉好结果的情况。
+
 ---
 
 ## 六、章末练习
