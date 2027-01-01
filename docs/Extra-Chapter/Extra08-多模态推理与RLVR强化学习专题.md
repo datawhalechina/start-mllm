@@ -13,7 +13,7 @@
 2. **SFT 容易死记推理模板**：遇到未见过的新构图或干扰项时，模型容易“一本正经地按套路算出错误数字”。
 3. **跨模态幻觉难以靠静态模仿根除**：模型在长思维链中容易越想越偏，逐渐忘记原图里的视觉事实。
 
-受到 [DeepSeekMath / GRPO](https://arxiv.org/abs/2402.03300) 与 [DeepSeek-R1](https://arxiv.org/abs/2501.12948) 的启发，[Vision-R1](https://arxiv.org/abs/2503.18013) 等工作把**可验证奖励强化学习（RLVR，Reinforcement Learning with Verifiable Rewards）**系统引入多模态大模型：不再依赖昂贵的人类偏好打分模型（Reward Model），而是直接用**确定性规则/程序验证器**给每条生成的图文推理轨迹打分。
+受到 [DeepSeekMath / GRPO](https://arxiv.org/abs/2402.03300) 与 [DeepSeek-R1](https://arxiv.org/abs/2501.12948) 的启发，[Vision-R1](https://arxiv.org/abs/2503.06749) 等工作把**可验证奖励强化学习（RLVR，Reinforcement Learning with Verifiable Rewards）**系统引入多模态大模型：不再依赖昂贵的人类偏好打分模型（Reward Model），而是直接用**确定性规则/程序验证器**给每条生成的图文推理轨迹打分。
 
 ---
 
@@ -41,7 +41,10 @@ flowchart LR
 
 $$A_i = \frac{r_i - \text{mean}(\{r_1,\dots,r_G\})}{\text{std}(\{r_1,\dots,r_G\}) + \varepsilon}$$
 
-- **零方差样本问题**：若某道题太简单（$G$ 条全对，全为 1）或太难（$G$ 条全错，全为 0），则 $\text{std}=0$、$A_i=0$，该题不产生有效梯度——因此多模态 RLVR 训练前通常需要做**难度筛选（过滤全对/全错题）**或采用动态采样。
+- **零方差组**　若组内奖励完全相同，则 $\text{std}=0$、$A_i=0$，这一组基于优势的策略项为零。奖励含格式分时，全错也可能有不同得分。动态采样可提高有区分度的组所占比例。
+- **检查总损失**　[训练脚本](./code/rlvr_minillava_control.py) 还加了 `0.02 × KL`。即便该组优势全零，当前策略偏离参考分布时 KL 仍可能产生梯度，同批其他组也能更新参数。
+
+同一个“格式和内容都对”的回答，流程图中两项按单位分相加得到 2，Notebook 的加权示例得到 `0.2 + 0.8 = 1`，MiniLLaVA 训练的门控奖励得到 `0.2 + 1.0 = 1.2`。最后一种要求格式正确才给内容分。
 
 ---
 
@@ -61,7 +64,7 @@ $$A_i = \frac{r_i - \text{mean}(\{r_1,\dots,r_G\})}{\text{std}(\{r_1,\dots,r_G\}
 | --- | --- | --- |
 | **简单题过思考** | 一道只需读出发票总额的简单题，模型输出 800 token 自我怀疑，延迟飙升 $10\times$ | 区分“快思考（Instruct）”与“慢思考（Thinking）”路由；或加长度惩罚 |
 | **视觉漂移幻觉** | 长 `<think>` 中把原图 `6` 逐步改写成 `5` | 强制在 `<think>` 第一步先做“视觉事实抄录”，高难图改走 `auto_crop` 工具回看 |
-| **小模型冷启动塌缩** | 2B～4B 小模型直接上纯 RL 往往格式混乱、探索不出正确轨迹 | 先用少量高质量图文 CoT 做 **Cold-Start SFT**（参考 [Vision-R1](https://arxiv.org/abs/2503.18013)），再进 GRPO |
+| **有效奖励稀少** | 同一问题的候选全部格式错误，组内无法区分优劣 | 可先做冷启动 SFT，再用 GRPO。Huang 等的 [Vision-R1](https://arxiv.org/abs/2503.06749) 用约 20 万条多模态推理数据冷启动，随后在 1 万条多模态数学数据上训练。小模型上需另测有效组比例 |
 
 ---
 
@@ -140,14 +143,14 @@ python docs/Extra-Chapter/code/rlvr_minillava_control.py output/rlvr-study --mea
 ## 章末练习
 
 1. 在视觉定位（Grounding）RLVR 中，如果只用“是否与真值框有交集（IoU > 0 即给 1 分）”作奖励，策略模型会学会什么作弊行为？为什么改用连续 IoU 奖励能堵住这个漏洞？
-2. 某道几何题采样 $G=4$ 条轨迹，奖励分别为 `[1.0, 0.0, 0.0, 0.0]` 与 `[1.0, 1.0, 1.0, 1.0]`，分别说明哪一组能产生有效 GRPO 梯度，以及为什么训练前要过滤后一种样本。
+2. 对同一道题采样 4 条轨迹，奖励分别为 `[1.0, 0.0, 0.0, 0.0]` 与 `[1.0, 1.0, 1.0, 1.0]`。哪组提供排序信号？加入 KL 正则后能否仅凭奖励判断参数会不会更新？
 3. 为什么 2B～4B 参数量的轻量多模态模型通常要先做 Cold-Start SFT 再跑 GRPO，而不是直接从基座模型做纯 RL？
 
 <details>
 <summary>参考答案与排查提示</summary>
 
 1. 若只要 IoU > 0 就给满分，模型会直接输出覆盖整张图的 `[0, 0, 1, 1]` 框以保证 100% 拿满分；改用连续 $\text{IoU} = \frac{\text{交集面积}}{\text{并集面积}}$ 后，整图大框的分母（并集面积）极大，IoU 反而极低，迫使模型紧贴真实目标区域输出精确边界框。
-2. 第一组均值 $0.25$、标准差 $>0$，答对的那条获得正优势、其余 3 条获得负优势，产生清晰梯度；第二组全对导致方差为 0、所有 $A_i=0$，空耗采样算力却不更新策略，因此需要按难度动态过滤。
+2. 第一组均值 $0.25$，第一条优势为正，其余三条为负。第二组全对且奖励相同，优势全为 0。它没有组内排序信号，能否更新还要看 KL 等损失项和同批其他组。
 3. 小模型初始指令遵循和长链推理能力较弱，纯 RL 采样时很难靠随机探索撞出既符合 `<think>/<answer>` 格式又答对的轨迹（全组 reward 为 0 导致无法起步）；先用少量高质量 CoT 做冷启动 SFT，能让模型先学会基本推理结构，再交给 RL 放大正确路径。
 
 </details>
@@ -156,7 +159,7 @@ python docs/Extra-Chapter/code/rlvr_minillava_control.py output/rlvr-study --mea
 
 1. Shao 等，2024，[DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models](https://arxiv.org/abs/2402.03300)（GRPO 组相对策略优化算法来源）。
 2. DeepSeek-AI，2025，[DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948)（RLVR 可验证奖励强化学习与冷启动 SFT + RL 范式）。
-3. Huang 等，2025，[Vision-R1: Incentivizing Reasoning Capability in Multimodal Large Language Models](https://arxiv.org/abs/2503.18013)（面向多模态大模型的冷启动与 GRPO 推理强化学习）。
+3. Huang 等，2025，[Vision-R1: Incentivizing Reasoning Capability in Multimodal Large Language Models](https://arxiv.org/abs/2503.06749v4)（见 v4 摘要中的冷启动数据和 GRPO 训练设置）。
 4. Lu 等，2023，[MathVista: Evaluating Mathematical Reasoning of Foundation Models in Visual Contexts](https://arxiv.org/abs/2310.02255)（视觉数学推理核心基准）。
 5. Yue 等，2024，[MMMU-Pro: A More Robust Multi-discipline Multimodal Understanding Benchmark](https://arxiv.org/abs/2409.02813)（抗纯文本捷径的高难度多学科多模态推理基准）。
 6. Guan 等，2023，[HallusionBench: An Advanced Diagnostic Suite for Entangled Language Hallucination and Visual Illusion in Large Vision-Language Models](https://arxiv.org/abs/2310.14566)（语言先验压倒视觉事实的诊断基准）。

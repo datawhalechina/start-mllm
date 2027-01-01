@@ -16,21 +16,22 @@
 | 默认模型与精度 | `Qwen/Qwen3-VL-2B-Instruct`（BF16，`do_sample=False`，`max_new_tokens=256`） |
 | **8GB 默认输入预算** | PDF 最多拆前 `4` 页 · 渲染 `150 DPI` · 图像最长边 `--max-image-side 1280` · 逐页 OCR `--max-ocr-chars 900` |
 
-> **为什么必须加预算？** 未加预算时，1800×2400 密集页 + 全量 RapidOCR 文本会把峰值显存推到 `12067 MiB`（在 8GB 卡上触发 2 例 OOM）；开启 `1280px` + 逐页 `900` 字符筛选后，峰值显存降至 **`5056～6792 MiB`**，OOM 归零。
+> **先复算，再决定是否下载。** [对照两份 OCR 归档](./README.md#ocr-paired-replay)，两次各答对 12/16。加预算后，内存不足导致的失败从 2 次降到 0 次，有效计时从 14 条变为 16 条。图像尺寸、逐页字符筛选和缓存清理同时改变，无法单独归因。历史峰值缺少原始计数器与采样范围，不能复核。上表是本机试跑的起点，首次请用单页记录自己的峰值。
 
 ---
 
 ## 二、一键安装与权重准备（避免 Windows 软链报错）
 
 ```bash
-# 1. 安装推理、PDF 拆页、本地 OCR 与 Web UI 依赖（需先安装 CUDA 版 PyTorch）
-pip install "transformers>=4.57.0" pillow pymupdf rapidocr-onnxruntime gradio huggingface_hub
+# 已安装适配本机的 CUDA 版 PyTorch
+python -m pip install "transformers>=4.57.0" pillow pymupdf rapidocr-onnxruntime gradio huggingface_hub
+python -c "import shutil, torch, transformers, fitz; from rapidocr_onnxruntime import RapidOCR; print('CUDA', torch.cuda.is_available(), 'BF16', torch.cuda.is_available() and torch.cuda.is_bf16_supported(), 'free GiB', round(shutil.disk_usage('.').free/2**30, 1))"
+```
 
-# 2. 将模型权重直接落盘到本地目录（避免 Windows 无开发者模式时的 WinError 1314 软链错误）
+确认 CUDA、BF16 均可用，当前盘有空间容纳权重、OCR 模型与输出，再下载。否则先走上面的离线归档路线。以下将权重直接放入指定目录以减少 Windows 软链问题。
+
+```bash
 python -c "from huggingface_hub import snapshot_download; snapshot_download('Qwen/Qwen3-VL-2B-Instruct', local_dir='output/models/Qwen3-VL-2B-Instruct')"
-
-# 3. 环境自检（确认 CUDA 可用）
-python -c "import torch, transformers, fitz; from rapidocr_onnxruntime import RapidOCR; print('cuda:', torch.cuda.is_available(), 'gpu:', torch.cuda.get_device_name(0), 'tf:', transformers.__version__)"
 ```
 
 ---

@@ -34,6 +34,66 @@ class EvalResponseTests(unittest.TestCase):
             self.assertEqual(real.read_text(), "keep")
             self.assertTrue(json.loads((root / "eval_results_dry_run.jsonl").read_text())["dry_run"])
 
+    def test_preview_checks_destination_without_exposing_credentials_or_contacting_server(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "sample.png").write_bytes(b"sample")
+            data, output = root / "data.jsonl", root / "results.jsonl"
+            data.write_text(json.dumps({"image": "sample.png", "question": "q"}))
+            args = ["eval", "--check-config", "--dataset", str(data), "--output", str(output)]
+            client = Mock()
+            for overrides, expected in [
+                ([], "http://127.0.0.1:8000  模型 your-vlm  密钥 未设置"),
+                (["--base-url", "http://me:secret@127.0.0.1:29001/private?key=hidden",
+                  "--api-key", "fake-token", "--model", "local"], "http://127.0.0.1:29001  模型 local  密钥 已设置"),
+            ]:
+                with patch.dict(os.environ, {}, clear=True), patch.object(sys, "argv", args + overrides), \
+                        patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=client)}), \
+                        contextlib.redirect_stdout(io.StringIO()) as log:
+                    runner.main()
+                self.assertIn(expected, log.getvalue())
+                self.assertIn("题数 1", log.getvalue())
+                self.assertNotRegex(log.getvalue(), "secret|private|hidden|fake-token")
+                client.assert_not_called()
+                self.assertFalse(output.exists())
+            for invalid in ("", "{}", '{"image": "sample.png"}', '{"image": ".", "question": "q"}'):
+                data.write_text(invalid)
+                with patch.object(sys, "argv", args), self.assertRaises((ValueError, FileNotFoundError)):
+                    runner.main()
+            # 空数据集在普通/dry-run 模式下也必须报错
+            data.write_text("")
+            with patch.object(sys, "argv", ["eval", "--dataset", str(data), "--dry-run", "--output", str(output)]), \
+                    self.assertRaises(ValueError):
+                runner.main()
+
+    def test_request_summary_and_strict_exit_keep_all_rows(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            (root / "sample.png").write_bytes(b"sample")
+            data, output = root / "data.jsonl", root / "results.jsonl"
+            data.write_text("".join(json.dumps({"id": i, "image": "sample.png", "question": "q",
+                                               "reference": "answer"}) + "\n" for i in range(3)))
+            args = ["eval", "--dataset", str(data), "--output", str(output), "--overwrite"]
+            response = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="wrong"))])
+            for failures, strict in ((3, False), (3, True), (1, True), (0, True)):
+                client = Mock()
+                client.chat.completions.create.side_effect = [RuntimeError("offline")] * failures + [response] * (3 - failures)
+                argv = args + (["--fail-on-error"] if strict else [])
+                with self.subTest(failures=failures, strict=strict), patch.object(sys, "argv", argv), \
+                        patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=Mock(return_value=client))}), \
+                        contextlib.redirect_stdout(io.StringIO()) as log:
+                    if strict and failures:
+                        with self.assertRaises(SystemExit) as raised:
+                            runner.main()
+                        self.assertEqual(raised.exception.code, 1)
+                    else:
+                        runner.main()
+                    self.assertIn(f"成功 {3 - failures}  失败 {failures}", log.getvalue())
+                    self.assertIn("尚未判分", log.getvalue())
+                    rows = [json.loads(line) for line in output.read_text(encoding="utf-8").splitlines()]
+                    self.assertEqual([r["id"] for r in rows], [0, 1, 2])
+                    self.assertEqual(sum(r["status"] == "error" for r in rows), failures)
+
     def test_help_ignores_invalid_environment_default(self):
         with patch.dict(os.environ, {'EVAL_MAX_TOKENS': 'bad'}), patch.object(sys, 'argv', ['eval', '--help']), contextlib.redirect_stdout(io.StringIO()):
             with self.assertRaises(SystemExit) as raised:
@@ -72,6 +132,10 @@ class EvalResponseTests(unittest.TestCase):
                     ok = answer == 'valid answer' and not empty_choices
                     self.assertRegex(row['image_sha256'], '^[0-9a-f]{64}$')
                     self.assertEqual(row['status'], 'ok' if ok else 'error')
+                    self.assertRegex(row['dataset_sha256'], '^[0-9a-f]{64}$')
+                    self.assertNotIn('api_key', row)
+                    for field in ('max_tokens', 'temperature'):
+                        self.assertEqual(row[field], client.chat.completions.create.call_args.kwargs[field])
                     self.assertEqual(row['prediction'], answer if ok else '')
                     if not ok:
                         self.assertIn('Model returned no', row['error'])

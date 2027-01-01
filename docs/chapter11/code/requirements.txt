@@ -6,6 +6,4 @@ pillow>=10.0.0
 torchvision>=0.20.0
 # 可选（本地 Parquet 镜像加载 CIFAR-10 时额外安装）
 # pyarrow>=18.0.0
-# 可选（运行 hf_export_minillava.py 或 package_minillava_release.py 时额外安装）
-# transformers>=4.57.0
-# safetensors>=0.4.0
+# 需要 HF 导出或打包时改用 requirements-export.txt（已包含本文件）

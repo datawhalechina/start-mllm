@@ -175,6 +175,9 @@ class DocQAFlagshipTests(unittest.TestCase):
                 self.assertEqual(summary["total"], 16)
                 self.assertEqual(summary["errors"], 0)
                 self.assertEqual(summary["accuracy"], 1.0)
+                if route == "ocr_assist":
+                    row = json.loads(out_jsonl.read_text(encoding="utf-8").splitlines()[0])
+                    self.assertEqual(row["prompt_version"], "annotated-text-v1")
                 summaries.append(summary)
 
             md = bench_mod.format_compare_markdown(summaries)
@@ -197,7 +200,7 @@ class DocQAFlagshipTests(unittest.TestCase):
             # Use an archived log without the new flag to cover backwards compatibility.
             original = (_PROJ / "results/rtx4060_qwen3_vl_2b_v1.1" / real.name).read_bytes()
             real.write_bytes(original)
-            cmd = [sys.executable, str(_PROJ / "run_docqa_benchmark.py")]
+            cmd = [sys.executable, "-X", "utf8", str(_PROJ / "run_docqa_benchmark.py")]
             subprocess.run([*cmd, "--dataset", str(dataset), "--dry-run"], check=True, capture_output=True)
             self.assertEqual(real.read_bytes(), original)
             dry = directory / "results_dry_run_full_page.jsonl"
@@ -211,6 +214,19 @@ class DocQAFlagshipTests(unittest.TestCase):
             self.assertIn(b"dry-run", mixed.stderr)
             with self.assertRaisesRegex(ValueError, "dry-run"):
                 bench_mod.summarize_results([rows[0], json.loads(original.splitlines()[0])])
+
+            # DocQA --compare 默认拒绝不同 max_tokens，显式 --allow-budget-change 后放行
+            r32 = directory / "budget_32.jsonl"
+            r256 = directory / "budget_256.jsonl"
+            base_rows = [json.loads(line) for line in original.decode("utf-8").splitlines()]
+            r32.write_text("\n".join(json.dumps({**r, "model": "qwen", "max_tokens": 32}, ensure_ascii=False) for r in base_rows), encoding="utf-8")
+            r256.write_text("\n".join(json.dumps({**r, "model": "qwen", "max_tokens": 256}, ensure_ascii=False) for r in base_rows), encoding="utf-8")
+            blocked = subprocess.run([*cmd, "--compare", str(r32), str(r256)], capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(blocked.returncode, 0)
+            self.assertIn("--allow-budget-change", blocked.stderr)
+            allowed = subprocess.run([*cmd, "--compare", str(r32), str(r256), "--allow-budget-change"], capture_output=True, text=True, encoding="utf-8")
+            self.assertEqual(allowed.returncode, 0, allowed.stderr)
+            self.assertIn("输出预算对照", allowed.stdout)
 
     def test_scoring_modes(self):
         self.assertTrue(bench_mod.score_prediction("编号为 REL-2026-04。", "REL-2026-04", "substring"))
@@ -493,6 +509,7 @@ class DocQAFlagshipTests(unittest.TestCase):
                 "route": "full_page",
                 "dry_run": "--dry-run" in flags,
                 "total": ok + errors,
+                "timed": ok,
                 "ok": ok,
                 "errors": errors,
                 "accuracy": acc,

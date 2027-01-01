@@ -19,13 +19,45 @@
 - [`requirements.txt`](https://github.com/datawhalechina/start-mllm/blob/main/docs/chapter11/code/requirements.txt)
 - 交互式 Notebook（CPU 即可逐格跑通 ViT/CLIP/MiniLLaVA 训练、权重保存与重载验收）：[minillava_walkthrough.ipynb](./code/minillava_walkthrough.ipynb)
 
-安装依赖（CPU 即可跑通全部合成数据实验）：
+仅训练与推理时安装基础依赖（CPU 即可跑通合成数据实验）。
 
 ```bash
-pip install -r docs/chapter11/code/requirements.txt
+python -m pip install -r docs/chapter11/code/requirements.txt
 ```
 
+要完成 CIFAR-10 导出与打包，请在训练前按[完整交付步骤](#cifar-delivery)安装并预检导出依赖。
+
 ---
+
+<a id="one-update"></a>
+### 先补一次更新，再读模型结构
+
+只需要 CPU 和 PyTorch（已有训练经验可直接进入下一节）。先在纸上补完下面三处空白：`TensorDataset` 把图片和标签按下标配对，`DataLoader` 一次取一批；模型有四个类别，这里只用两张图（一张左半边亮、一张上半边亮），只验证一次参数更新与形状变化，不评价分类准确率。
+
+```python
+# 填空示意。x、y、model、optimizer 的定义见下面的完整脚本。
+optimizer.____()                         # 清除上次反传留下的梯度
+logits = model(x)                        # 调用 forward
+loss = torch.nn.functional.cross_entropy(logits, y)
+loss.____()                              # 计算梯度
+optimizer.____()                         # 更新参数
+```
+
+猜一猜，哪一行之后分类头权重才会改变？只改批大小，视觉位置数量会变吗？
+
+```bash
+python docs/chapter11/code/one_update.py
+python docs/chapter11/code/one_update.py --batch-size 1
+```
+
+<details>
+<summary>核对梯度、四个形状与重载结果</summary>
+
+依次填 `zero_grad`、`backward`、`step`。在 `step` 后比较分类头权重与更新前的副本。`B=2` 时，卷积输出 `[2,64,4,4]`，含 CLS 为 `[2,17,64]`，给连接器的是 `[2,16,64]`，分类分数为 `[2,4]`。第二次仅取首个样本，四个形状只变第一维。
+
+[完整脚本](./code/one_update.py)把参数写入内存再装进新模型，两者均用 `eval()` 和同一批输入比较更新后的输出；若先保存再更新，重载验证会暴露顺序错误。
+
+</details>
 
 ## 二、模块 1：从零写 `MiniViT`
 
@@ -207,7 +239,7 @@ CIFAR-10 检查点有 10 个类别，评测留出集时须指定 `--cifar10-dir`
 若要使用 Transformers 的保存与重载接口，额外安装对应依赖（归档实测版本 `transformers==4.57.6`），再用上一节保存的合成检查点做一次对照：
 
 ```bash
-python -m pip install "transformers>=4.57.0" safetensors
+python -m pip install -r docs/chapter11/code/requirements-export.txt
 python docs/chapter11/code/hf_export_minillava.py --ckpt output/mini_llava_ckpt --export-dir output/mini_llava_hf
 ```
 
@@ -250,30 +282,44 @@ python -m unittest discover -s docs/chapter11/code/tests -v
 
 </details>
 
+<a id="cifar-delivery"></a>
 ### 连续复现路径：CIFAR-10 训练 → 推理 → HF 导出 → 复现包验收
 
-CIFAR-10 加载支持两条路径：默认由 `torchvision` 自动下载到 `output/cifar10_data`；若手动放置本地 Parquet 镜像（`train-00000-of-00001.parquet` 与 `test-00000-of-00001.parquet`），请额外安装 `pyarrow`。在仓库根目录依次执行以下 5 步即可跑通完整交付（打包校验说明另见[本地实验验收清单](../projects/OFFLINE_LAB_MANUAL.md)）：
+想先验证已有模型，可以[下载 CPU 检查点并复核 1,000 条预测](../experiments/minillava_cpu/README.md)。`CPU-20270101` 命中 258/1000（25.8%）。下表 `RTX4060-20261207` 的 27.7% 只保留了历史摘要，原权重未随记录归档。两次训练独立计分。
+
+即便跳过合成模型导出，完整交付也需要 Transformers 与 safetensors。在仓库根目录先装[交付依赖](./code/requirements-export.txt)，验证导出脚本能加载后再开始训练。
+
+```bash
+python -m pip install -r docs/chapter11/code/requirements-export.txt
+python -m pip check
+python -c "import torchvision, safetensors.torch"
+python docs/chapter11/code/hf_export_minillava.py --help
+```
+
+默认由 `torchvision` 自动下载到 `output/cifar10_data`。若在该目录放置 Parquet 镜像（`train-00000-of-00001.parquet` 与 `test-00000-of-00001.parquet`），先执行 `python -m pip install pyarrow`，脚本会优先使用它们。下面四步生成压缩包。
 
 ```bash
 # 1. 训练并保存完整检查点（含 training_state.pt 与 train_metrics.jsonl）
 python docs/chapter11/code/mini_llava.py --cifar10-dir output/cifar10_data --max-train 5000 --max-test 1000 --stage1-epochs 3 --stage2-epochs 18 --unfreeze-vision-stage2 --save-dir output/minillava_cifar10_ckpt
 # 2. 留出集与固定样例推理
 python docs/chapter11/code/infer_minillava.py --ckpt output/minillava_cifar10_ckpt --cifar10-dir output/cifar10_data --num-samples 5
-# 3. 导出为标准 Transformers PreTrainedModel 并校验 max_diff=0
+# 3. 导出并重载，要求 max_diff < 1e-6 且固定样例预测一致
 python docs/chapter11/code/hf_export_minillava.py --ckpt output/minillava_cifar10_ckpt --cifar10-dir output/cifar10_data --export-dir output/minillava_cifar10_hf_export
 # 4. 生成带 SHA256SUMS.txt 与固定样图的发布压缩包
 python docs/chapter11/code/package_minillava_release.py --ckpt output/minillava_cifar10_ckpt --hf-dir output/minillava_cifar10_hf_export --cifar10-dir output/cifar10_data --version 1.0.0 --out-zip output/releases/minillava-cifar10-v1.0.0.zip
 ```
+
+**第 5 步**　按[本地实验验收清单](../projects/OFFLINE_LAB_MANUAL.md#verify-bundle)从解压开始，核对文件摘要，再用包内固定图片对照 `manifest.json` 的预测。
 
 **CIFAR-10 训练过程关键节点（来自该次 RTX 4060 运行的 `train_metrics.jsonl`）**：
 
 | 阶段与轮次 | 训练集 loss | 观察说明 |
 | --- | ---: | --- |
 | Stage 1 · Epoch 1（仅训连接器） | `2.8083` | 冻结视觉塔与 LLM，初步建立跨模态映射 |
-| Stage 1 · Epoch 3（Stage 1 结束） | `2.7259` | 连接器收敛到平台，准备进入全量微调 |
+| Stage 1 · Epoch 3（Stage 1 结束） | `2.7259` | 相比前一轮，训练损失下降幅度减小，准备进入全量微调 |
 | Stage 2 · Epoch 1（解冻视觉塔 + LLM） | `1.3799` | 联合更新后 loss 显著跳降 |
 | Stage 2 · Epoch 9（中段） | `1.1606` | 持续稳步下降 |
-| Stage 2 · Epoch 18（末轮） | `0.9271` | 留出集 `normal=0.9454` 与末轮训练 loss 接近，未见剧烈过拟合 |
+| Stage 2 · Epoch 18（末轮） | `0.9271` | 末轮训练 loss 与留出集 `normal=0.9454` 接近（当前只记录最终留出集结果） |
 
 ### 单卡 GPU 实测参考记录（RTX 4060 Laptop 8GB，2026-12-07）
 

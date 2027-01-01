@@ -93,15 +93,18 @@
   └─ 块 2: y = [1792, 2800]
 ```
 
-用 `Pillow` 写一个带重叠的纵向滑动窗口切块函数只需 12 行：
+**选做 · Pillow**　纵向坐标用左闭右开区间，底边不属于当前块。先校验步幅，避免漏行或意外地每像素切一块。
 
 ```python
 from PIL import Image
 
 def slice_long_image(img_path: str, tile_h: int = 1024, overlap: int = 128) -> list[tuple[int, int, Image.Image]]:
-    img = Image.open(img_path).convert("RGB")
+    if type(tile_h) is not int or type(overlap) is not int or not 0 <= overlap < tile_h:
+        raise ValueError("需要整数且 0 <= overlap < tile_h")
+    with Image.open(img_path) as source:
+        img = source.convert("RGB")
     w, h = img.size
-    step = max(1, tile_h - overlap)
+    step = tile_h - overlap
     tiles = []
     for top in range(0, h, step):
         bottom = min(top + tile_h, h)
@@ -111,7 +114,14 @@ def slice_long_image(img_path: str, tile_h: int = 1024, overlap: int = 128) -> l
     return tiles
 ```
 
-适合表格、长文档以及关键字段跨块分布的页面。
+**边界题。** 图高 24，块高 8，重叠 2。先写出所有区间。如果原图第 7 行的同一字段在两块中都出现，该算几次？
+
+<details>
+<summary>核对尾块和重复字段</summary>
+
+区间为 `[0,8)`、`[6,14)`、`[12,20)`、`[18,24)`。检测框的局部纵坐标加 `top` 还原到原图。先按字段和原图框重合情况合并，不能仅凭文字相同去重。第 7 行只计一次，最后一块高 6。重叠为 −1 或 8 都应在读图前报错。
+
+</details>
 
 ### 3. 版面感知切块
 

@@ -99,34 +99,51 @@
 
 编号和比较维度明确了用户的意图，固定格式方便逐项复核。检查输出时，逐条将差异定位到对应图片。
 
-### 对应的 OpenAI 兼容多图请求代码
+<a id="paired-screens"></a>
+### 同一页只改一个按钮
 
-在一次请求里传多张图时，直接把**编号文字与 `image_url` 交替放进同一个 `content` 列表**即可（在仓库根目录运行，将下方图片路径替换为你自己的对比截图，或先用 `docs/chapter6/code/create_placeholder_images.py` 生成的示例图）：
+先做离线对照。在仓库根目录把下面一段保存为 `pair_demo.py`，运行 `python pair_demo.py`。打开新目录中的两张图，写下从第一张到第二张的变化，再交换顺序。若目录已存在，换个新名字，不复用来源不明的图片。
 
 ```python
-import sys
 from pathlib import Path
+from docs.sample_images import render_sample
+
+folder = Path("output/button-pair")
+folder.mkdir(parents=True)
+paths = [folder / "a.png", folder / "b.png"]
+for path, kind in zip(paths, ("ui", "ui_changed")):
+    path.write_bytes(render_sample(kind))
+```
+
+<details>
+<summary>先写两个方向的答案再看</summary>
+
+只有 `REVIEW DATA` 行的按钮从 `OPEN` 变为 `DONE`。逆序应回答 `DONE` 变为 `OPEN`。另外两行保持不变。先后两次回答相同就要查图序，不能只检查是否提到了 DONE。
+
+</details>
+
+**选做 · 会发出两次真实请求。** 另存下面一段为根目录的 `ask_pair.py`。先安装 `python -m pip install -r docs/chapter5/code/requirements-api.txt`，按[服务能力表](../chapter9/第九章%20推理部署与%20Serving.md#backend-check)核对双图支持、端点与模型名，在当前终端设置 `OPENAI_BASE_URL`、`OPENAI_API_KEY`、`MODEL_ID`。确认愿意承担调用费用后，运行 `python ask_pair.py`。
+
+```python
+import os
 from openai import OpenAI
+from docs.learner_io import to_data_url
 
-sys.path.insert(0, str(Path("docs").resolve()))
-from learner_io import to_data_url
-
-client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="EMPTY")
-resp = client.chat.completions.create(
-    model="Qwen/Qwen3-VL-4B-Instruct",
-    messages=[{
-        "role": "user",
-        "content": [
-            {"type": "text", "text": "图 1（旧版页面截图）："},
-            {"type": "image_url", "image_url": {"url": to_data_url("docs/chapter6/code/images/sample_ui.png")}},
-            {"type": "text", "text": "图 2（新版页面截图）："},
-            {"type": "image_url", "image_url": {"url": to_data_url("docs/chapter6/code/images/sample_error.png")}},
-            {"type": "text", "text": "请用 3 条要点对比图 1 与图 2 的按钮和导航变化，不确定处写明不确定。"},
-        ],
-    }],
-    max_tokens=512,
-)
-print(resp.choices[0].message.content)
+client = OpenAI(base_url=os.environ["OPENAI_BASE_URL"], api_key=os.environ["OPENAI_API_KEY"])
+for order in ("ab", "ba"):
+    content = []
+    for i, name in enumerate(order, start=1):
+        url = to_data_url(f"output/button-pair/{name}.png")
+        content.append({"type": "text", "text": f"图 {i}"})
+        content.append({"type": "image_url", "image_url": {"url": url}})
+    content.append({"type": "text", "text": "从图 1 到图 2，哪一行的按钮发生了什么变化？"})
+    resp = client.chat.completions.create(
+        model=os.environ["MODEL_ID"],
+        messages=[{"role": "user", "content": content}],
+        temperature=0,
+        max_tokens=128,
+    )
+    print(order, resp.choices[0].message.content)
 ```
 
 ## 六、直接比较与摘要比较

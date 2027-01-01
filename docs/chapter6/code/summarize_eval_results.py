@@ -34,12 +34,28 @@ def _rough_ref_hit(row: dict, match_mode: str = "substring") -> bool:
     )
 
 
+def _p95(times: list[float]) -> float | None:
+    return sorted(times)[math.ceil(0.95 * len(times)) - 1] if times else None
+
+
+def _settings(rows: list[dict]) -> dict:
+    """旧日志保持可读。混入未知配置时不能把已知值当作整次运行的设置。"""
+    result = {}
+    for key in ("model", "model_revision", "max_tokens", "temperature", "dataset_sha256", "code_commit"):
+        values = [row.get(key) for row in rows]
+        known = [value for value in values if value is not None]
+        if known and any(value != known[0] for value in known):
+            raise ValueError(f"同一文件含多种 {key}，请按配置拆开汇总")
+        result[key] = known[0] if known and len(known) == len(rows) else None
+    return result
+
+
 def summarize(rows: list[dict], *, match_mode: str = "substring") -> dict:
     dry_run = is_dry_run(rows)
     n = len(rows)
     ok = ref_total = ref_den = hits = 0
     times = []
-    by_tag: dict[str, dict[str, int]] = {}
+    by_tag: dict[str, dict] = {}
     for r in rows:
         succeeded = r.get("status") == "ok"
         labeled = bool(answer_text(r.get("reference")))
@@ -49,20 +65,30 @@ def summarize(rows: list[dict], *, match_mode: str = "substring") -> dict:
         ref_den += succeeded and labeled
         hits += hit
         elapsed = r.get("elapsed_seconds")
-        if succeeded and type(elapsed) in (float, int) and math.isfinite(elapsed) and elapsed >= 0:
+        timed = succeeded and type(elapsed) in (float, int) and math.isfinite(elapsed) and elapsed >= 0
+        if timed:
             times.append(elapsed)
 
         tags = r.get("tags") or []
         if not isinstance(tags, list):
             continue
         for t in dict.fromkeys(tag for tag in tags if isinstance(tag, str)):
-            bucket = by_tag.setdefault(t, {"n": 0, "ok": 0, "ref_ok": 0, "hit": 0})
+            bucket = by_tag.setdefault(t, {"n": 0, "ok": 0, "ref_ok": 0, "ref_total": 0, "hit": 0, "times": []})
             bucket["n"] += 1
             bucket["ok"] += succeeded
             bucket["ref_ok"] += succeeded and labeled
+            bucket["ref_total"] += labeled
             bucket["hit"] += hit
+            if timed:
+                bucket["times"].append(elapsed)
 
+    for bucket in by_tag.values():
+        valid = bucket.pop("times")
+        bucket["err"] = bucket["n"] - bucket["ok"]
+        bucket["latency_n"] = len(valid)
+        bucket["latency_p95"] = _p95(valid)
     return {
+        "settings": _settings(rows),
         "dry_run": dry_run,
         "match_mode": match_mode,
         "n": n,
@@ -75,7 +101,7 @@ def summarize(rows: list[dict], *, match_mode: str = "substring") -> dict:
         "rough_hit_rate": (hits / ref_den) if ref_den else None,
         "latency_mean": statistics.mean(times) if times else None,
         "latency_median": statistics.median(times) if times else None,
-        "latency_p95": sorted(times)[math.ceil(0.95 * len(times)) - 1] if times else None,
+        "latency_p95": _p95(times),
         "latency_n": len(times),
         "by_tag": by_tag,
     }
@@ -107,17 +133,37 @@ def _format_text_section(label: str, s: dict) -> str:
             f"耗时(s): n={s['latency_n']}, mean={s['latency_mean']:.3f}, "
             f"median={s['latency_median']:.3f}, P95={s['latency_p95']:.3f}"
         )
-    if s["by_tag"]:
-        lines.append("按 tags（在 ok 子集上有 reference 时统计 hit/ref_ok）：")
-        for tag in sorted(s["by_tag"]):
-            b = s["by_tag"][tag]
-            hr = (b["hit"] / b["ref_ok"]) if b["ref_ok"] else None
-            hr_s = f"{hr:.1%}" if hr is not None else "n/a"
-            lines.append(
-                f"  [{tag}] n={b['n']}, ok={b['ok']}, ref_ok={b['ref_ok']}, hit={b['hit']}, hit/ref_ok={hr_s}"
-            )
+    lines.extend(f"{key}={value if value is not None else '未知'}" for key, value in s["settings"].items())
+    lines.extend(_tag_table([label], [s]))
     lines.append("")
     return "\n".join(lines) + "\n"
+
+
+def _tag_table(names: list[str], stats: list[dict]) -> list[str]:
+    tags = sorted({tag for s in stats for tag in s["by_tag"]})
+    if not tags:
+        return []
+
+    def ratio(b: dict, field: str) -> str:
+        n = b[field]
+        return f"{b['hit']}/{n} ({b['hit'] / n:.1%})" if n else "n/a"
+
+    out = [
+        "",
+        "| 标签 | 运行 | 题数 | 失败 | 成功子集命中 | 端到端命中 | 有效计时数 | P95 (s) |",
+        "| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |",
+    ]
+    for tag in tags:
+        for name, s in zip(names, stats):
+            b = s["by_tag"].get(tag)
+            if b is None:
+                continue
+            p95 = f"{b['latency_p95']:.3f}" if b["latency_n"] else "n/a"
+            out.append(
+                f"| {markdown_cell(tag)} | {markdown_cell(name)} | {b['n']} | {b['err']} | "
+                f"{ratio(b, 'ref_ok')} | {ratio(b, 'ref_total')} | {b['latency_n']} | {p95} |"
+            )
+    return out
 
 
 def _format_markdown_table(names: list[str], stats: list[dict]) -> str:
@@ -137,6 +183,9 @@ def _format_markdown_table(names: list[str], stats: list[dict]) -> str:
         row("自检判分通过（含 reference 的 ok 行）", [f"{s['rough_hits']}/{s['ref_den']}" for s in stats])
         row("成功参考样本 / 全部参考样本", [f"{s['ref_den']}/{s['ref_total']}" for s in stats])
     else:
+        for key in stats[0]["settings"]:
+            values = [s["settings"][key] for s in stats]
+            row(key, [markdown_cell(v) if v is not None else "未知" for v in values])
         row(
             "粗粒度参考命中率（仅含 reference 的 ok 行）",
             [
@@ -165,6 +214,8 @@ def _format_markdown_table(names: list[str], stats: list[dict]) -> str:
     ]
     for r in rows_out:
         out.append("| " + " | ".join(r) + " |")
+    if not dry_run:
+        out.extend(_tag_table(names, stats))
     return "\n".join(out) + "\n"
 
 
@@ -180,6 +231,7 @@ def parse_args() -> argparse.Namespace:
         default=[],
         help="可多次传入，同一评测集按唯一 id 与主文件配对（Markdown 表）",
     )
+    p.add_argument("--allow-budget-change", action="store_true", help="显式比较不同 max_tokens 预算")
     p.add_argument(
         "--markdown",
         action="store_true",
@@ -238,7 +290,10 @@ def main() -> None:
     try:
         runs = [load_results(p) for p in paths]
         stats_list = [summarize(rows, match_mode=match_mode) for rows in runs]
-        paired = paired_markdown(labels, runs, lambda r: _rough_ref_hit(r, match_mode))
+        paired = paired_markdown(
+            labels, runs, lambda r: _rough_ref_hit(r, match_mode),
+            allow_budget_change=args.allow_budget_change,
+        )
     except (ValueError, OSError) as exc:
         raise SystemExit(f"评测日志有误：{exc}") from exc
 

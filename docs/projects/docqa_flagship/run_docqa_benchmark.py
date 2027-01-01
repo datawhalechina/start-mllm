@@ -335,7 +335,7 @@ def build_messages_for_route(
             ocr_lines = [f"- {b['bbox']} {b['text']}" for b in blocks]
             content.append({
                 "type": "text",
-                "text": f"第 {idx} 页 OCR 参考（模拟 OCR 上界，请以原图为准）：\n" + "\n".join(ocr_lines),
+                "text": f"第 {idx} 页 OCR 参考（标注文本，请以原图为准）：\n" + "\n".join(ocr_lines),
             })
         elif route == "real_ocr":
             extractor = ocr_extractor or extract_real_ocr_blocks
@@ -422,6 +422,7 @@ def summarize_results(rows: list[dict]) -> dict:
         "dry_run": dry_run,
         "total": total,
         "ok": len(ok_rows),
+        "timed": len(latencies),
         "errors": total - len(ok_rows),
         "accuracy": (correct / total) if total else 0.0,
         "p50_ms": round(percentile(latencies, 0.50), 1) if latencies else None,
@@ -436,7 +437,7 @@ def format_compare_markdown(summaries: list[dict]) -> str:
     if dry_run:
         header = ["路线 (dry-run)", "样本数", "错误数"] + cats
     else:
-        header = ["路线", "总准确率", "错误数", "P50 (ms)", "P95 (ms)"] + cats
+        header = ["路线", "总准确率", "错误数", "总数 / 成功 / 有效计时", "P50 (ms)", "P95 (ms)"] + cats
     lines = ["| " + " | ".join(map(markdown_cell, header)) + " |", "| " + " | ".join(["---"] * len(header)) + " |"]
     if dry_run:
         lines[:0] = ["离线自检使用参考答案，未调用模型。各题型显示判分自检通过数 / 样本数。", ""]
@@ -448,6 +449,7 @@ def format_compare_markdown(summaries: list[dict]) -> str:
                 s["route"],
                 f"{s['accuracy'] * 100:.1f}%",
                 str(s["errors"]),
+                f"{s['total']} / {s['ok']} / {s['timed']}",
                 f"{s['p50_ms']:.1f}" if s["p50_ms"] is not None else "n/a",
                 f"{s['p95_ms']:.1f}" if s["p95_ms"] is not None else "n/a",
             ]
@@ -649,6 +651,10 @@ def run_benchmark(
             for key in ("id", "category", "evidence_page", "reference", "question", "match_mode", "dataset_version")
             if key in rec
         }
+        if route == "ocr_assist":
+            metadata["prompt_version"] = "annotated-text-v1"
+        if not dry_run:
+            metadata.update(model=model_id, max_tokens=max_tokens)
         t0 = time.perf_counter()
         finish_reason = locate_finish_reason = None
         try:
@@ -733,6 +739,7 @@ def main() -> int:
     parser.add_argument("--dry-run", action="store_true", help="离线冒烟校验，不调用真实接口（任一样本报错则返回非零退出码）")
     parser.add_argument("--fail-on-error", action="store_true", help="任一样本出现 error 时返回退出码 1（全部失败默认返回 1）")
     parser.add_argument("--compare", nargs="+", type=Path, default=None, help="按唯一 id 对比同一评测集的多个结果 JSONL，首个文件为基线")
+    parser.add_argument("--allow-budget-change", action="store_true", help="配对比较时显式允许不同 max_tokens 的输出预算对照")
     parser.add_argument("--backend", choices=("openai", "transformers"), default="openai", help="推理后端：openai（API/vLLM）或 transformers（本地单卡）")
     parser.add_argument("--max-ocr-chars", type=int, default=900, help="real_ocr 筛选后逐页最大字符预算（0 表示不限）")
     parser.add_argument("--max-image-side", type=int, default=0, help="两种后端的图像最长边像素上限（0 表示不缩放，8GB 单卡建议 1280）")
@@ -755,7 +762,12 @@ def main() -> int:
                 if routes.count(summary["route"]) > 1:
                     summary["route"] = f"{summary['route']} ({i} · {path.stem})"
             names = [s["route"] for s in summaries]
-            paired = paired_markdown(names, runs, lambda r: r["correct"])
+            paired = paired_markdown(
+                names,
+                runs,
+                lambda r: r["correct"],
+                allow_budget_change=args.allow_budget_change,
+            )
             print(format_compare_markdown(summaries) + ("\n" + paired if paired else ""))
         except (ValueError, OSError) as exc:
             parser.error(str(exc))

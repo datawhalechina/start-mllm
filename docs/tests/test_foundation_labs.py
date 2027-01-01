@@ -36,8 +36,7 @@ class FoundationLabTests(unittest.TestCase):
         for filename in scripts:
             with self.subTest(script=filename), contextlib.redirect_stdout(io.StringIO()):
                 module = load_module(filename)
-                if not hasattr(module, "main"):
-                    continue
+                self.assertTrue(callable(getattr(module, "main", None)), f"{filename} missing main()")
                 if filename == "llm_causal_walkthrough.py":
                     import sys
                     old_argv = sys.argv

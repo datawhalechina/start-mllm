@@ -44,6 +44,14 @@ python -m unittest discover -s docs/projects/docqa_flagship/tests -v
 
 ## 二、选择运行环境
 
+完成上面的数据生成后，按后端选一个入口。**A、C、D 的请求客户端**共用第五章 [API 依赖](../../chapter5/code/requirements-api.txt)。在发请求的终端先执行一次，启动服务的终端可以使用另一个环境。
+
+```bash
+python -m pip install -r docs/chapter5/code/requirements-api.txt
+```
+
+以下环境变量使用 Bash 写法。PowerShell 中用 `$env:MODEL_ID="模型名"` 等价设置各项。
+
 ### 入口 A：无本地 GPU（云端 OpenAI 兼容 API）
 
 ```bash
@@ -54,12 +62,17 @@ export MODEL_ID="Qwen/Qwen3-VL-4B-Instruct"
 
 ### 入口 B：本地单卡 8GB～24GB GPU（`Transformers` 直跑，无需 `vLLM`，Windows / Linux 通用）
 
-8GB 显存单卡可从 `Qwen/Qwen3-VL-2B-Instruct` 开始。早期三路线记录的 `4.3 GiB` 不能当作 v1.1.0 的显存上限。加入高分辨率页面后，下文历史实测的整页路线峰值已达 `7541.7 MiB`。显存紧张时可加 `--max-image-side 1280`，并在报告中记录分辨率变化。24GB 单卡的 4B 配方仍待复测。
+先按 [8GB 安装步骤](./QUICKSTART_8GB.md)准备匹配驱动的 PyTorch，再检查本地依赖。以下三条路线使用数据集自带的标注或整页图，均无需启动 HTTP 服务。
+
+v1.1.0 包含高分辨率页面，整页路线的历史峰值记录为 `7541.7 MiB`，仅供选择起始配置。显存紧张时可加 `--max-image-side 1280`，并在报告中记录分辨率变化。
 
 ```bash
+python -m pip install -r docs/chapter5/code/requirements.txt
+python -c "import torch, transformers, PIL; print(torch.__version__, transformers.__version__, torch.cuda.is_available())"
 python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --route full_page  --output output/docqa_full.jsonl
 python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --route ocr_assist --output output/docqa_ocr.jsonl
 python docs/projects/docqa_flagship/run_docqa_benchmark.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --route crop_zoom  --output output/docqa_crop.jsonl
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare output/docqa_full.jsonl output/docqa_ocr.jsonl output/docqa_crop.jsonl
 ```
 
 ### 入口 C：Linux 16GB，先验证一次端到端请求
@@ -82,6 +95,7 @@ vllm serve Qwen/Qwen3-VL-4B-Instruct \
   --limit-mm-per-prompt '{"image": 3}' \
   --port 8000
 
+# 在第二个终端使用已安装 API 依赖的客户端
 export OPENAI_BASE_URL="http://127.0.0.1:8000/v1"
 export OPENAI_API_KEY="EMPTY"
 export MODEL_ID="Qwen/Qwen3-VL-4B-Instruct"
@@ -113,9 +127,9 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare docs/projec
 
 `--compare` 按唯一 `id` 对齐各文件，核对参考答案及双方均有的题面、题型、版本等信息。它读取日志保存的布尔值 `correct`，不会用今天的规则改写历史分数。不同版本的判分结果应先用同一套规则复核。请分别比较 PNG、PDF 扩展集和 PDF 留出集。更多指标解释见[第六章](../../chapter6/第六章%20评测体系与工程选型.md#paired-eval)。
 
-### 再跑三条基础路线
+### 入口 A、C、D 通过 API 跑三条基础路线
 
-固定 `temperature=0.0`、`max_tokens=256`，依次运行三条路线并自动输出 Markdown 对比表：
+下面使用默认的 `--backend openai`，固定 `temperature=0.0`、`max_tokens=256`。入口 B 已直接比较自己的三个输出文件，可跳过此段。
 
 ```bash
 python docs/projects/docqa_flagship/run_docqa_benchmark.py --route full_page  --output docs/projects/docqa_flagship/results_full.jsonl
@@ -133,24 +147,24 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare \
 #### 1）8GB 单卡实测基线（`Qwen/Qwen3-VL-2B-Instruct`，`Transformers` BF16，`do_sample=False`，2026-12-08）
 
 - **实测环境**：`NVIDIA GeForce RTX 4060 Laptop GPU (8 GB)` · Driver `560.94` · CUDA `12.6` · Python `3.10.20` · `torch 2.6.0+cu124` · `transformers 4.57.6`
-- **评测集与原始结果**：`DocQA-Flagship v1.1.0`（16 题 × 5 条路线 = 80 次确定性推理）；逐题原始 JSONL 已全部归档供公开复核：[results_full_page.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_full_page.jsonl) · [results_auto_crop.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_auto_crop.jsonl) · [results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl) · [results_crop_zoom.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_crop_zoom.jsonl) · [results_ocr_assist.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_ocr_assist.jsonl)
+- **评测集与原始结果**：`DocQA-Flagship v1.1.0`（16 题 × 5 条路线，真实 OCR 另有一轮预算对照）；逐题原始 JSONL 已全部归档供公开复核：[results_full_page.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_full_page.jsonl) · [results_auto_crop.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_auto_crop.jsonl) · [results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl) · [results_crop_zoom.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_crop_zoom.jsonl) · [results_ocr_assist.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_ocr_assist.jsonl)
 - **实验边界说明**：
-  1. `auto_crop` 为**真正的两阶段模型自主定位裁剪**（先由模型输出 `{"page", "bbox"}` 再原生分辨率裁剪后二阶段作答，不使用任何人工标注框）。
-  2. `real_ocr` 调用本地开源 **RapidOCR (ONNX)** 引擎对整页实时识字并拼接进 Prompt，衡量**无裁剪过滤时的真实端到端 OCR 注入表现**。
-  3. `ocr_assist` 读取题目预提取的 `ocr_blocks`，衡量的是**无 OCR 引擎漏识且文本精简时的上界**；`crop_zoom` 使用标注框衡量**准确定位后的裁剪上界**（自主定位 Agent 另见[第八章 `agent_workflow_v2.py`](../../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md)）。
-  4. 历史日志不含逐题显存，表中峰值来自当时的 CUDA 统计。每条路线共 `16` 题，按向上取整分位数公式，`P95` 等价于该组 16 题中的最大单题耗时（受 1800×2400 高分图主导）。
+  1. `auto_crop` 先预测页码和框，再从原图裁剪作答。`crop_zoom` 则给定证据页和标注框。给定位置以后，缩放和上下文仍会影响读字效果。
+  2. `real_ocr` 使用 RapidOCR。下表列出无预算和有预算两次运行。`ocr_assist` 直接给定标注的精简文本块，不包含识别错误。历史 `ocr_assist` 提示称此文本为“模拟 OCR 上界”，当前改为“标注文本”。新日志以 `prompt_version=annotated-text-v1` 标记此次提示变更。
+  3. 总准确率按全部 16 题计算，失败计未命中。计时只用耗时有效的成功请求，最近秩 P95 在本表中取第 14 或第 16 个值。用上面的 `--compare` 可复算。
+  4. 表末列为历史记录，缺少原始计数器与采样范围，尤其 `12067.1 MiB` 超出标称 8GB，无法独立复核。当前 [Transformers 脚本](./run_docqa_benchmark.py)在模型加载前重置设备峰值，成功后将 `torch.cuda.max_memory_allocated(device) / 2**20` 写到 `peak_vram_mb`。这是截至该题的累计分配峰值，单位 MiB。
 
-| 路线 | 总准确率 | 错误数 | `plain_text` | `dense_table` | `scanned_doc` | `cross_page` | `fine_print_hard` | P50 (ms) | P95 (ms) | 峰值显存 (CUDA) |
-| --- | --- | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: |
-| `full_page`（整页图像） | **87.5%** (14/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **2/4** | `8521.9` | `34939.5` | `7541.7 MiB` |
-| `auto_crop`（模型自主定位裁剪） | **93.8%** (15/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **3/4** | `12521.7` | `85154.8` | `7885.0 MiB` |
-| `real_ocr`（未加预算：整页 RapidOCR 直塞） | **75.0%** (12/16) | 2 (OOM) | 3/3 | 3/3 | **2/3** | 3/3 | **1/4** | `16639.2` | `94807.5` | `12067.1 MiB` |
-| `real_ocr`（**8GB 预算版**：`900` 字符筛选 + `1280px` 上限） | **75.0%** (12/16) | **0** | 3/3 | 3/3 | **1/3** | 3/3 | **2/4** | `12414.0` | `35982.3` | **`5056.0 MiB`** |
-| `crop_zoom`（标注框裁剪上界） | **93.8%** (15/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **3/4** | `7409.4` | `25125.8` | `7652.8 MiB` |
-| `ocr_assist`（模拟 OCR 上界） | **100.0%** (16/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **4/4** | `3086.1` | `49906.8` | `8245.0 MiB` |
+| 路线 | 总准确率 | 总数 / 成功 / 有效计时 | `plain_text` | `dense_table` | `scanned_doc` | `cross_page` | `fine_print_hard` | P50 (ms) | P95 (ms) | 历史峰值（未复核） |
+| --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: |
+| `full_page`（整页图像） | **87.5%** (14/16) | 16 / 16 / 16 | 3/3 | 3/3 | 3/3 | 3/3 | **2/4** | `8521.9` | `34939.5` | `7541.7 MiB` |
+| `auto_crop`（模型自主定位裁剪） | **93.8%** (15/16) | 16 / 16 / 16 | 3/3 | 3/3 | 3/3 | 3/3 | **3/4** | `12521.7` | `85154.8` | `7885.0 MiB` |
+| `real_ocr`（未加预算：整页 RapidOCR 直塞） | **75.0%** (12/16) | 16 / 14 / 14 | 3/3 | 3/3 | **2/3** | 3/3 | **1/4** | `16639.2` | `94807.5` | `12067.1 MiB` |
+| `real_ocr`（**8GB 预算版**：`900` 字符筛选 + `1280px` 上限） | **75.0%** (12/16) | 16 / 16 / 16 | 3/3 | 3/3 | **1/3** | 3/3 | **2/4** | `12414.0` | `35982.3` | `5056.0 MiB` |
+| `crop_zoom`（给定标注框） | **93.8%** (15/16) | 16 / 16 / 16 | 3/3 | 3/3 | 3/3 | 3/3 | **3/4** | `7409.4` | `25125.8` | `7652.8 MiB` |
+| `ocr_assist`（给定精简文本） | **100.0%** (16/16) | 16 / 16 / 16 | 3/3 | 3/3 | 3/3 | 3/3 | **4/4** | `3086.1` | `49906.8` | `8245.0 MiB` |
 
 > **8GB 显存预算改造前后对照（[results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl) vs [results_real_ocr_budgeted.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr_budgeted.jsonl)）**：
-> - 引入问题关键词筛选（`--max-ocr-chars 900`，**逐页**字符预算）+ 图像最长边上限（`--max-image-side 1280`）+ 逐题 `empty_cache()` 后，**2 例 CUDA OOM（`docqa-013` / `docqa-014`）彻底清零**，峰值显存从 **`12067.1 MiB` 骤降至 `5056.0 MiB`（-58.1%）**，P95 延迟从 `94.8s` 降至 `36.0s`（-62.0%）。
+> - 同时启用逐页 900 字符筛选、图像长边 1280 像素上限与逐题 `empty_cache()` 后，OOM 从 2 次变为 0 次，成功样本的 P95 从 94.8 s（14 条）变为 36.0 s（16 条）。两次都答对 12/16。
 > - 筛选统计口径说明：归档 JSONL 的 `ocr_stats` 记录了每题筛选前后的块数与字符数（可确认 `docqa-013` 从 221 块筛至 28 块后正确答出 `CHK-7391`，且 `docqa-007`/`009` 保留了全部 OCR 块，无法仅凭块数确定错因）；由于未把筛选后的整段 OCR 原文落盘，若需逐字审计每一题的筛选保留率，可单独打印 `filter_ocr_blocks_for_question` 输出核对。
 
 <a id="pdf-4b"></a>
@@ -217,10 +231,12 @@ done
 - 单页低清扫描：[sample_low_contrast_scan.pdf](./samples/sample_low_contrast_scan.pdf)（1 页，灰底噪点关税与微缩徽章/令牌）
 - 两页硬件采购：[sample_procurement_2p.pdf](./samples/sample_procurement_2p.pdf)（2 页，微缩行、跨页合计与第 2 页归档码）
 
+<a id="pdf-demo"></a>
+
 启动命令（界面清晰标明最多 4 页、150 DPI、`1280px` 图像上限与逐页 `900` 字符 OCR 预算）：
 
 ```bash
-pip install gradio pymupdf rapidocr-onnxruntime
+python -m pip install -r docs/chapter5/code/requirements.txt gradio pymupdf rapidocr-onnxruntime
 python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --model Qwen/Qwen3-VL-2B-Instruct --max-pages 4 --max-image-side 1280 --max-ocr-chars 900
 ```
 
@@ -257,11 +273,9 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 
 [五路线全量记录](./results/rtx5060ti_vllm/README.md#docqa)各有 16 条。4B 的整页和自动裁剪分别通过 14 和 16 题，P95 从 2502 增至 3490 ms。2B 则从 12 题降到 11 题。自动裁剪要先定位再回答，即便解析出了合法框，也要看框是否截全证据。
 
+标注框也可能输给自主定位。4B 在 `docqa-016` 用[给定框](./results/rtx5060ti_vllm/4b/crop_zoom.jsonl)读成 `SLA-5193-K2`，而[自主裁剪](./results/rtx5060ti_vllm/4b/auto_crop.jsonl)读对了 `SLA-6193-K2`。两种方式分别通过 15/16 和 16/16。这里比较的是提供不同定位信息后的整条路径。
+
 实测给每次生成 128 个 token。用 `--max-tokens` 显式设定预算，定位和回答分别计数。比较 `finish_reason` 与 `locate_finish_reason` 后再检查错题。重复实验用新输出名，需要替换旧结果时传入 `--overwrite`。
-
-#### 3）24GB 单卡 Qwen3-VL-4B-Instruct
-
-此配置仍待实测。提交记录时请报告同版评测集的五条路线，包含 `fine_print_hard` 四题，以及服务配置、端到端 P50/P95 和显存测量口径。
 
 ---
 
@@ -291,7 +305,8 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py --image docs/projects
 | RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=2`) | 1（串行） | 20 | `0.0%` | `1.17` | `0.0 / 0.0` | `828.7 / 928.2` | `834.7 / 932.8` | `4154.7 MiB` |
 | RTX 4060 8GB · `serve_transformers_http.py` (`Qwen3-VL-2B`, `1280px`, `warmup=2`) | 2（并发 2） | 20 | `0.0%` | `1.18` | `839.3 / 916.6` | `844.5 / 924.5` | `1659.9 / 1816.9` | `4154.7 MiB` |
 | [RTX 5060 Ti 16GB · vLLM 0.14.1](./results/rtx5060ti_vllm/README.md#load)（Qwen3-VL-4B） | 4 | 20 | 0.0% | 17.84 | 无 | 无 | 199.2 / 272.0 | 未采集 |
-| 24GB Linux 单卡 · `vLLM`（`Qwen3-VL-4B`） | 1 / 4 / 8 | 20 | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ | _待实测_ |
+
+24GB 复测请按[验证矩阵](../../VERIFICATION_MATRIX.md)提交服务配置、五条路线（含 4 道 `fine_print_hard`）、P50/P95 和显存采集方式。并发 1、4、8 各测 20 个正式请求。
 
 > 每组预热 2 次，生成上限 32。表中 4060 的教学 HTTP 服务仅支持同名模型、1～256 个新 token、温度 0 和非流式请求。显存为进程累计峰值。vLLM 另记录输出 token 数、吞吐和长度截断。
 >

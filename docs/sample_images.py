@@ -140,7 +140,7 @@ def render_sample(kind):
         canvas.text(90, 245, "E_DB_CONNECT", 5)
         canvas.text(90, 335, "DATABASE CONNECTION FAILED", 4)
         canvas.text(90, 405, "SERVICE: DEMO-DB", 3)
-    elif kind == "ui":
+    elif kind in ("ui", "ui_changed"):
         canvas.rect(50, 85, 820, 95, BLUE)
         canvas.text(85, 115, "TASKS", 5, (255, 255, 255))
         canvas.text(690, 120, "ADD", 4, (255, 255, 255))
@@ -149,7 +149,8 @@ def render_sample(kind):
             canvas.rect(50, y, 820, 80, (227, 235, 246))
             canvas.text(85, y + 28, title, 3)
             canvas.rect(700, y + 15, 135, 50, BLUE)
-            canvas.text(720, y + 29, "OPEN", 3, (255, 255, 255))
+            label = "DONE" if kind == "ui_changed" and i == 0 else "OPEN"
+            canvas.text(720, y + 29, label, 3, (255, 255, 255))
     elif kind == "chart":
         canvas.text(90, 90, "DEMO SALES - UNITS", 4)
         canvas.rect(100, 160, 3, 390, INK)

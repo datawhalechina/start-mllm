@@ -2,7 +2,6 @@
 name: 毕业项目投稿（Capstone Project）
 about: 提交你基于 Start-MLLM 完成的毕业项目（文档理解 / 长图问答 / 多图比较 / MiniLLaVA 扩展）
 title: "[Project] 项目名称 - 赛道方向"
-labels: showcase
 ---
 
 ### 项目概览
@@ -20,4 +19,5 @@ labels: showcase
 ```
 
 ### 典型失败案例与复盘
-- 列出 2～3 条最具代表性的失败案例（漏看 / 看错 / 推错）及你的改进思路：
+- 这里摘录最多 3 条，附完整报告链接。完整记录按 [毕业验收表](https://github.com/datawhalechina/start-mllm/blob/main/docs/projects/CAPSTONE_TEMPLATE.md#routes) 核对。真实失败不足时按实数填写，构造的边界测试请另列。
+- 给出基线与改动、逐题记录、复跑所用提交和环境。评审者可据此复跑并在评论中反馈。

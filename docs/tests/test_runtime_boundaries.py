@@ -2,6 +2,8 @@
 import contextlib
 import importlib.util
 import io
+import json
+import tempfile
 import os
 from pathlib import Path
 import sys
@@ -66,6 +68,47 @@ class RuntimeBoundaries(unittest.TestCase):
                 else:
                     with self.assertRaisesRegex(ValueError, "TEST_PORT"):
                         positive_env_int("TEST_PORT", 7860, maximum=65535)
+
+    def test_adapter_base_and_revision_checked_before_download(self):
+        base = "Qwen/Qwen3-VL-2B-Instruct"
+        with tempfile.TemporaryDirectory() as tmp, patch.dict(os.environ, {
+            "ADAPTER_PATH": tmp, "MODEL_ID": "Qwen/Qwen3-VL-4B-Instruct", "MAX_NEW_TOKENS": "5",
+        }):
+            module = load("chapter5/code/transformers_chat.py")
+            config = Path(tmp) / "adapter_config.json"
+            config.write_text(json.dumps({"base_model_name_or_path": base, "revision": "abc"}))
+            with contextlib.redirect_stderr(io.StringIO()) as err:
+                self.assertEqual(module.main(), 1)
+            self.assertIn(base, err.getvalue())
+            module.AutoModelForImageTextToText.from_pretrained.assert_not_called()
+            self.assertEqual(module.adapter_revision(base, Path(tmp), None), "abc")
+            # 不同远程组织同名仓库必须拒绝
+            with self.assertRaisesRegex(ValueError, base):
+                module.adapter_revision("OtherOrg/Qwen3-VL-2B-Instruct", Path(tmp), None)
+            # 远程基座与本地同名迁移目录允许并打印提示
+            with contextlib.redirect_stderr(io.StringIO()) as warn:
+                self.assertEqual(module.adapter_revision("D:/moved/Qwen3-VL-2B-Instruct", Path(tmp), None), "abc")
+            self.assertIn("提示", warn.getvalue())
+            # 不同命名本地目录：结构配置一致时告警放行，结构不一致时拒绝
+            dir_a, dir_b, dir_c = Path(tmp) / "weights_a", Path(tmp) / "weights_b", Path(tmp) / "weights_4b"
+            for d, hidden in ((dir_a, 2048), (dir_b, 2048), (dir_c, 2560)):
+                d.mkdir()
+                (d / "config.json").write_text(json.dumps({
+                    "model_type": "qwen3_vl",
+                    "text_config": {"hidden_size": hidden, "num_hidden_layers": 28},
+                }))
+            config.write_text(json.dumps({"base_model_name_or_path": str(dir_a), "revision": None}))
+            with contextlib.redirect_stderr(io.StringIO()) as warn2:
+                self.assertIsNone(module.adapter_revision(str(dir_b), Path(tmp), None))
+            self.assertIn("结构配置一致", warn2.getvalue())
+            with self.assertRaisesRegex(ValueError, "不匹配"):
+                module.adapter_revision(str(dir_c), Path(tmp), None)
+            config.write_text(json.dumps({"base_model_name_or_path": base, "revision": "abc"}))
+            with self.assertRaisesRegex(ValueError, "MODEL_REVISION"):
+                module.adapter_revision(base, Path(tmp), "def")
+            config.write_text(json.dumps({"base_model_name_or_path": base, "revision": []}))
+            with self.assertRaisesRegex(ValueError, "revision"):
+                module.adapter_revision(base, Path(tmp), None)
 
     def test_invalid_generation_length_stops_before_download(self):
         for value in ("bad", "0", "-2"):

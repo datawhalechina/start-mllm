@@ -40,13 +40,20 @@ patch 数 N = H_p × W_p：196
 线性投影后：[N, Dv]
 ```
 
-用 `Pillow + NumPy` 把一张真实图片切成 `[N, K]` patch 矩阵只需 6 行：
+**选做 · Pillow 和 NumPy**　纯标准库路线可以先运行 `python docs/foundation/code/07_patchify_and_2d_rope.py`，直接到 7.5。想切一张真实的样图时，从根目录执行下面两行。已有[六张小票](../projects/RECEIPT_LAB.md)的 A1 就跳过第二行，保留旧目录。
+
+```bash
+python -m pip install pillow numpy
+python docs/projects/receipt_lab.py --prepare output/receipt-lab
+```
+
+把下面代码保存为根目录下的 `patches.py`，执行 `python patches.py`。先猜将 `P` 改成 32 后，两个维度各变为多少。
 
 ```python
 import numpy as np
 from PIL import Image
 
-img = np.asarray(Image.open("demo.png").convert("RGB").resize((224, 224)), dtype=np.float32) / 255.0
+img = np.asarray(Image.open("output/receipt-lab/A1.png").convert("RGB").resize((224, 224)), dtype=np.float32) / 255.0
 P = 16
 H_p, W_p = img.shape[0] // P, img.shape[1] // P
 # [H, W, 3] -> [H_p, P, W_p, P, 3] -> [H_p, W_p, P, P, 3] -> [N, K]

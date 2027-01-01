@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import json
+import math
 
 
 def global_batch_size(per_device_bs: int, grad_accum: int, world_size: int) -> int:
@@ -23,7 +24,7 @@ def estimate_static_memory_gb(num_params_billions: float, *, zero_stage: int, wo
       - BF16 梯度：2 B
       - AdamW FP32 主副本 + 一阶矩 m + 二阶矩 v：12 B
     """
-    if num_params_billions <= 0 or world_size <= 0 or zero_stage not in (0, 1, 2, 3):
+    if not math.isfinite(num_params_billions) or num_params_billions <= 0 or world_size <= 0 or zero_stage not in (0, 1, 2, 3):
         raise ValueError("参数规模、world_size 须为正数，zero_stage 须在 0..3")
     # 1B 参数 * 1 byte = 1e9 / 1024^3 GiB ≈ 0.9313 GiB
     scale = num_params_billions * (1e9 / (1024**3))
@@ -59,6 +60,17 @@ def audit_llava15_repro(cfg: dict) -> list[str]:
         warnings.append("LLaVA-1.5 把初版线性层改为两层 GELU MLP (mlp2x_gelu)")
     if cfg.get("image_aspect_ratio") == "square" and cfg.get("task") in ("docvqa", "ocrbench"):
         warnings.append("直接方形拉伸会在文档/OCR 任务中破坏纵横比与小字可读性")
+    if "available_gib" in cfg:
+        budget = cfg["available_gib"]
+        if type(budget) not in (int, float) or not math.isfinite(budget) or budget <= 0:
+            raise ValueError("available_gib 必须为正的有限数")
+        if "num_params_billions" not in cfg or "zero_stage" not in cfg:
+            raise ValueError("估算静态显存还需 num_params_billions 和 zero_stage")
+        static = estimate_static_memory_gb(
+            cfg["num_params_billions"], zero_stage=cfg["zero_stage"], world_size=cfg["world_size"]
+        )["total_static_gb"]
+        if static > budget:
+            warnings.append(f"每卡静态显存 {static:.2f} GiB 已超过可用 {budget:g} GiB，尚未计入激活与碎片")
     return warnings
 
 
@@ -82,6 +94,8 @@ def main() -> None:
 
     print(f"7B 8-GPU static GiB: ZeRO-0={s0:.1f}, ZeRO-1={s1:.1f}, ZeRO-2={s2:.1f}, ZeRO-3={s3:.1f}")
     print("repro audit good cfg warnings:", json.dumps(audit_llava15_repro(good)))
+    limited = dict(good, num_params_billions=7, zero_stage=2, available_gib=24)
+    print("7B 4-GPU ZeRO-2:", *audit_llava15_repro(limited))
     print("self-test: PASS (global BS conservation, ZeRO memory model, LLaVA-1.5 repro audit)")
 
 
