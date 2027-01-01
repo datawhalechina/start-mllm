@@ -179,9 +179,7 @@
 
 ### 二、专题扩展与实战项目（按需选读）
 
-> 按问题查专题、原论文与开源源码，先看 [扩展阅读与源码导读](./docs/扩展阅读.md)。
->
-> 想把章节串成一次实验，先看[全书实验地图](./docs/实验地图.md)。用 Python 复算 [20 道文档题和 6 对正倒序视频](./docs/projects/evidence_lab/README.md)，再按研究问题选择模型与论文。
+> 按问题查专题、实验地图、近期论文与开源源码，先看 [扩展阅读与源码导读](./docs/扩展阅读.md)。
 
 <table>
 <thead>
@@ -266,9 +264,9 @@
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
-    <td valign="top"><a href="./docs/projects/evidence_lab/README.md">从找页到回答</a></td>
+    <td valign="top"><a href="./docs/projects/evidence_lab/README.md">跨章对照：从找页到回答</a></td>
     <td valign="top">改问检索、证据干预、切块、工具、剪枝、缓存与视频时序</td>
-    <td align="center" valign="top">✅ 单卡实测与离线复算</td>
+    <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/projects/OFFLINE_LAB_MANUAL.md">离线实验讲义</a></td>

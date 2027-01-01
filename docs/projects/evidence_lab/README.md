@@ -19,7 +19,7 @@ python docs/projects/evidence_lab/cache_probe.py docs/projects/evidence_lab/resu
 python docs/projects/evidence_lab/time_order.py docs/projects/evidence_lab/results
 ```
 
-建议先猜 `pdf-ext-010` 缺一页时会怎样，再把第二条的题号换成它。要自己跑推理，见[环境和命令](./REPRODUCE.md)。想设计下一组实验，见[全书实验地图](../../实验地图.md)。
+建议先猜 `pdf-ext-010` 缺一页时会怎样，再把第二条的题号换成它。要自己跑推理，见[环境和命令](./REPRODUCE.md)。想设计下一组实验，见[扩展阅读与实验地图](../../扩展阅读.md#map)。
 
 <a id="retrieve"></a>
 
