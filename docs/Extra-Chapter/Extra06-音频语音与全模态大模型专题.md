@@ -193,6 +193,8 @@ python docs/Extra-Chapter/code/word_levels.py output/words --device cuda \
 
 把“嗯，我在听”和“等等，我要改地址”插在同一时刻。前者通常允许系统继续，后者要求系统让出话轮。记录用户插话开始、模型发出停止决定、最后一帧声音播放完毕三个时刻。模型反应时间与播放缓冲拖尾分开统计，再比较应停未停与误停比例。现有流式交付记录还无法回答这两个问题。
 
+[双路合成语音实验](../projects/evidence_lab/TIMING.md#speech)先测前两个时刻。用同一批 120 次前缀识别对比两种停说规则，再叠加系统语音。检查否定词能修复干净组的 3 次误停，却救不回串音下漏掉的 4 次指令。设备什么时候真正静音还需要另测。
+
 [MiniCPM-o 4.5 技术报告](https://arxiv.org/abs/2604.27393)介绍全双工交互，[Known in Latent, Lost in Decoding](https://arxiv.org/abs/2612.07578)研究内部状态与实际话轮行为的差距。[MiniCPM-o 5.5 模型卡](https://huggingface.co/openbmb/MiniCPM-o-5_5)进一步描述工具调用与音视频流的时分复用。增加工具后还需检查旧请求在用户改口后是否继续执行。这些属于待测设计。
 
 ---

@@ -27,7 +27,7 @@
 | **第十二章 复现与多卡分布式** | ✅ | ✅ | — | ✅ | 🚧 | [单卡重载](./experiments/single_gpu/mini_reload.txt)、CPU 双进程 DDP 和 [FSDP2 参数、动量与数值对照](./chapter12/第十二章%20经典模型复现与多卡分布式训练.md#fsdp-parity)已测。NCCL 仅测单进程，多 GPU DeepSpeed/FSDP 待验 |
 | **Extra01～03（OCR/多图/长图）** | ✅ | ✅ | — | ✅ | — | 5060 Ti [20 题图文与倒序](./projects/evidence_lab/README.md#read)、[16 题原图与切块](./projects/evidence_lab/README.md#tiles)。合成表单，未测真实长网页 |
 | **Extra04（单卡配方）** | ✅ | ✅ | ✅ 本机 | ✅ | — | [16GB 单卡](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb)已测 4B 的 ms-swift LoRA、适配器重载、合并和 vLLM 部署。另测 [8B NF4 训练与新进程重载](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b)。24GB 配方待验 |
-| **Extra05（视频理解）** | ✅ | ✅ | — | ✅ | — | 4060 的 2f/4f/8f 合成多图采样对照（`2/4 → 4/4 → 4/4`）。5060 Ti [原生视频正倒序](./projects/evidence_lab/README.md#order)成对正确 6/6，未测长视频 |
+| **Extra05（视频理解）** | ✅ | ✅ | — | ✅ | — | 4060 的 2f/4f/8f 合成多图采样对照（`2/4 → 4/4 → 4/4`）。5060 Ti [原生视频正倒序](./projects/evidence_lab/README.md#order)成对正确 6/6，另有 [120 秒合成 MP4 的 48 次稀疏采样对照](./projects/evidence_lab/TIMING.md#video)，未测自然长片 |
 | **Extra06 音频与全模态** | ✅ | ✅ | — | ✅ | — | 3 段输入 × 3 档信噪条件，另测[音量交换](./Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#word-levels)、[单词与整句流式交付](./experiments/single_gpu/speech/README.md)，10 组共 30 条输出均有回听记录。未测真人语气、设备出声与打断 |
 | **Extra07 统一理解与生成** | ✅ | ✅ | — | ✅ | — | 二维流匹配已跑 [CPU](./experiments/single_gpu/flow_cpu.json) 与 [GPU](./experiments/single_gpu/flow_gpu.json)。[潜变量对照](./Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md#condition-probe)做了 1 和 10 步。[10 和 50 步逐图复核](./experiments/single_gpu/visual/README.md)各有 1/5 同时满足改动与保留要求，单图单种子 |
 | **Extra08（多模态推理与 RLVR）** | ✅ | ✅ | — | ✅ | — | 离线 GRPO/IoU Notebook 已验；RTX 4060 已跑通 Direct vs Visual CoT vs Crop 对照（不同生成上限，裁剪使用标注框，未训练 RLVR） |

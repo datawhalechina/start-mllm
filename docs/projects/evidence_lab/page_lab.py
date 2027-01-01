@@ -15,6 +15,8 @@ EMBED_REV = "9f2f7e710d6d81056aa5c0a4f04764fec6bb7bda"
 READER_ID = "Qwen/Qwen3.5-2B"
 READER_REV = "15852e8c16360a2fea060d615a32b45270f8a8fc"
 WEIGHT_FILES = {
+    "87c7102498dcde7456f24cfd30239ca606ed9063": ("model.safetensors",
+                 "db59695928ded6043adaef491a53ef4e12da9611184d77c53baa691a60b958ad"),
     EMBED_REV: ("model.safetensors",
                 "c73fa9caeddeb3ff831d46c085a7a5708343248ca777e90f2d486964464509c1"),
     READER_REV: ("model.safetensors-00001-of-00001.safetensors",
