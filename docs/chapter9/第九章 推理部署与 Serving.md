@@ -197,6 +197,8 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests
 
 这只是容量规划的一项。迁移到服务框架还需记录缓存块大小、前缀共享、实际活跃序列数和预留比例。比较首 token 延迟时另记图像读取、预处理和视觉编码耗时，否则可能把一个[卷积内核的耗时](../projects/evidence_lab/README.md#patch)归到排队上。
 
+用[回环 HTTP 实验](../projects/evidence_lab/INFERENCE.md#http)定位排队。在推理线程数固定为 1 时，随机减半组从 1 个客户端增加到 4 个，吞吐从 0.959 变为 0.951 请求/秒，排队中位数却从 0.1 ms 增至 3014.2 ms。比较服务实现之前，先说明客户端并发、模型批量和排队策略。
+
 ## 八、章末练习
 
 本节练习调用方式的选择、输入处理与日志设计，用于定位线上请求与离线评测的差异。

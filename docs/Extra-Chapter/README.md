@@ -19,6 +19,8 @@
 
 下文保留 RTX 4060 的原实验。需要继续验证改问检索、原生视频倒序和实际删除视觉 token 时，另见 [RTX 5060 Ti 对照与离线复算](../projects/evidence_lab/README.md)。两批实验的样本、模型和计分口径不同。
 
+想比较相同输入下的质量、耗时与显存，见[文档推理对照](../projects/evidence_lab/INFERENCE.md)。从公开空白表单和 16 道合成题出发，逐题核对 AWQ、视觉序列压缩、并发排队和对比解码。
+
 使用 [DocQA 环境](../projects/docqa_flagship/QUICKSTART_8GB.md)，准备本地 Qwen3-VL-2B-Instruct 权重。在仓库根目录执行以下命令。
 
 ```bash

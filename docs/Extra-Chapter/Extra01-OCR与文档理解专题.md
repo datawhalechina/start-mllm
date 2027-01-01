@@ -241,6 +241,8 @@ def verify_receipt_math(data: dict) -> bool:
 
 对同两张检索页，分别给阅读器 OCR、图片、图和 OCR。[两组同分输出](../projects/evidence_lab/README.md#read)里有一题多写了标签，另一题读错了编号。前者可以研究结构化输出，后者要回到像素或 OCR 候选上。换用 [PaddleOCR-VL-1.6](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6) 时，记清是整页解析流水线还是给定区域的识别，分别验收区域召回和框内字符错误率。
 
+[十份公开空白表单](../projects/evidence_lab/INFERENCE.md#forms)再做一个定位对照。对同一份 2441 表，整页把年份当成了附件序号，按文字层标签裁剪后才读对。试着标出裁剪程序用了哪些模型看不到的信息，再判断这套流程能否直接用于无文字层的扫描件。
+
 ## 十、章末练习
 
 1. 解释为什么 OCR 和文档理解不是同一件事。
