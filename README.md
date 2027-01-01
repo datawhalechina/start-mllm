@@ -93,11 +93,11 @@
 | [Extra05 视频理解大模型](./docs/Extra-Chapter/Extra05-视频理解大模型专题.md) | 时空位置编码、原生视频正倒序与 120s 稀疏事件采样 | ✅ 已完成 |
 | [Extra06 音频语音与全模态](./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md) | 带噪问答、Omni 流式首包、串音识别与停说决策 | ✅ 已完成 |
 | [Extra07 统一理解与视觉生成](./docs/Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md) | Flow Matching、DiT 与多种子局部图像编辑验收 | ✅ 已完成 |
-| [Extra08 多模态推理与 RLVR](./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md) | Visual CoT、裁剪推理实测与 GRPO 奖励离线练习 | 🚧 RLVR待验 |
+| [Extra08 多模态推理与 RLVR](./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md) | Visual CoT、裁剪推理与 MiniLLaVA 可验证奖励训练对照 | ✅ 迷你 RLVR 实测 |
 | [Extra09 多模态 RAG 与视觉检索](./docs/Extra-Chapter/Extra09-多模态RAG与视觉文档检索专题.md) | ColPali MaxSim 延迟交互、RRF 融合与改问检索实测 | ✅ 已完成 |
 | [Extra10 量化与视觉 Token 剪枝](./docs/Extra-Chapter/Extra10-推理量化与视觉Token剪枝专题.md) | AWQ 量化、FastV/ToMe 逐层压缩、剪枝解码与权重卸载 | ✅ 已完成 |
 | [Extra11 安全、幻觉与防注入](./docs/Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md) | 幻觉机理、视觉对比解码（VCD）与图像防注入实测 | ✅ 已完成 |
-| [Extra12 GUI Agent 与具身 VLA](./docs/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md) | 桌面 GUI Grounding 实测与 RT-2/OpenVLA/π0 架构 | 🚧 VLA待验 |
+| [Extra12 GUI Agent 与具身 VLA](./docs/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md) | GUI 定位与禁用/缺失拒答实测，RT-2/OpenVLA/π0 架构 | 🚧 VLA待验 |
 
 <a id="projects"></a>
 

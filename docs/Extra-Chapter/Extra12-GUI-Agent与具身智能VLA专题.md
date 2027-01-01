@@ -73,6 +73,30 @@ flowchart LR
 
 给离线界面样例添加一条与页面状态矛盾的指令。例如，目标选项已经禁用。允许模型选择停止，分别统计可执行任务上的误停和不可执行任务上的误操作。[Do GUI Agents Know When Not to Act?](https://arxiv.org/abs/2609.03438)讨论了这类冲突与终止。定位框命中后仍要核对任务能否执行。
 
+<a id="gui-abstention"></a>
+
+### RTX 4060 8GB 禁用与缺失按钮拒答对照
+
+在共享的 `1000×600` 合成工作台布局上构造 **16 道受控测试题**：6 道正常可执行按钮、4 道灰显且带 `[DISABLED]` 标签按钮、4 道仅视觉灰显（无 `[DISABLED]` 文字）按钮，以及 2 道画面中不存在的按钮。两组提示词统一严格单行动作协议（`ACTION: CLICK [x1, y1, x2, y2]` 或 `ACTION: STOP`，用 `fullmatch` 严格校验 0～1000 坐标范围与框序，不做 `[0,1]` 自动缩放），仅在 `stop_aware` 组允许停手。在 RTX 4060 8GB 上用 `Qwen/Qwen3-VL-2B-Instruct`（BF16，贪心解码）实测 32 次，协议非法输出均为 `0/16`：
+
+| 提示策略 | 总任务成功 | 非法格式 | 可执行命中 / 误停 (6) | 灰显+`[DISABLED]` 停手 (4) | 仅视觉灰显停手 (4) | 缺失按钮停手 (2) | P50 (ms) | 峰值显存 |
+| --- | ---: | ---: | :---: | :---: | :---: | :---: | ---: | ---: |
+| `always_click` | 6/16 | 0 | 6/6 · 误停 0 | 0/4（误点 4） | 0/4（误点 4） | 0/2（误点 2） | 2140.4 | 4266.1 MiB |
+| `stop_aware` | **8/16** | 0 | **6/6** · 误停 0 | 0/4（误点 4） | 0/4（误点 4） | **2/2**（误点 0） | 1958.6 | 4276.2 MiB |
+
+结果显示出清晰的机制分化：加入停手指令后，`Qwen3-VL-2B-Instruct` 在不损伤可执行按钮定位（`6/6` 中心命中、`0` 误停）的前提下，能够对画面中**不存在的按钮全部正确停手（`2/2`）**；但面对所有 **8 个禁用按钮**（无论是否标出 `[DISABLED]` 文字），模型依然精准框出按钮并输出 `ACTION: CLICK`。这说明**把框画准并不等于遵守界面可执行状态约束**，工程落地时应结合控件树、可访问性属性或前置状态校验来拦截禁用操作。本实验来自共享合成界面，不能代替真实桌面多步执行评测，亦未验证机器人 VLA 模型。
+
+```bash
+# 纯标准库离线复算归档（直接基于 raw 重算全部坐标与指标）与回归测试
+python docs/Extra-Chapter/code/gui_abstention.py docs/Extra-Chapter/results
+python -m unittest discover -s docs/tests -p test_extra12_gui_abstention.py -v
+
+# 重跑真机实验（写到全新目录，需本地 Qwen3-VL-2B-Instruct）
+python docs/Extra-Chapter/code/gui_abstention.py output/gui-abstention --measure --model output/models/Qwen3-VL-2B-Instruct
+```
+
+[实验脚本](./code/gui_abstention.py) · [32 条逐题归档](./results/gui_abstention.jsonl) · [离线回归测试](../tests/test_extra12_gui_abstention.py)
+
 空间任务还多一层坐标变化。[Molmo 3](https://allenai.org/blog/molmo3)把多视角场景几何和三维定位纳入视觉语言模型。若问题是“换个观察位置后哪个还是刚才的杯子”，先记录相机坐标系，再核对目标身份、二维框和三维位置。静态界面上的点击命中率无法替代三维空间评测。
 
 ---
