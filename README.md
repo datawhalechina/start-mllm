@@ -156,7 +156,7 @@
 
 <div align="center">
   <a href="https://github.com/datawhalechina/start-mllm/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=datawhalechina/start-mllm" alt="Start-MLLM contributors" />
+    <img src="https://contrib.rocks/image?repo=datawhalechina/start-mllm&max=100&columns=12&v=20270101" alt="Start-MLLM contributors" />
   </a>
 </div>
 
