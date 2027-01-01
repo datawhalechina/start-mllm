@@ -47,7 +47,7 @@ python docs/chapter6/code/create_placeholder_images.py
 脚本默认使用环境变量：
 
 - `MODEL_ID`：开源 VLM 模型名称或本地权重路径（默认 `Qwen/Qwen3-VL-4B-Instruct`）
-- `ADAPTER_PATH`（可选）：第四章 LoRA 微调保存的 `lora_adapter` 目录；设置后自动挂载适配器推理，便于对比微调前后输出
+- `ADAPTER_PATH`（选做）指向第四章产出的 `lora_adapter`。先运行 `python -m pip install peft`。用 `Qwen/Qwen3-VL-4B-Instruct` 时选 `output/lora-4b/lora_adapter`，用 `Qwen/Qwen3-VL-2B-Instruct` 时选 `output/lora-2b/lora_adapter`。脚本先读取 `adapter_config.json` 中的基座标识和 `revision`。未记录版本时，请自行核对训练快照，可通过 `MODEL_REVISION` 指定同一 Hub 提交。
 - `IMAGE_PATH`：图片路径
 - `QUESTION`：用户问题
 - `MAX_NEW_TOKENS`（可选）：最大生成长度，默认 `256`（必须为正整数，非法值会在加载模型前直接报错）
@@ -118,13 +118,14 @@ IMAGE_PATH=docs/chapter4/code/images/sample_receipt.png \
 
 ### 1. 运行方式
 
-若只走 API 路线，可跳过上面的本地模型依赖，单独安装：
+只走 API 路线时，从仓库根目录执行下面两条命令。第二条在本地生成三张教学图，包括下文要发的 `sample_ui.png`。使用自己的图片可跳过第二条。
 
 ```bash
 python -m pip install -r docs/chapter5/code/requirements-api.txt
+python docs/chapter6/code/create_placeholder_images.py
 ```
 
-`openai_compatible_client.py` 与 `transformers_chat.py` 共用 `docs/learner_paths.py`：**不设置 `IMAGE_PATH` 时**，若已生成第六章示例图，会自动使用 `docs/chapter6/code/images/sample_ui.png`；也可显式指定任意路径（支持在仓库根目录或章节目录下运行）。
+不设 `IMAGE_PATH` 时，[路径解析器](../learner_paths.py)会查找生成的 `docs/chapter6/code/images/sample_ui.png`。使用自有图片时，把下方的路径换成你的文件。
 
 推荐先把 `docs/chapter5/code/.env.example` 复制为 `.env`，把接口地址、模型名和图片路径填进去，再直接运行脚本。若想临时在终端里配置，可以直接按下面这样写：
 
@@ -148,6 +149,9 @@ export QUESTION="这张图传递了什么信息？"
 python docs/chapter5/code/openai_compatible_client.py
 ```
 
+<a id="api-handoff"></a>
+**把一次成功的请求带到下一章。** 如果使用上面的终端环境变量，在同一个终端继续运行第六章即可；若只编辑了 `docs/chapter5/code/.env`，第六章不会自动读取相邻子目录，请复制第六章自己的 `.env.example` 为同目录 `.env` 并填入相同配置，再执行[第六章发图前预检](../chapter6/第六章%20评测体系与工程选型.md#config-preview)。
+
 ### 2. 为什么最好保留这一层
 
 如果你后续要做：
@@ -163,7 +167,9 @@ python docs/chapter5/code/openai_compatible_client.py
 
 ### 3. 本地 GPU 速通：1 条命令暴露 `:8000` 兼容接口（供第六～八章复用）
 
-若你使用本地显卡、不依赖外部云端 API，又希望直接运行第六～八章默认连接 `http://127.0.0.1:8000/v1` 的评测、Demo 与 Agent 脚本，可在已安装 `vllm` 的 Linux 环境中启动本地 OpenAI 兼容服务（务必设置 `--max-model-len`，避免按 256K 原生上下文预分配 KV Cache 导致显存溢出；详细部署与吞吐观测见[第九章](../chapter9/第九章%20推理部署与%20Serving.md)）：
+在装有 vLLM 的 Linux 环境启动基础图文服务。第六、七章和第八章的关键词路由可以复用它。第八章自动工具调用还需[启用工具解析](../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md#receipt-ocr)。
+
+以实测的 vLLM 0.14.1 为例，[`--max-model-len`](https://docs.vllm.ai/en/v0.14.1/cli/serve/) 限制单条序列的输入与输出总长度。引擎需要足够空间容纳满长请求。[KV 缓存池](https://docs.vllm.ai/en/v0.14.1/api/vllm/config/cache/)默认根据显存预算和运行时测量结果确定，也可单独指定容量。`--max-num-batched-tokens` 控制一次调度处理的 token 数。下面先把单条上限设为 8192。
 
 ```bash
 vllm serve Qwen/Qwen3-VL-4B-Instruct --dtype bfloat16 --max-model-len 8192 --port 8000
@@ -194,7 +200,10 @@ python docs/chapter5/code/check_context.py --model qwen4b
 
 **遇到启动失败时先看日志。** 同一台机器上，按 0.70 显存比例、8192 批预算和默认图像预算启动，日志只剩 0.05 GiB KV 缓存（满长请求需 1.12 GiB）；联合调整上面三处参数后，缓存增至 2.28 GiB（约 16560 token）。
 
-如果后端支持流式输出，可在运行 [API 客户端](./code/openai_compatible_client.py) 前设置 `STREAM=1`（脚本默认 `temperature=0.0` / `do_sample=False` 贪心解码，便于复现）。用第六章的 `sample_error.png` 只问报错码，`MAX_TOKENS=32` 时拿到 `E_DB_CONNECT`；改成 1 时保留了 `E` 并以 1 退出，批处理时应检查退出码。
+解码参数要按调用路径记录。
+
+- 本地 `transformers_chat.py` 给 `generate` 传 `do_sample=False`。
+- [API 客户端](./code/openai_compatible_client.py)发送 `temperature=0.0`，实际解码由服务端实现。若后端支持流式输出，设 `STREAM=1`。用第六章的 `sample_error.png` 只问报错码，实测 `MAX_TOKENS=32` 时拿到 `E_DB_CONNECT`，改成 1 时保留了 `E` 并以 1 退出。
 
 ## 四、实践时最常见的报错
 
@@ -239,8 +248,6 @@ python docs/chapter5/code/check_context.py --model qwen4b
 2. 运行脚本，保存图片路径、问题、模型名、实际输出和调用配置。
 3. 对照原图，标记回答中哪些内容有证据、哪些内容错误或无法确认。接口返回成功和答案正确要分别判断。
 
-这份记录就是本节产出。遇到报错时按第四节定位；完成一次调用后，不需要再重复做一套同图提问练习。
-
 ## 六、受控比较：只改变问题的表达
 
 沿用第五节的图片与问题，保持要询问的事实不变，把问题改写得更明确。例如，将“金额是多少？”改为“票据的总金额是多少？请不要把小计或税额当作总金额”。选择与你的图片相符的表述，不在提示词中泄露答案。
@@ -249,8 +256,8 @@ python docs/chapter5/code/check_context.py --model qwen4b
 
 | 条件 | 提示词 | 实际输出 | 图像证据与错误 |
 | --- | --- | --- | --- |
-| 原始提问 | 填第五节的问题 | 填实际输出 | 对照原图填写 |
-| 明确提问 | 填改写后的问题 | 填实际输出 | 使用相同判定标准 |
+| 原始提问 | 填第五节的问题 | 复用第五节的输出 | 对照原图填写 |
+| 明确提问 | 填改写后的问题 | 同图改问，新增一次调用 | 使用相同判定标准 |
 
 单张图上答得更好，不代表模型整体更强；对比本地推理与 API 效果时，也要确认两边用的是同一套权重、对话模板和采样参数。需要扩大样本时，按[第六章](../chapter6/第六章%20评测体系与工程选型.md)建立固定评测集。
 
@@ -258,17 +265,19 @@ python docs/chapter5/code/check_context.py --model qwen4b
 
 先用[六张小票](../projects/RECEIPT_LAB.md)中的 A1 和 B1 做**同问换图**，两次都开启新会话。只换图像，保持模型版本、提示词、解码参数和输出上限不变。
 
-- 调 API 时，核对两条请求的图片摘要不同，问题相同。`200 OK` 只能说明请求成功。服务端如果只支持文本，仍可能返回一段流畅的答案。
-- 用本地 [Transformers 多模态模板](https://huggingface.co/docs/transformers/main/en/chat_templating_multimodal) 时，先打印 `processed_chat.keys()`。对带 `pixel_values` 的处理器，核对两张图的像素张量内容是否不同。同尺寸输入的形状相同很正常。
-- 若两个回答碰巧相同，再用缺行的 A3 测一次，核查模型是否读取了小计或根据税额补算。保留原始响应，先排除代码把上一轮结果显示出来的可能。
+| 检查位置 | 做法 | 可以判断什么 |
+| --- | --- | --- |
+| API 客户端 | 设置 `SHOW_IMAGE_HASH=1`，在标准错误流比较两次 `image_sha256` | 实际提交的图片数据 URL 应不同。HTTP 200 只能说明请求成功 |
+| 本地 [Transformers 处理器](https://huggingface.co/docs/transformers/main/en/chat_templating_multimodal) | 在 `transformers_chat.py` 调用 `generate` 前打印 `inputs.keys()`，若有 `pixel_values` 则比较两次张量内容 | 同尺寸输入可以形状相同，像素内容应有差异 |
+| 模型输入记录 | 在[读图脚本](../projects/evidence_lab/read_pages.py)区分总长度 `prompt_tokens` 和图像占位数 `image_tokens` | [原始记录](../projects/evidence_lab/results/answers.jsonl)中 `pdf-ext-001` 单独给 `D7P1` 时有 736 个图像位置，空输入为 0。计数方式因模型而异 |
 
-### 在首次生成前核对图像是否真的进入模型
+用 API 路线时，先按第三节配置好接口和 `IMAGE_PATH`。Bash 可用 `SHOW_IMAGE_HASH=1 python docs/chapter5/code/openai_compatible_client.py`，PowerShell 先设置 `$env:SHOW_IMAGE_HASH="1"` 再运行脚本。
 
-在[读图脚本](../projects/evidence_lab/read_pages.py)中，`prompt_tokens` 是模板展开后的总长度，`image_tokens` 统计其中的图像占位。查看 `pdf-ext-001` 的[原始记录](../projects/evidence_lab/results/answers.jsonl)，单独给 `D7P1` 时有 736 个图像位置，空输入时为 0。若同一问题在两组输入下都显示 0，先排查图片路径、消息结构和处理器，再评价模型能力。这种统计依赖具体模型的占位方式。
+如果有图和空输入的图像位置都为 0，先查图片路径、消息结构和处理器。若换图后两次回答相同，排除旧响应被重复显示，再用缺行的 A3 检查模型是否自行补算。
 
 ## 七、完成记录后的自查与可选扩展
 
-直接检查第五、六节已有记录，不再重复调用：
+对照第五、六节的记录逐项检查。
 
 - 能否沿代码指出图片、问题分别在哪一步进入请求或 processor？
 - 本地路线中，`apply_chat_template` 起什么作用，为什么生成后要裁掉输入部分？走 API 路线时，能否解释消息中的文本与 `image_url` 字段？

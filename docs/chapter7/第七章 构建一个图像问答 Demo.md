@@ -38,7 +38,7 @@
 ## 三、安装依赖
 
 ```bash
-pip install -r docs/chapter7/code/requirements.txt
+python -m pip install -r docs/chapter7/code/requirements.txt
 ```
 
 ## 四、配置环境变量
@@ -157,23 +157,45 @@ yield answer, "回答可能不完整" if reason == "length" else "已完成"
 
 ### 2. 在回答之后校验（可复用的解析函数模板）
 
-现有 `ask_vlm()` 只检查回答是否为非空文本。做结构化扩展时，可以在拿到 `answer` 后接一个最小校验函数（自动剥离模型偶尔附带的 ```` ```json ```` 代码围栏，并检查必填键）：
+本例把合同限定为合成票据的三项字段，日期为有效的 `YYYY-MM-DD`，金额是非负、两位小数的字符串，币种为三个大写字母。看不清的值允许 `null`，记录为待复核。请保留原始回答，按实际票据调整规则。可在 `ask_vlm()` 获得正常且未截断的回答后使用下面的函数：
 
 ```python
-import json, re
+import json
+import re
+from datetime import date
 
 def parse_and_validate_receipt(raw_text: str) -> tuple[dict | None, str]:
     cleaned = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw_text.strip())
     try:
         data = json.loads(cleaned)
-    except json.JSONDecodeError as exc:
-        return None, f"JSON 解析失败：{exc}"
-    required = {"date", "total", "currency"}
-    missing = required - set(data.keys()) if isinstance(data, dict) else required
+    except json.JSONDecodeError:
+        return None, "JSON 解析失败"
+    if not isinstance(data, dict):
+        return None, "需要 JSON 对象"
+    formats = {
+        "date": r"[0-9]{4}-[0-9]{2}-[0-9]{2}",
+        "total": r"[0-9]+\.[0-9]{2}",
+        "currency": r"[A-Z]{3}",
+    }
+    missing = formats.keys() - data.keys()
     if missing:
-        return None, f"缺少字段：{sorted(missing)}"
-    return data, "ok"
+        return None, f"缺少字段 {sorted(missing)}"
+    unreadable = []
+    for field, pattern in formats.items():
+        value = data[field]
+        if value is None:
+            unreadable.append(field)
+        elif not isinstance(value, str) or not re.fullmatch(pattern, value):
+            return None, f"{field} 类型或格式错误"
+    if data["date"] is not None:
+        try:
+            date.fromisoformat(data["date"])
+        except ValueError:
+            return None, "日期不存在"
+    return data, f"待复核 {unreadable}" if unreadable else "ok"
 ```
+
+**试着只改一处。** 把 `58.60` 最末的数字改成字母 O，预期返回金额格式错误；换成 `"0.00"` 应通过，换成 `null` 应保留空值并提示复核，删掉整个 `total` 键才是缺少字段。
 
 格式通过之后，还要对照原图检查值是否正确；`total` 是字符串且可解析，并不能证明它对应票据的总金额。需要 OCR、位置或金额规则时，再参考 [Extra01 OCR 与文档理解专题](../Extra-Chapter/Extra01-OCR与文档理解专题.md)。以上校验属于本章进阶练习的参考实现。
 
@@ -222,8 +244,8 @@ def parse_and_validate_receipt(raw_text: str) -> tuple[dict | None, str]:
 
 - **`ask_vlm()` 分支梳理**：① 未上传图片直接返回前端提示（不发请求）；② 成功返回后展示模型文本与端到端耗时（含图片编码与网络往返）；③ 接口超时或空 `choices` 走异常捕获分支，保留错误信息方便排障。
 - **常见报错排查**：
-  1. Gradio 上传大 PDF/高分 PNG 超时：限制上传大小或先转成单页 150 DPI PNG（参考旗舰 Demo [app_docqa_demo.py](../projects/docqa_flagship/app_docqa_demo.py)）。
-  2. JSON 输出解析失败：用正则先剥离 Markdown 代码块围栏再 `json.loads`，解析失败时向用户展示原文并提示重试。
+  1. 高分辨率 PNG 上传超时时先缩小长边，再核对关键小字。PDF 可先转换为单页图片，或使用[旗舰 PDF Demo](../projects/docqa_flagship/README.md#pdf-demo)。
+  2. 若普通问答能完成而流式中断，检查后端是否支持 `stream=True`，保留已收到的文本和结束原因。
 - **进阶改动**：在界面增加“整页 vs 自动裁剪”路线单选框，把耗时与裁剪框坐标同步显示在元信息栏里。
 
 </details>

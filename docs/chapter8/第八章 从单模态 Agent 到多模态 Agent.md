@@ -159,7 +159,7 @@ flowchart LR
 Windows PowerShell：
 
 ```powershell
-pip install -r docs/chapter8/app/requirements.txt
+python -m pip install -r docs/chapter8/app/requirements.txt
 $env:OPENAI_BASE_URL="你的真实接口"
 $env:OPENAI_API_KEY="你的真实密钥"
 $env:MODEL_ID="你的真实模型名"
@@ -171,7 +171,7 @@ python docs/chapter8/app/agent_workflow_demo.py
 Linux / macOS（连本地 vLLM/SGLang 服务时，接口填 `http://127.0.0.1:8000/v1`、密钥填 `EMPTY`）：
 
 ```bash
-pip install -r docs/chapter8/app/requirements.txt
+python -m pip install -r docs/chapter8/app/requirements.txt
 export OPENAI_BASE_URL="你的真实接口"
 export OPENAI_API_KEY="你的真实密钥"
 export MODEL_ID="你的真实模型名"
@@ -195,9 +195,17 @@ python docs/chapter8/app/agent_workflow_demo.py
 <a id="receipt-ocr"></a>
 #### 真实工具调用与遮挡反例
 
-按[16GB 服务说明](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#reproduce)启动支持工具调用的 vLLM 服务。客户端需额外安装 `rapidocr-onnxruntime>=1.4.0`（归档实测版本 `1.4.4`）。以下 Bash 命令从仓库根目录执行（Windows PowerShell 请将 `export KEY=VAL` 改为 `$env:KEY="VAL"`）：
+先按[16GB 服务说明](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#reproduce)准备 vLLM 环境。这里选择 2B，在终端 A 从仓库根目录执行以下命令。脚本会启用自动工具选择和 Hermes 解析器。
 
 ```bash
+MODEL_ID=qwen2b bash docs/projects/docqa_flagship/serve_vllm_single_gpu.sh Qwen/Qwen3-VL-2B-Instruct
+```
+
+在终端 B 查看 `/v1/models` 是否有 `qwen2b`，再调用小票工具。如果复用已经启动的 4B 服务，客户端的 `MODEL_ID` 改为它列出的 `qwen4b`，并将记录单列。以下使用 Bash。
+
+```bash
+curl http://127.0.0.1:8000/v1/models
+python -m pip install -r docs/chapter8/app/requirements.txt rapidocr-onnxruntime==1.4.4
 python docs/chapter4/code/create_placeholder_images.py
 export OPENAI_BASE_URL=http://127.0.0.1:8000/v1 OPENAI_API_KEY=EMPTY MODEL_ID=qwen2b
 export AGENT_RECEIPT_OCR=1 IMAGE_PATH=docs/chapter4/code/images/sample_receipt.png
@@ -319,8 +327,8 @@ python -m unittest discover -s docs/chapter8/app -p "test_agent_workflow.py" -v
 
 - **VLM vs 工具职责划分**：VLM 负责开放视觉理解、版面定位与跨模态语义归纳；精确算术、正则校验、数据库查询、图像原生分辨率裁剪应交给确定性工具完成。
 - **常见报错排查**：
-  1. 多轮工具调用死循环：必须设置 `max_steps` 上限，并在达到上限后强制汇总已有观测返回降级答复。
-  2. 裁剪框越界或坐标系混用（`0..1` 与 `0..1000`）：解析模型输出坐标时须做归一化兼容与 `[0, 1]` 截断保护。
+  1. 多轮调用重复时检查 `run(..., max_turns=3)`。最后一轮关闭工具并要求汇总，未给最终回答则报告错误。
+  2. `crop_image` 要求 `0 ≤ x1 < x2 ≤ 1` 且 `0 ≤ y1 < y2 ≤ 1`。只有明确知道上游为千分制时才将 `[100,100,500,500]` 除以 1000 得到 `[0.1,0.1,0.5,0.5]`。原框直接传入会被拒绝。逐项截断会得到零面积框，坐标系未知或越界时应要求重新定位。
 - **进阶改动**：在 `agent_workflow_v2.py` 现有 `crop_image` 与 `structured_extract` 基础上新增一个字段校验/单位换算工具，并记录每次工具调用的输入参数、状态码与耗时。
 
 </details>

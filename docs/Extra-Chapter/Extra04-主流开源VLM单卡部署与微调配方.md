@@ -34,10 +34,12 @@ python docs/chapter4/code/create_placeholder_images.py
 
 在另一个环境安装 vLLM 0.14.1。分开启动训练和服务，确认显存释放后再加载下一份权重。
 
+如果还没有 4B 权重，先按[单卡记录的版本表](../experiments/single_gpu/README.md)只准备 4B 一行，检查 `output/models/Qwen3-VL-4B-Instruct/config.json`。已有自定义目录时修改下方路径即可。8B 步骤需要另一份权重。启动 vLLM 后，客户端改用[服务返回的别名](../chapter9/第九章%20推理部署与%20Serving.md#backend-check)。
+
 ### 第 1 步：验证原生推理（确认环境与权重无误）
 
 ```bash
-export MODEL_ID="$PWD/output/maintenance/weights/Qwen3-VL-4B-Instruct"
+export MODEL_ID="$PWD/output/models/Qwen3-VL-4B-Instruct"
 export IMAGE_PATH="docs/chapter4/code/images/sample_receipt.png"
 export QUESTION="请只输出小票上的商户名称、日期、总金额，不要解释。"
 export MAX_NEW_TOKENS=64 SHOW_RUNTIME=1

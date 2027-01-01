@@ -73,6 +73,10 @@
 
 ## 交互式 Notebook 索引（共 12 个）
 
+先下载**完整仓库**，在仓库根目录启动 Jupyter，打开表中的文件。默认代码只做离线运算或读取归档。第十一章会在本机训练，安装本章依赖后再运行。第五章的 API 调用保持注释，启用时会上传图片、可能计费，本地模型路径也要手动开启。
+
+选好内核后在新单元运行 `import sys; print(sys.executable)`，与终端的 `python -c "import sys; print(sys.executable)"` 对照。路径不一致时切到装了依赖的内核。遇到变量未定义时，重启内核并从头按顺序执行。
+
 | 对应模块 | Notebook 路径 | 运行条件 |
 | --- | --- | --- |
 | 基础篇 00～09 | [foundation_labs.ipynb](./foundation/notebooks/foundation_labs.ipynb) | 纯 Python 离线可跑 |

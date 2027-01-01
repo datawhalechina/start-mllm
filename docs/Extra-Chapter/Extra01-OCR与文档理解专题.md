@@ -161,15 +161,24 @@ flowchart LR
 拿到模型返回的 JSON 后，用确定性规则做二次把关（例如校验 `subtotal + tax == total`）：
 
 ```python
+import re
 from decimal import Decimal
 
 def verify_receipt_math(data: dict) -> bool:
-    if not all(data.get(k) for k in ("subtotal", "tax", "total")):
+    values = [data.get(k) for k in ("subtotal", "tax", "total")]
+    # 这里按票面抄录字符串。限定长度使三项金额在默认 Decimal 精度内精确相加。
+    if not all(isinstance(s, str) and re.fullmatch(r"[0-9]{1,12}\.[0-9]{2}", s)
+               for s in values):
         return False
-    return Decimal(data["subtotal"]) + Decimal(data["tax"]) == Decimal(data["total"])
+    subtotal, tax, total = map(Decimal, values)
+    return subtotal + tax == total
+
+assert verify_receipt_math({"subtotal": "55.28", "tax": "3.32", "total": "58.60"})
+assert verify_receipt_math({"subtotal": "0.00", "tax": "0.00", "total": "0.00"})
+assert not verify_receipt_math({"subtotal": "55.28", "tax": "3.32", "total": "58.6O"})
 ```
 
-- 金额必须是合法数字格式，且满足加总勾稽关系；
+- 先按[第七章](../chapter7/第七章%20构建一个图像问答%20Demo.md)区分缺键、空值和格式错误，再核对加总。此例限非负、整数部分最多 12 位、两位小数的金额。舍入、折扣和退款要另定规则。缺总计时不能用反推值填入原文。
 - 日期需要满足时间格式；
 - 必填字段为空或算术校验不通过时，打上标记转人工复核。
 

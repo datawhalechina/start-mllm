@@ -6,7 +6,7 @@
 2. 只有 629 次路由指向 SSD 来源，为什么日志里会写 `ssd_gpu_routes=1087`？
 3. 如果图像占了提示位置的近四分之三，按需读取的字节也会占近四分之三吗？
 
-下载仓库后，双击 `docs/projects/moe_serving/prefill.html` 即可离线查看。GitHub 上会显示源码。喜欢用命令行的同学可以在仓库根目录运行以下命令，只用 Python 3.10 及以上标准库。要用自己的电脑发起图文请求，先看 [InferSSD 启动教程](./START.md)。
+下载仓库后，双击 `docs/projects/moe_serving/prefill.html` 即可离线查看。GitHub 上会显示源码。喜欢用命令行的同学可以在仓库根目录运行以下命令，只用 Python 标准库，推荐 3.12。要用自己的电脑发起图文请求，先看 [InferSSD 启动教程](./START.md)。
 
 ```bash
 python docs/projects/moe_serving/prefill.py

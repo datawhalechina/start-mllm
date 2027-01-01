@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import ast
 import json
+import re
 import subprocess
 import sys
 import unittest
@@ -14,6 +15,16 @@ DOCS_ROOT = REPO_ROOT / "docs"
 
 
 class NotebookIntegrityTests(unittest.TestCase):
+    def test_optional_adapter_matches_chapter4_training_command(self):
+        path = DOCS_ROOT / "chapter5/code/first_vlm_quickstart.ipynb"
+        cells = json.loads(path.read_text(encoding="utf-8"))["cells"]
+        code = "".join(line for c in cells if c["cell_type"] == "code" for line in c["source"])
+        chapter, = (DOCS_ROOT / "chapter4").glob("*.md")
+        # Notebook 的选做行默认注释，普通语法检查不会运行它。
+        model = re.search(r"env_local\['MODEL_ID'\] = '([^']+)'", code)[1]
+        directory = re.search(r"ROOT / '([^']+)/lora_adapter'", code)[1]
+        self.assertIn(f"--model-id {model} --output-dir {directory}", chapter.read_text(encoding="utf-8"))
+
     def test_offline_labs(self):
         for name in ("eval_and_metrics_lab", "multimodal_agent_lab",
                      "vlm_demo_lab", "serving_budget_lab", "distributed_repro_lab",
@@ -41,6 +52,12 @@ class NotebookIntegrityTests(unittest.TestCase):
                 cells = data["cells"]
                 self.assertIsInstance(cells, list)
                 self.assertGreater(len(cells), 0)
+
+                if data.get("nbformat_minor", 0) >= 5:
+                    ids = [cell.get("id", "") for cell in cells]
+                    self.assertEqual(len(ids), len(set(ids)), "Repeated notebook cell ID")
+                    for cell_id in ids:
+                        self.assertRegex(cell_id, r"^[A-Za-z0-9_-]{1,64}$")
 
                 code_cells = [c for c in cells if c.get("cell_type") == "code"]
                 self.assertGreater(len(code_cells), 0, "Notebook should contain at least one code cell")

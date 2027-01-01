@@ -2,24 +2,36 @@
 
 给模型一张账单，它读错了商品单价。换检索器、放大图、补 OCR、改提示词，应该先做哪件事？
 
-先打开 [第 11 题的原始记录](./results/answers.jsonl)。纯 OCR 给出 `AUD-7104-Q9`，加入图片后模型输出 `FINAL AUDITOR CODE: AUD-7104-Q9`。它读对了编号，违反了只交编号的约定。再看 `holdout-002`，相同的改动却把错误序列号纠正了。两种方案的总分都是 **10/20**。
+先想一想。系统找对了页，读出了正确编号，还可能丢分吗？只要求返回编号时，你接受附带字段名的答案吗？
 
 这里沿用[旗舰项目](../docqa_flagship/README.md)的 7 份合成 PDF，重新建立一个含 10 页的共享候选库。模型先从全库找页，再回答原题。另有一组独立的原生视频实验。结果来自一张 RTX 5060 Ti 16GB，模型分阶段运行。复算归档只需 Python 标准库。
 
 ## 从一题开始
 
-在仓库根目录执行。第一条看全局，第二条把同一题的页号、原始回答、拒答与截断排在一起。
+在仓库根目录回放[第 11 题的原始记录](./results/answers.jsonl)。先看 `oracle`、`ocr` 和 `both` 三行。哪一行该修读图，哪一行该修输出格式？
+
+```bash
+python docs/projects/evidence_lab/score.py docs/projects/evidence_lab/results --case pdf-ext-011
+```
+
+<details>
+<summary>核对证据和答案</summary>
+
+目标页为 `D5P2`。只给目标页的 `oracle` 仍抄错字符。纯 OCR 给出 `AUD-7104-Q9`，加入图片的 `both` 给出 `FINAL AUDITOR CODE: AUD-7104-Q9`。后者违反了只交编号的约定。若想改评分，先冻结新规则，再把同批结果全部重算。
+
+</details>
+
+选做。看全局，再分别查切块、计算、缓存和顺序。
 
 ```bash
 python docs/projects/evidence_lab/score.py docs/projects/evidence_lab/results
-python docs/projects/evidence_lab/score.py docs/projects/evidence_lab/results --case pdf-ext-011
 python docs/projects/evidence_lab/tiles.py docs/projects/evidence_lab/results
 python docs/projects/evidence_lab/calculator.py docs/projects/evidence_lab/results
 python docs/projects/evidence_lab/cache_probe.py docs/projects/evidence_lab/results
 python docs/projects/evidence_lab/time_order.py docs/projects/evidence_lab/results
 ```
 
-建议先猜 `pdf-ext-010` 缺一页时会怎样，再把第二条的题号换成它。要自己跑推理，见[环境和命令](./REPRODUCE.md)。检查裁剪、量化、首 token、排队和完整答案，见[文档推理的质量、延迟和显存](./INFERENCE.md)。想设计下一组实验，见[扩展阅读与实验地图](../../扩展阅读.md#map)。
+建议先猜 `pdf-ext-010` 缺一页时会怎样，再把开头单题命令的题号换成它。要自己跑推理，见[环境和命令](./REPRODUCE.md)。检查裁剪、量化、首 token、排队和完整答案，见[文档推理的质量、延迟和显存](./INFERENCE.md)。想设计下一组实验，见[扩展阅读与实验地图](../../扩展阅读.md#map)。
 
 <a id="retrieve"></a>
 

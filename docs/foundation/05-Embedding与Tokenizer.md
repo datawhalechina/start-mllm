@@ -25,7 +25,9 @@ BPE（[Sennrich 等，2015](https://arxiv.org/abs/1508.07909)）的基本思路�
 第 2 轮统计：('es', 't') 出现 9 次 → 合并为 'est'
 ```
 
-这样高频后缀 `-est` 就被合成了一个独立子词，遇到新词 `"fastest"` 也能直接拆成 `["fast", "est"]` 而不必标为未知词。WordPiece 与 Unigram 使用不同的词表构建与分解规则。字节级表示或字节回退可以改善罕见字符覆盖；未知字符如何处理取决于词表与配置。
+并列时要说明怎么选。随书[脚本](./code/05_bpe_and_template.py)先比较频次，再优先选首符号第一个字符编码较小的对，仍相同才按元组取大者。因此第一轮从 `e`、`s`、`t` 中选 `e`，第二轮从 `es` 和 `t` 开头的对中选 `es`。
+
+只学了这两条规则，`fastest` 会变成 `["f", "a", "s", "t", "est", "</w>"]`。`</w>` 表示词尾。脚本从字符开始替换，前缀 `fast` 还没学过合并。它保留未见字符，不能据此断定固定词表也覆盖这些字符。字节回退、WordPiece 和 Unigram 还需分别看各自的编码规则。
 
 Tokenizer 还可能有文本规范化和预切分步骤，所以“编码再解码”是否逐字符还原，取决于配置。它处理的是表示规则，不是在执行语言理解。[Hugging Face Tokenizers 概念说明](https://huggingface.co/docs/tokenizers/en/components)将这些环节分开介绍。
 
@@ -97,13 +99,13 @@ Tokenizer 只负责把最终 ID 还原成文本片段，不负责判断答案对
 python docs/foundation/code/05_bpe_and_template.py
 ```
 
-1. 语料仅有 `{"low": 5, "newest": 6, "widest": 3}`，第一轮 BPE 统计会合并哪一对相邻符号？
+1. 语料仅有 `{"low": 5, "newest": 6, "widest": 3}`。首轮有哪些相邻符号对并列第一？配套脚本先合并哪一对？
 2. 某多模态模板输入在 `<image>` 展开前只有 1 个图像占位符，展开为 256 个视觉位置后，`input_ids` 长度、视觉位对应的 `attention_mask` 和 `labels` 分别是什么？
 
 <details>
 <summary>参考答案</summary>
 
-1. `('e', 's')`（在 `newest` 出现 6 次、`widest` 出现 3 次，总计 9 次为最高）。
+1. `(e, s)`、`(s, t)` 和 `(t, </w>)` 都在 `newest`、`widest` 中各出现一次，加上词频后都是 6 + 3 = 9。配套脚本并列时先比较左侧符号的首字符，码点小的优先，因此先合并 `(e, s)`。
 2. 总序列长度增加 `255`；视觉位置的 `attention_mask` 为 `1`（允许后续文本关注图像），`labels` 为 `-100`（不把视觉特征当文本词表预测目标）。
 
 </details>

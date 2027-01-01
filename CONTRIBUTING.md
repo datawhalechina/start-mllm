@@ -13,7 +13,7 @@
 
 ## 二、提交 PR 前的本地必跑检查
 
-使用 Python 3.10 或更高版本。所有 PR 都会自动触发 GitHub Actions（覆盖 Ubuntu Python 3.10 与 Windows Python 3.13），提交前请在仓库根目录运行：
+推荐 Python 3.12（最低兼容 Python 3.10）。GitHub Actions 的纯标准库离线检查覆盖 Ubuntu Python 3.10 与 Windows Python 3.13；涉及 `.py` / `.ipynb` / 依赖文件改动时，独立 `cpu-integration` 任务会在 Ubuntu Python 3.12 上验证 CPU 集成用例。提交前请在仓库根目录运行以下检查：
 
 ```bash
 python scripts/run_tests.py
@@ -23,6 +23,7 @@ git diff --check
 
 - **离线测试**：`run_tests.py` 自动发现 `docs/` 下所有 `test_*.py` 目录并汇总退出码；测试使用标准库、本地张量或 SDK 桩，不下载模型权重、不调用外部 API；缺少可选依赖或 Windows 无符号链接权限时，相关子用例会明确跳过。
 - **文档检查**：`check_docs.py` 扫描仓库内全部 Markdown 文件，校验本地路径、显式 HTML 锚点与代码围栏；不检查外部网址可用性、浏览器渲染或真实模型运行。
+- **CPU 集成（仅代码/Notebook/依赖改动时触发）**：由独立 `cpu-integration` 任务运行。本地可按[第十一章](./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md#cifar-delivery)安装交付依赖和 `docs/chapter5/code/requirements-api.txt` 后执行 `python scripts/check_cpu_examples.py`（训练、重载、KL 梯度与本机模拟接口测试出现跳过即失败）；Linux 上另跑[两进程分片对照](./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md#fsdp-parity)。具体配置见[工作流](./.github/workflows/offline-checks.yml)。
 - **完整发版复测（按硬件选择）**：
 
 ```bash
@@ -39,5 +40,5 @@ python scripts/release_preflight.py --docqa-smoke --gpu-smoke --report output/re
 2. **新增对照实验的最低验收要求**：提交新实验时请写清——要验证的问题、明确基线与唯一主要改动（对照组保持可比预算）、样本来源及训练/验证/留出划分、指标与分母口径、可复算原始记录，以及典型失败案例与结论适用边界。对照条件不同的结果须分开呈现。
 3. **离线测试保持零外网依赖**：`docs/**/test_*.py` 在纯 Python 标准库环境（无 Pillow、无 PyTorch、无网络）下也应能正常通过或显式 `skipUnless`。
 4. **跨页锚点使用显式 HTML `id`**：如 `<a id="section-anchor"></a>`，以同时兼容 GitHub 与 Docsify 渲染。
-5. **所有 arXiv 论文链接保持可追溯**：新增论文引用时，同步将其 arXiv ID 登记到 `docs/tests/test_arxiv_citations.py` 的 `VERIFIED_ARXIV_IDS` 中。
+5. **所有 arXiv 论文链接保持可追溯**：新增论文引用时，同步将其 arXiv ID 登记到 `docs/tests/test_arxiv_citations.py` 的 `VERIFIED_ARXIV_IDS` 中，在注释中列出第一作者、题名和核对的版本。评审者按原文抽查一条关键陈述，重名论文需核对完整标题。
 6. **聚焦单主题与人工审校责任**：建议一个 PR 聚焦一个可独立验收的主题，大范围新增模块或目录调整请先开 Issue 讨论。允许借助 AI 辅助查资料、写测试或润色文字，但贡献者须亲自通读、理解并验证全部改动，能用自己的话在 PR 描述与评审中说明改动依据与复现结果；不接受未经核验的批量生成或短时密集拆分刷 PR。

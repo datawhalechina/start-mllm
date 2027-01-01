@@ -4,6 +4,7 @@ on:
   pull_request:
   push:
     branches: [main]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -25,7 +26,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 2
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
@@ -39,6 +40,66 @@ jobs:
       - name: Local documentation links (Windows)
         if: runner.os == 'Windows'
         run: python scripts/check_docs.py
-      # The first parent of a pull_request merge commit is the base branch.
       - name: Check committed whitespace
-        run: git diff --check HEAD~1 HEAD
+        shell: bash
+        run: |
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            git diff --check HEAD^ HEAD
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            BEFORE="${{ github.event.before }}"
+            if [[ -n "$BEFORE" && "$BEFORE" != "0000000000000000000000000000000000000000" ]] && git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              git diff --check "$BEFORE" HEAD
+            else
+              git diff --check HEAD~1 HEAD
+            fi
+          fi
+
+  cpu-integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PYTHONUTF8: '1'
+      OMP_NUM_THREADS: '2'
+      MKL_NUM_THREADS: '2'
+      HF_HUB_OFFLINE: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Detect code or notebook changes
+        id: changes
+        shell: bash
+        run: |
+          PATTERN='(^scripts/|^docs/tests/|^\.github/workflows/offline-checks\.yml$|\.(py|ipynb)$|requirements[^/]*\.txt$)'
+          if [[ "$GITHUB_EVENT_NAME" == workflow_dispatch ]]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          elif [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            CHANGED=$(git -c core.quotepath=false diff --name-only HEAD^ HEAD)
+            if grep -Eq "$PATTERN" <<< "$CHANGED"; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == push ]]; then
+            BEFORE="${{ github.event.before }}"
+            if [[ -z "$BEFORE" || "$BEFORE" == "0000000000000000000000000000000000000000" ]] || ! git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              echo "run=true" >> "$GITHUB_OUTPUT"
+            else
+              CHANGED=$(git -c core.quotepath=false diff --name-only "$BEFORE" HEAD)
+              if grep -Eq "$PATTERN" <<< "$CHANGED"; then
+                echo "run=true" >> "$GITHUB_OUTPUT"
+              fi
+            fi
+          fi
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        if: steps.changes.outputs.run == 'true'
+        with:
+          python-version: '3.12'
+          cache: 'pip'
+      - name: Verify CPU training, export and local API examples
+        if: steps.changes.outputs.run == 'true'
+        run: |
+          python -m pip install torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r docs/chapter11/code/requirements-export.txt -r docs/chapter5/code/requirements-api.txt
+          python -m pip check
+          python scripts/check_cpu_examples.py
+          python -m torch.distributed.run --standalone --nproc-per-node=2 docs/chapter12/code/fsdp_parity.py --device cpu

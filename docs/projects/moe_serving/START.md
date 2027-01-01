@@ -4,13 +4,50 @@
 
 | 想做什么 | 需要准备 | 跟着做 |
 | --- | --- | --- |
-| 看懂专家路由 | Python 3.10+ 或离线 HTML | 直接做[入门](./README.md)和[四批预填充](./PREFILL.md)，不下载引擎或模型 |
-| 跑通第一张图 | Windows x64，Vulkan 驱动，Python 3.10+，2B 权重和投影共约 1.79 GiB | 第 1～3 步。可选第 4 步，复用第五章客户端 |
+| 看懂专家路由 | Python 标准库或离线 HTML | 直接做[入门](./README.md)和[四批预填充](./PREFILL.md)，不下载引擎或模型 |
+| 跑通第一张图 | Windows x64，Vulkan 驱动，Python，2B 权重和投影共约 1.79 GiB | 第 1～3 步。可选第 4 步，复用第五章客户端 |
 | 采集 MoE 事件 | 同一套运行时，本地 SSD，35B 分片和投影另需 33.61 GiB | 第 1 步后可直接跳到[第 5 步](#start-moe) |
+
+<a id="before-download"></a>
+## 下载前先练一次判定
+
+在仓库根目录回放现成记录，只需要 Python 标准库：
+
+```bash
+python docs/projects/moe_serving/replay.py
+python docs/projects/moe_serving/prefill.py
+python docs/projects/moe_serving/cuda_lab/report.py
+```
+
+第 0 层有 255 个视觉位置，每个选 8 个专家，共 2040 次选择。同一专家可以被多次选中，选择次数不能直接换算成磁盘读取量。第二条按四批预填充分别统计，第三条只复算已有的 CUDA 记录。
+
+**小测。** 两次请求都答对金额，哪一次还有证据表明新发生了专家预填充？下面用两段构造记录练习[验收脚本](./check_server.py)的判断（保存为根目录下的 `try_events.py` 并运行，不会启动服务）：
+
+```python
+from io import StringIO
+from docs.projects.moe_serving.check_server import CheckError, mark, summarize_events
+
+before = '{"v":1,"seq":0,"ev":"ssd.settings","values":{"expert.source":["demo"]}}\n'
+graph = '{"v":1,"seq":1,"ev":"ssd.prefill.graph","requested_tokens":16}\n'
+layer = '{"v":1,"seq":2,"ev":"ssd.prefill.layer","read_bytes":32}\n'
+start = mark(StringIO(before))
+for window in (graph + layer, graph):
+    try:
+        print(summarize_events(StringIO(window), start))
+    except CheckError as error:
+        print("证据不足", error)
+```
+
+<details>
+<summary>核对两个请求窗口</summary>
+
+第一段恰好新增一个 graph，`requested_tokens=16`，有一条 layer，读取 32 字节；截断后的第二段缺 layer。把 `seq` 从 2 改成 4 再跑，第一段也会被拒绝。真实采集只算请求开始后新增的事件，启动时已有的记录不能抵数。
+
+</details>
 
 使用 Linux 和 NVIDIA 显卡时，可直接转到 [RTX 5060 Ti 的 CUDA 启动与采集步骤](./cuda_lab/README.md#reproduce-cuda)。下文保留 Windows 指令。
 
-**用两个新的 PowerShell 窗口**，都先进入 Start-MLLM 仓库根目录。终端 A 准备文件、运行服务，终端 B 发请求。以下使用 Windows 自带的 `curl.exe` 和 PowerShell 5.1 或 7。先确认 `python --version` 可用。下载和日志放在被 Git 忽略的 `output/inferssd-lab`，额外留出解压、日志和系统运行空间。下载前请阅读各模型仓库的许可条款。
+**用两个新的 PowerShell 窗口**，都先进入 Start-MLLM 仓库根目录。终端 A 准备文件、运行服务，终端 B 发请求。以下使用 Windows 自带的 `curl.exe` 和 PowerShell 5.1 或 7。先用 `python --version` 确认解释器。[新建环境](../../foundation/00-环境命令行与Python项目基础.md)推荐 Python 3.12，离线脚本兼容 3.10。下载和日志放在被 Git 忽略的 `output/inferssd-lab`，额外留出解压、日志和系统运行空间。下载前请阅读各模型仓库的许可条款。
 
 实测机为 Windows 11、i7-1185G7、32 GiB 内存、Iris Xe 核显和 NVMe SSD。用同一份 Vulkan 包，显式指定 `-ngl 0` 和 `--no-mmproj-offload`，不需要独显。其他平台请按[上游安装指引](https://github.com/wici-ai/inferssd/blob/8d39d2187cab37b096b5cbf04e35bdde6742867f/docs/getting-started/quickstart.md)选择二进制。下面的路径和启动命令仅在 Windows 验证。
 
@@ -188,6 +225,8 @@ python docs/projects/moe_serving/check_server.py --events "$events" --wait 180 -
 
 检查金额和结束状态，再检查 `events` 对象。脚本会在请求前读到文件末尾，核对配置、版本和连续序号，仅对新增的[原生 JSONL v1 事件](https://github.com/wici-ai/inferssd/blob/8d39d2187cab37b096b5cbf04e35bdde6742867f/docs/reference/telemetry.md)计数。此处限定单请求、单槽位、单写入者，不靠时间猜请求归属。
 
+验收时应恰好新增一次 `ssd.prefill.graph`，其中 `requested_tokens` 为正整数，且至少新增一条 `ssd.prefill.layer`。下表取自[一次实测](./RUNS.md)。
+
 | 字段 | 本机一次观测 | 怎样解释 |
 | --- | ---: | --- |
 | `seq_start` | 160 | 发图前已出现 160 条事件，启动期间也可能执行模型 |
@@ -195,9 +234,7 @@ python docs/projects/moe_serving/check_server.py --events "$events" --wait 180 -
 | `prefill_layer_events` | 196 | 新增的 `ssd.prefill.layer` 条数。同一层可以出现多次 |
 | `prefill_read_bytes` | 7,795,421,184 | 仅累加以上逐层事件的 `read_bytes`，不要再叠加 `ssd.place.layer` 中的字节数 |
 
-本次验收要求恰好新增一次预填充图事件，且至少记录一条逐层事件。即使检查通过，日志末尾仍可能缺少部分完整记录。196 条是本次实测值，不是固定的验收门槛。
-
-这是一次[实测样本](./RUNS.md)，允许设备、缓存和版本带来差异。读字节数可以为零，不能直接等同于 SSD 物理流量。若没有新增逐层事件，检查路径和是否复用了提示前缀，重启服务后只发一张图。`--sequence` 的换序练习与 `--events` 的单请求核对分开做。
+日志末尾可能缺少部分完整记录。读字节数可以为零，不能直接等同于 SSD 物理流量。若没有新增逐层事件，检查路径和是否复用了提示前缀，重启服务后只发一张图。`--sequence` 的换序练习与 `--events` 的单请求核对分开做。
 
 [四批预填充练习](./PREFILL.md)用的是更早版本的另一批图和人类可读日志。它能展示专家来源和预取使用次数。新版 `events.jsonl` 的字段与之不同，不能交给 `prefill.py --verify-log`。如要研究预读收益，可仅切换 `--ssd-prefill-lookahead 0` 与 `1`，分别新建目录、重启、交换顺序并多轮采样。每轮保留输出正确性、首段正文时间和生效的配置。
 
