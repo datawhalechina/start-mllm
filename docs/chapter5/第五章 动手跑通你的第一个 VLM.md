@@ -159,6 +159,8 @@ python docs/chapter5/code/openai_compatible_client.py
 
 那 OpenAI 兼容接口会比直接在业务层加载模型更灵活。
 
+在 Windows 上只有核显，也可以跟着 [InferSSD 启动教程](../projects/moe_serving/START.md)运行 2B 图文服务。先用标准库验收，再将本节客户端指向 `http://127.0.0.1:18961/v1`，核对同一张合成小票的总金额。
+
 ### 3. 本地 GPU 速通：1 条命令暴露 `:8000` 兼容接口（供第六～八章复用）
 
 若你使用本地显卡、不依赖外部云端 API，又希望直接运行第六～八章默认连接 `http://127.0.0.1:8000/v1` 的评测、Demo 与 Agent 脚本，可用 `vLLM` 启动一个本地 OpenAI 兼容服务（详细部署架构、显存与吞吐观测见[第九章](../chapter9/第九章%20推理部署与%20Serving.md)）：

@@ -103,6 +103,28 @@ class ServerTests(unittest.TestCase):
             self.assertEqual("".join(c.args[2] for c in ask.call_args_list), "AABA")
 
 
+    def test_published_receipts_match_labels_and_event_totals(self):
+        path = Path(lab.__file__).with_name("runs.json")
+        archive = json.loads(path.read_text(encoding="utf-8"))
+        self.assertEqual(archive["question"], lab.QUESTION)
+        self.assertEqual([r["sequence"] for r in archive["runs"]], ["AABA", "BBAB", "A", "A"])
+        for run in archive["runs"]:
+            rows = run["requests"]
+            self.assertEqual("".join(r["case"] for r in rows), run["sequence"])
+            for r in rows:
+                self.assertTrue(r["ok"])
+                self.assertEqual((r["answer"], r["finish_reason"]), (lab.CASES[r["case"]][1], "stop"))
+                self.assertLessEqual(r["first_text_s"], r["elapsed_s"])
+            if len(rows) == 4:
+                self.assertEqual([r["image_encodes"] for r in rows], [1, 0, 1, 0])
+                self.assertEqual([r["prompt_eval_tokens"] for r in rows], [627, 1, 615, 1])
+                continue
+            groups, events = rows[0]["layer_groups"], rows[0]["events"]
+            self.assertEqual(sum(g["layers"] for g in groups), events["prefill_layer_events"])
+            self.assertEqual(sum(g["read_bytes"] for g in groups), events["prefill_read_bytes"])
+            self.assertEqual(sum(g["n_tokens"] for g in groups if g["first_layer"] == 0),
+                             events["requested_tokens"])
+
     def test_only_count_new_prefill_layers_not_startup_or_placement(self):
         settings = {"ev": "ssd.settings", "values": {"expert.source": ["s1", "s2"]}}
         layer = {"ev": "ssd.prefill.layer", "read_bytes": 17}
