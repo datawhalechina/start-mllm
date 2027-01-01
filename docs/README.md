@@ -65,7 +65,7 @@
 | --- | --- | --- |
 | 零依赖热身 | [六张小票跨章实验](./projects/RECEIPT_LAB.md) | 5 分钟纯标准库受控实验，串联对齐、监督位置与逐题评测 |
 | 跨章对照 | [从找页到回答](./projects/evidence_lab/README.md) | 复算 20 道文档题、6 对视频、两种检索问法、切块、剪枝与混合缓存 |
-| 第九章选读 | [一张小票的专家路由](./projects/moe_serving/README.md) | 用 Python 标准库复算 InferSSD 40 层路由，区分专家数、选择次数与 SSD 读取量 |
+| 第九章选读 | [一张小票的专家路由](./projects/moe_serving/README.md) | [启动 InferSSD](./projects/moe_serving/START.md)，比较同图与换图，也可[离线复算路由和预取](./projects/moe_serving/PREFILL.md) |
 | 旗舰项目 | [DocQA 多模态文档问答评测](./projects/docqa_flagship/README.md) | PNG 五路线与 PDF 三路线评测、[8GB 快速启动](./projects/docqa_flagship/QUICKSTART_8GB.md) 与 [16GB 部署与实测](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md) |
 | 本地验收清单 | [本地实验验收清单](./projects/OFFLINE_LAB_MANUAL.md) | 离线热身、单卡文档问答、HTTP 压测与 MiniLLaVA 复现包验收核对 |
 | 毕业验收模板 | [毕业项目模板与三条验收路线](./projects/CAPSTONE_TEMPLATE.md) | 无 GPU / 单卡 / 模型实现三条路线与项目提交模板 |

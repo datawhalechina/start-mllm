@@ -31,6 +31,10 @@ VERIFIED_ARXIV_IDS = {
     "2612.42791", # HyperPrune
     "2410.13848", # Janus
     "2505.14683", # BAGEL
+    # Visual MoE routing, caching and expert computation
+    "2401.14361", # MoE-Infinity
+    "2605.05899", # VisMMOE
+    "2609.38823", # DecoMoE
     # Controlled evaluation, documentation and compositionality
     "1612.00837", # Complementary images in VQA v2
     "1803.09010", # Datasheets for Datasets

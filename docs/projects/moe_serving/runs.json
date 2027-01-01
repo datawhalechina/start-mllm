@@ -1,0 +1,265 @@
+{
+  "date": "2027-01-01",
+  "engine": "261229.900",
+  "engine_commit": "8d39d2187cab37b096b5cbf04e35bdde6742867f",
+  "python": "3.12.10",
+  "question": "请只回答小票总金额。",
+  "image_sha256": {
+    "A": "3a72ab48ceb269eb7ca5b6fc3d14d2533eec72fd6a41b47046230fa3222b7a9a",
+    "B": "5d998d30d52572aa3afe430ab5d3d82c04d40f410fc3235ac2061696f5d66557"
+  },
+  "runs": [
+    {
+      "sequence": "AABA",
+      "model": "Qwen3-VL-2B-Instruct-Q4_K_M.gguf",
+      "requests": [
+        {
+          "index": 1,
+          "case": "A",
+          "expected": "58.60",
+          "answer": "58.60",
+          "finish_reason": "stop",
+          "first_text_s": 35.459,
+          "elapsed_s": 35.459,
+          "ok": true,
+          "prompt_tokens": 627,
+          "prompt_eval_tokens": 627,
+          "prompt_eval_ms": 35042.68,
+          "image_encodes": 1
+        },
+        {
+          "index": 2,
+          "case": "A",
+          "expected": "58.60",
+          "answer": "58.60",
+          "finish_reason": "stop",
+          "first_text_s": 0.538,
+          "elapsed_s": 0.538,
+          "ok": true,
+          "prompt_tokens": 627,
+          "prompt_eval_tokens": 1,
+          "prompt_eval_ms": 70.47,
+          "image_encodes": 0
+        },
+        {
+          "index": 3,
+          "case": "B",
+          "expected": "87.90",
+          "answer": "87.90",
+          "finish_reason": "stop",
+          "first_text_s": 34.365,
+          "elapsed_s": 34.365,
+          "ok": true,
+          "prompt_tokens": 627,
+          "prompt_eval_tokens": 615,
+          "prompt_eval_ms": 33871.28,
+          "image_encodes": 1
+        },
+        {
+          "index": 4,
+          "case": "A",
+          "expected": "58.60",
+          "answer": "58.60",
+          "finish_reason": "stop",
+          "first_text_s": 0.565,
+          "elapsed_s": 0.565,
+          "ok": true,
+          "prompt_tokens": 627,
+          "prompt_eval_tokens": 1,
+          "prompt_eval_ms": 71.77,
+          "image_encodes": 0
+        }
+      ]
+    },
+    {
+      "sequence": "BBAB",
+      "model": "Qwen3-VL-2B-Instruct-Q4_K_M.gguf",
+      "requests": [
+        {
+          "index": 1,
+          "case": "B",
+          "expected": "87.90",
+          "answer": "87.90",
+          "finish_reason": "stop",
+          "first_text_s": 33.025,
+          "elapsed_s": 33.025,
+          "ok": true,
+          "prompt_tokens": 627,
+          "prompt_eval_tokens": 627,
+          "prompt_eval_ms": 32617.6,
+          "image_encodes": 1
+        },
+        {
+          "index": 2,
+          "case": "B",
+          "expected": "87.90",
+          "answer": "87.90",
+          "finish_reason": "stop",
+          "first_text_s": 0.486,
+          "elapsed_s": 0.486,
+          "ok": true,
+          "prompt_tokens": 627,
+          "prompt_eval_tokens": 1,
+          "prompt_eval_ms": 63.04,
+          "image_encodes": 0
+        },
+        {
+          "index": 3,
+          "case": "A",
+          "expected": "58.60",
+          "answer": "58.60",
+          "finish_reason": "stop",
+          "first_text_s": 30.755,
+          "elapsed_s": 30.755,
+          "ok": true,
+          "prompt_tokens": 627,
+          "prompt_eval_tokens": 615,
+          "prompt_eval_ms": 30308.57,
+          "image_encodes": 1
+        },
+        {
+          "index": 4,
+          "case": "B",
+          "expected": "87.90",
+          "answer": "87.90",
+          "finish_reason": "stop",
+          "first_text_s": 0.655,
+          "elapsed_s": 0.655,
+          "ok": true,
+          "prompt_tokens": 627,
+          "prompt_eval_tokens": 1,
+          "prompt_eval_ms": 122.2,
+          "image_encodes": 0
+        }
+      ]
+    },
+    {
+      "sequence": "A",
+      "model": "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+      "requests": [
+        {
+          "index": 1,
+          "case": "A",
+          "expected": "58.60",
+          "answer": "58.60",
+          "finish_reason": "stop",
+          "first_text_s": 75.927,
+          "elapsed_s": 75.927,
+          "ok": true,
+          "prompt_tokens": 641,
+          "prompt_eval_tokens": 641,
+          "prompt_eval_ms": 74369.89,
+          "image_encodes": 1,
+          "events": {
+            "seq_start": 160,
+            "requested_tokens": 641,
+            "prefill_layer_events": 196,
+            "prefill_read_bytes": 7814139904
+          },
+          "layer_groups": [
+            {
+              "n_tokens": 24,
+              "first_layer": 0,
+              "layers": 39,
+              "read_bytes": 1183195136
+            },
+            {
+              "n_tokens": 512,
+              "first_layer": 0,
+              "layers": 39,
+              "read_bytes": 3381755904
+            },
+            {
+              "n_tokens": 97,
+              "first_layer": 0,
+              "layers": 39,
+              "read_bytes": 2946662400
+            },
+            {
+              "n_tokens": 4,
+              "first_layer": 0,
+              "layers": 39,
+              "read_bytes": 189468672
+            },
+            {
+              "n_tokens": 4,
+              "first_layer": 0,
+              "layers": 39,
+              "read_bytes": 110743552
+            },
+            {
+              "n_tokens": 1,
+              "first_layer": 39,
+              "layers": 1,
+              "read_bytes": 2314240
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "sequence": "A",
+      "model": "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf",
+      "requests": [
+        {
+          "index": 1,
+          "case": "A",
+          "expected": "58.60",
+          "answer": "58.60",
+          "finish_reason": "stop",
+          "first_text_s": 65.311,
+          "elapsed_s": 65.311,
+          "ok": true,
+          "events": {
+            "seq_start": 160,
+            "requested_tokens": 641,
+            "prefill_layer_events": 196,
+            "prefill_read_bytes": 7795421184
+          },
+          "prompt_tokens": 641,
+          "prompt_eval_tokens": 641,
+          "prompt_eval_ms": 63918.97,
+          "image_encodes": 1,
+          "layer_groups": [
+            {
+              "n_tokens": 24,
+              "first_layer": 0,
+              "layers": 39,
+              "read_bytes": 1209491456
+            },
+            {
+              "n_tokens": 512,
+              "first_layer": 0,
+              "layers": 39,
+              "read_bytes": 3379441664
+            },
+            {
+              "n_tokens": 97,
+              "first_layer": 0,
+              "layers": 39,
+              "read_bytes": 2907787264
+            },
+            {
+              "n_tokens": 4,
+              "first_layer": 0,
+              "layers": 39,
+              "read_bytes": 183328768
+            },
+            {
+              "n_tokens": 4,
+              "first_layer": 0,
+              "layers": 39,
+              "read_bytes": 113057792
+            },
+            {
+              "n_tokens": 1,
+              "first_layer": 39,
+              "layers": 1,
+              "read_bytes": 2314240
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

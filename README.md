@@ -110,7 +110,7 @@
 | [六张小票跨章实验](./docs/projects/RECEIPT_LAB.md) | 为什么两个准确率相同的系统，实际表现却截然不同？ | 纯 Python（无需 GPU/API） |
 | [从找页到回答（跨章对照）](./docs/projects/evidence_lab/README.md) | 模型答错一道文档题，问题出在检索、读图、切块、计算还是剪枝？ | CPU 复算 / 16GB GPU 实测 |
 | [DocQA 旗舰项目](./docs/projects/docqa_flagship/README.md) | 搭建完整文档问答系统，对比 PNG 五路线、PDF 三路线、Web Demo 与并发压测 | API / 8GB / 16GB 单卡 |
-| [延伸实验：一张小票的专家路由](./docs/projects/moe_serving/README.md) | 单位置只选 8 个专家，为什么整张图会触发上百份权重与 SSD 读取？ | 纯 Python（复算 40 层路由） |
+| [延伸实验：一张小票的专家路由](./docs/projects/moe_serving/README.md) | 单位置只选 8 个专家，为什么整张图会触发上百份权重与 SSD 读取？ | 纯 Python 复算 40 层路由 · [Windows 启动 InferSSD 并验收 2B / 35B](./docs/projects/moe_serving/START.md) |
 
 - **实验验收**：[本地实验验收清单](./docs/projects/OFFLINE_LAB_MANUAL.md) · [毕业项目模板与验收路线](./docs/projects/CAPSTONE_TEMPLATE.md)
 - **导航与延伸**：[前言](./docs/前言.md) · [术语表](./docs/术语表.md) · [在线完整目录](./docs/README.md) · [扩展阅读与源码导读](./docs/扩展阅读.md) · [全书验证状态矩阵](./docs/VERIFICATION_MATRIX.md)

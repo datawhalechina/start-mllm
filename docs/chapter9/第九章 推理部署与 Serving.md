@@ -142,6 +142,8 @@ python docs/projects/moe_serving/replay.py --layer 19
 
 做对照时，固定同一模型文件、视觉投影、图片、提示模板、上下文和并发，只改变专家缓存预算。分别测首次请求、重复图片、换新图片，并交换两组运行顺序。重复图片还可能复用输入前缀。专家缓存保存的是模型权重，判断它是否生效要看逐层记录。若全驻留时无法加载，记录失败阶段，改比两档能运行的预算。详见 [Extra04 的容量估算](../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#moe-budget)。
 
+**自己动手验证**　按 [InferSSD 启动教程](../projects/moe_serving/START.md)用 2B 做同图与换图对照，看看[实际重算了多少位置](../projects/moe_serving/RUNS.md)。再选做 35B 单次图文事件核对。如果只想分析路由，可直接打开[四批预填充实验](../projects/moe_serving/PREFILL.md)，找出按需字节为零、仍用到预取权重的层。
+
 ### 延迟、吞吐和并发
 
 | 指标 | 含义 | 比较时需要固定或说明 |
