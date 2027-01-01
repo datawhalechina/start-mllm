@@ -1,16 +1,18 @@
 """仅靠标准库重算归档。CPU 测试不下载权重，也不把归档分数当作跨机器精度要求。"""
+import hashlib
 import json
 from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 LAB = Path(__file__).resolve().parents[1] / "projects" / "evidence_lab"
 RESULTS = LAB / "results"
 sys.path.insert(0, str(LAB))
 import cache_probe
 import calculator
-from page_lab import interventions, load_corpus, model_options, rankings, READER_REV
+from page_lab import interventions, load_corpus, model_options, rankings, READER_REV, WEIGHT_FILES
 from prepare_pages import questions
 from prune import keep_indices
 from read_pages import messages
@@ -95,6 +97,11 @@ class EvidenceLabTests(unittest.TestCase):
     def test_bad_weight_and_incomplete_runs(self):
         with tempfile.TemporaryDirectory() as tmp:
             file = Path(tmp) / "model.safetensors-00001-of-00001.safetensors"
+            content = b"x" * (1024 * 1024) + b"tail"
+            file.write_bytes(content)
+            spec = (file.name, hashlib.sha256(content).hexdigest())
+            with patch.dict(WEIGHT_FILES, {READER_REV: spec}):
+                self.assertEqual(model_options(tmp, READER_REV), {"local_files_only": True})
             file.write_bytes(b"incomplete")
             with self.assertRaises(ValueError):
                 model_options(tmp, READER_REV)

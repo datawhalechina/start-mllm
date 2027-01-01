@@ -26,9 +26,12 @@ def model_options(weights, revision):
     if not weights:
         return {"revision": revision}
     filename, expected = WEIGHT_FILES[revision]
+    digest = hashlib.sha256()
     with (Path(weights) / filename).open("rb") as f:
-        if hashlib.file_digest(f, "sha256").hexdigest() != expected:
-            raise ValueError(f"{filename} 与固定模型版本不符")
+        for block in iter(lambda: f.read(1024 * 1024), b""):
+            digest.update(block)
+    if digest.hexdigest() != expected:
+        raise ValueError(f"{filename} 与固定模型版本不符")
     return {"local_files_only": True}
 
 
