@@ -32,10 +32,12 @@
 
 | 量化方案 | 精度表示 | 相对 BF16 权重显存 | 硬件与引擎支持 | VLM 工程建议 |
 | --- | --- | ---: | --- | --- |
-| **NF4 / bitsandbytes** | W4A16 | ~28% | 消费级 NVIDIA 卡（`Transformers`） | 8GB 卡快速体验 4B/7B 推理与 QLoRA，吞吐一般 |
-| **AWQ / GPTQ** | W4A16 | ~28% | `vLLM` / `SGLang` / `LMDeploy` | 生产单卡首选，**跳过 `visual` 与 `merger/projector` 层** |
-| **FP8（W8A8）** | W8A8 | ~50% | Ada（RTX 40 系列）/ Hopper（H100）原生支持 | 精度几乎无损，同时加速 Prefill 与 Decode |
-| **GGUF（Q4_K_M / Q8_0）** | 混合 4～8 bit | ~30%～55% | `llama.cpp` / `Ollama`（含独立 `mmproj` 视觉权重） | 本地 CPU/笔记本/Mac 统一内存部署最省心 |
+| **NF4 / bitsandbytes** | W4A16 | ~28% | 消费级 NVIDIA 卡，核对算子支持 | 先测试能否加载基座，再测 QLoRA 峰值和训练速度 |
+| **AWQ / GPTQ** | W4A16 | ~28% | `vLLM` / `SGLang` / `LMDeploy` | 核对模型的量化范围，比较保留视觉塔与连接器原精度的效果 |
+| **FP8（W8A8）** | W8A8 | ~50% | 核对 GPU、内核与缩放方案 | 本节未实测。固定模型版本、引擎、输入与批量，对照 BF16 分测任务质量、预填充与解码时间 |
+| **GGUF（Q4_K_M / Q8_0）** | 混合 4～8 bit | ~30%～55% | `llama.cpp` / `Ollama` | 检查视觉投影文件，记录 CPU 与 GPU 的权重分布 |
+
+表中比例仅粗估权重存储量。缩放因子、保留高精度的层、KV 缓存和临时张量都会影响实际占用。[逐层实验](../projects/evidence_lab/INFERENCE.md)中，借鉴 FastV 的注意力选择减少了后续位置，但五组峰值均为 4866.8 MiB，严格答对从 8/16 变为 6/16。这个实验只比较位置处理策略，FP8 要单独测量。
 
 ---
 

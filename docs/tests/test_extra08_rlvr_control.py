@@ -35,6 +35,18 @@ class Extra08RLVRControlTests(unittest.TestCase):
         self.assertLess(adv[1], 0.0)
         self.assertAlmostEqual(sum(adv), 0.0, places=5)
 
+    def test_zero_advantage_does_not_cancel_kl(self):
+        try:
+            import torch
+        except ImportError:
+            self.skipTest("需要 PyTorch")
+        adv, _ = rlvr.grpo_group_advantages([1.0] * 4)
+        current = torch.tensor([[1., 0.]], requires_grad=True)
+        kl = rlvr._categorical_kl_valid(current, torch.zeros_like(current), torch.arange(2))
+        loss = -torch.tensor(adv).mean() * current.log_softmax(-1)[0, 0] + rlvr.KL_BETA * kl.mean()
+        loss.backward()
+        self.assertAlmostEqual(current.grad[0, 0].item(), 0.00393224, places=6)
+
     def test_archived_jsonl_replays_cleanly_and_separates_mechanisms(self) -> None:
         path = EXTRA_RESULTS / "rlvr_minillava_control.jsonl"
         self.assertTrue(path.is_file(), f"缺少归档文件: {path}")

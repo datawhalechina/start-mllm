@@ -142,7 +142,7 @@ VERIFIED_ARXIV_IDS = {
     "2406.11839", # mDPO
     "2410.09421", # VLFeedback revised
     "2501.12948", # DeepSeek-R1
-    "2503.18013", # Vision-R1
+    "2503.06749", # v4, Wenxuan Huang et al., Vision-R1: Incentivizing Reasoning Capability in Multimodal Large Language Models
     # Benchmarks & evaluation toolkits
     "1603.07396", # AI2D
     "1904.08920", # TextVQA
@@ -192,6 +192,19 @@ class ArxivCitationAndDocTests(unittest.TestCase):
                 bib = text[match.start():]
                 self.assertTrue(arxiv_abs_re.search(body), f"{path.name} missing inline https://arxiv.org/abs/... citation in body")
                 self.assertTrue(arxiv_abs_re.search(bib), f"{path.name} missing https://arxiv.org/abs/... citation in bibliography")
+
+    def test_vision_r1_title_and_author_match_the_cited_work(self):
+        # 两篇论文的标题都以 Vision-R1 开头，Huang 的冷启动实验有独立编号。
+        for folder in ("chapter4", "Extra-Chapter"):
+            pattern = "Extra08-*.md" if folder == "Extra-Chapter" else "*.md"
+            path, = (DOCS / folder).glob(pattern)
+            text = path.read_text(encoding="utf-8")
+            links = re.findall(r"\[Vision-R1[^\]]*\]\(https://arxiv.org/abs/([\d.]+)\)", text)
+            self.assertTrue(links)
+            self.assertEqual(set(links), {"2503.06749"})
+            self.assertIn("Huang 等，2025，[Vision-R1", text)
+            if folder == "Extra-Chapter":
+                self.assertIn("Vision-R1: Incentivizing Reasoning Capability in Multimodal Large Language Models", text)
 
     def test_all_arxiv_urls_use_verified_ids(self):
         url_re = re.compile(r"https?://arxiv\.org/([^\s)>\"]+)")
