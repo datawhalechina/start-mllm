@@ -4,13 +4,13 @@
 
 | 想做什么 | 需要准备 | 跟着做 |
 | --- | --- | --- |
-| 看懂专家路由 | Python 3.10+ 或离线 HTML | 直接做[入门](./README.md)和[四批预填充](./PREFILL.md)，不下载引擎或模型 |
-| 跑通第一张图 | Windows x64，Vulkan 驱动，Python 3.10+，2B 权重和投影共约 1.79 GiB | 第 1～3 步。可选第 4 步，复用第五章客户端 |
+| 看懂专家路由 | Python 标准库或离线 HTML | 直接做[入门](./README.md)和[四批预填充](./PREFILL.md)，不下载引擎或模型 |
+| 跑通第一张图 | Windows x64，Vulkan 驱动，Python，2B 权重和投影共约 1.79 GiB | 第 1～3 步。可选第 4 步，复用第五章客户端 |
 | 采集 MoE 事件 | 同一套运行时，本地 SSD，35B 分片和投影另需 33.61 GiB | 第 1 步后可直接跳到[第 5 步](#start-moe) |
 
 使用 Linux 和 NVIDIA 显卡时，可直接转到 [RTX 5060 Ti 的 CUDA 启动与采集步骤](./cuda_lab/README.md#reproduce-cuda)。下文保留 Windows 指令。
 
-**用两个新的 PowerShell 窗口**，都先进入 Start-MLLM 仓库根目录。终端 A 准备文件、运行服务，终端 B 发请求。以下使用 Windows 自带的 `curl.exe` 和 PowerShell 5.1 或 7。先确认 `python --version` 可用。下载和日志放在被 Git 忽略的 `output/inferssd-lab`，额外留出解压、日志和系统运行空间。下载前请阅读各模型仓库的许可条款。
+**用两个新的 PowerShell 窗口**，都先进入 Start-MLLM 仓库根目录。终端 A 准备文件、运行服务，终端 B 发请求。以下使用 Windows 自带的 `curl.exe` 和 PowerShell 5.1 或 7。先用 `python --version` 确认解释器。[新建环境](../../foundation/00-环境命令行与Python项目基础.md)推荐 Python 3.12，离线脚本兼容 3.10。下载和日志放在被 Git 忽略的 `output/inferssd-lab`，额外留出解压、日志和系统运行空间。下载前请阅读各模型仓库的许可条款。
 
 实测机为 Windows 11、i7-1185G7、32 GiB 内存、Iris Xe 核显和 NVMe SSD。用同一份 Vulkan 包，显式指定 `-ngl 0` 和 `--no-mmproj-offload`，不需要独显。其他平台请按[上游安装指引](https://github.com/wici-ai/inferssd/blob/8d39d2187cab37b096b5cbf04e35bdde6742867f/docs/getting-started/quickstart.md)选择二进制。下面的路径和启动命令仅在 Windows 验证。
 
@@ -188,7 +188,7 @@ python docs/projects/moe_serving/check_server.py --events "$events" --wait 180 -
 
 检查金额和结束状态，再检查 `events` 对象。脚本会在请求前读到文件末尾，核对配置、版本和连续序号，仅对新增的[原生 JSONL v1 事件](https://github.com/wici-ai/inferssd/blob/8d39d2187cab37b096b5cbf04e35bdde6742867f/docs/reference/telemetry.md)计数。此处限定单请求、单槽位、单写入者，不靠时间猜请求归属。
 
-验收时应恰好新增一次 `ssd.prefill.graph`，且至少新增一条 `ssd.prefill.layer`。下表取自[一次实测](./RUNS.md)。
+验收时应恰好新增一次 `ssd.prefill.graph`，其中 `requested_tokens` 为正整数，且至少新增一条 `ssd.prefill.layer`。下表取自[一次实测](./RUNS.md)。
 
 | 字段 | 本机一次观测 | 怎样解释 |
 | --- | ---: | --- |
