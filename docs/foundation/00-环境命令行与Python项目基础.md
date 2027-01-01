@@ -16,16 +16,16 @@ cd start-mllm
 
 不会用 `git` 时，可在 GitHub 仓库页面点击 `Code` → `Download ZIP`，解压后进入 `start-mllm` 目录。全书命令均以仓库根目录为基准。
 
-推荐使用 [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/main) 创建独立 Python 3.10 环境，避免不同项目包版本冲突：
+推荐用 [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/main) 创建 Python 3.12 环境。Python 3.10 [已结束维护](https://devguide.python.org/versions/)，旧实验仍保留当时的版本。3.12 可安装[16GB 实验](../experiments/single_gpu/README.md)使用的 NumPy 2.5.5 和 Pillow 13.0.0。
 
 ```bash
-conda create -n start-mllm python=3.10 -y
+conda create -n start-mllm python=3.12 -y
 conda activate start-mllm
 python --version
 python -c "import sys; print(sys.executable)"
 ```
 
-使用 `python -m pip install` 替代裸 `pip install`，可确保把包装进当前激活的 Python 解释器。
+用 `python -m pip install` 把包装进当前解释器。标准库练习可直接开始。API 客户端按章节装依赖，本地训练和推理服务建议分别建环境，避免安装引擎时改动训练用的 PyTorch。
 
 ## 0.2 终端、当前目录与相对路径
 
@@ -97,7 +97,14 @@ python -c "import torch; print(torch.cuda.get_device_name(0)); print(torch.cuda.
 
 ## 0.7 无 GPU 方案：OpenAI 兼容 API 配置
 
-通过支持图像输入的 OpenAI 兼容接口，无需本地显卡即可完成第五～八章全部图文问答、评测、Demo 与 Agent 实践：
+| 想做的事 | 最小检查 | 通过条件 |
+| --- | --- | --- |
+| 发送图文请求 | 用[第五章客户端](../chapter5/第五章%20动手跑通你的第一个%20VLM.md)同问换图 | 结果随图中证据变化 |
+| 流式输出 | 在同一客户端设 `STREAM=1` 再发请求 | 收到增量文本和结束标记 |
+| 自动选择工具 | 运行[第八章 v2](../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md#receipt-ocr)，检查 `tool_calls` | 服务能解析 `tool_choice=auto`，模型返回调用，客户端回传工具结果 |
+| 真实小票识别 | 客户端装 RapidOCR，开启 `AGENT_RECEIPT_OCR=1`，复跑缺行样例 | 工具轨迹保留证据，缺失金额未被补算 |
+
+已有支持图像输入的 Chat Completions 接口时，可在 CPU 端完成第五章问答、第六章评测、第七章基础 Demo 和第八章关键词路由。先装客户端依赖。
 
 ```bash
 python -m pip install -r docs/chapter5/code/requirements-api.txt
@@ -125,7 +132,8 @@ MODEL_ID=qwen3-vl-4b-instruct
 | 第七章 Demo | `gradio, openai, python-dotenv` | 见 `docs/chapter7/code/requirements.txt`，无需本地 GPU |
 | 第八章 Agent | `openai, python-dotenv, pillow`（小票 OCR 选装 `rapidocr-onnxruntime`） | 见 `docs/chapter8/app/requirements.txt`，无需本地 GPU |
 | 第九章部署 | 服务端按需选 `vllm` / `sglang` / `lmdeploy`；客户端同第五章 API 依赖 | 实测环境组合见 `docs/experiments/single_gpu/README.md` |
-| 第十一～十二章手写模型与复现 | `torch, numpy, pillow`（CIFAR-10 选装 `torchvision`/`pyarrow`，FSDP2 需 `torch>=2.6.0`） | 见 `docs/chapter11/code/requirements.txt`；合成集仅需 `torch` |
+| 第十一章训练与完整交付 | `torch, torchvision, numpy, pillow`，本地 Parquet 另装 `pyarrow` | 训练见 `docs/chapter11/code/requirements.txt`，含导出与打包用 [requirements-export.txt](../chapter11/code/requirements-export.txt) |
+| 第十二章分布式 | Windows CPU DDP 记录用 PyTorch 2.6.0，双进程 CPU FSDP2 记录用 Linux 2.9.1 | [按平台选入口](../chapter12/第十二章%20经典模型复现与多卡分布式训练.md#fsdp-parity) |
 
 ### 同一个命令，为什么在两台电脑上结果不同
 

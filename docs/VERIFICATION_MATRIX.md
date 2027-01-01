@@ -2,7 +2,7 @@
 
 本页按 **正文完成**、**离线/CPU 测试**、**真实 API 已跑**、**单卡 GPU 已跑** 与 **多卡 GPU 已跑** 五类记录各章节的验证范围与复现入口。
 
-> 离线 CI 覆盖 Ubuntu Python 3.10 与 Windows Python 3.13。原单卡基线使用 RTX 4060 Laptop 8GB（驱动 560.94、Python 3.10.20、`torch 2.6.0+cu124`、`transformers 4.57.6`）；新增 [RTX 5060 Ti 16GB 与 Windows CPU 对照](./experiments/single_gpu/README.md) 另列环境、版本与实测日期。各批次实验的执行日期以对应归档记录为准。
+> 标准库 CI 覆盖 Ubuntu Python 3.12 与 Windows Python 3.13。Ubuntu 另按改动路径验证 CPU 训练、重载、双进程 FSDP2 及本机模拟 API。原单卡基线使用 RTX 4060 Laptop 8GB（驱动 560.94、Python 3.10.20、`torch 2.6.0+cu124`、`transformers 4.57.6`）；新增 [RTX 5060 Ti 16GB 与 Windows CPU 对照](./experiments/single_gpu/README.md) 另列环境、版本与实测日期。各批次实验的执行日期以对应归档记录为准。
 
 ---
 
@@ -23,7 +23,7 @@
 | **第八章 多模态 Agent** | ✅ | ✅ | ✅ 本机 | ✅ | — | [v1/v2 真实调用](./chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md#receipt-ocr)覆盖错误码、变价与总额遮挡。4060 的裁剪三路径实验保留原记录 |
 | **第九章 推理部署与 Serving** | ✅ | ✅ | ✅ 本机 | ✅ | — | [vLLM 本地服务](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#load)在 5060 Ti 上各跑并发 1、4、8 共 120 个正式请求。[串行推理的排队对照](./projects/evidence_lab/INFERENCE.md#http)另测 64 次请求。24GB 配方另验 |
 | **第十章 开源生态与项目路线** | ✅ | — | — | — | — | 五大方向生态地图与三档实战选题（纯正文，无独立代码） |
-| **第十一章 手写 ViT/CLIP/Mini-LLaVA** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通合成集 + **CIFAR-10 自然图像**（`124.1s`，`acc=27.7%`）+ **HF 标准导出重载（`max_diff=0`）**；另含 [训练回归测试](./chapter11/code/tests/test_minillava_repro.py) 与 CPU Notebook 续训复核（留出损失 `0.0165 → 0.0109`） |
+| **第十一章 手写 ViT/CLIP/Mini-LLaVA** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通合成集 + **CIFAR-10 自然图像**（`124.1s`，`acc=27.7%`）+ **HF 标准导出重载（`max_diff=0`）**；新增 [CPU 独立训练与公开检查点](./experiments/minillava_cpu/README.md)（258/1000），另含 [训练回归测试](./chapter11/code/tests/test_minillava_repro.py) 与 CPU Notebook 续训复核（留出损失 `0.0165 → 0.0109`） |
 | **第十二章 复现与多卡分布式** | ✅ | ✅ | — | ✅ | 🚧 | [单卡重载](./experiments/single_gpu/mini_reload.txt)、CPU 双进程 DDP 和 [FSDP2 参数、动量与数值对照](./chapter12/第十二章%20经典模型复现与多卡分布式训练.md#fsdp-parity)已测。NCCL 仅测单进程，多 GPU DeepSpeed/FSDP 待验 |
 | **Extra01～03（OCR/多图/长图）** | ✅ | ✅ | — | ✅ | — | 5060 Ti [20 题图文与倒序](./projects/evidence_lab/README.md#read)、[16 题原图与切块](./projects/evidence_lab/README.md#tiles)。另有[十份公开空白表单的 19 个编号](./projects/evidence_lab/INFERENCE.md#forms)，未测真实长网页 |
 | **Extra04（单卡配方）** | ✅ | ✅ | ✅ 本机 | ✅ 16GB / 🚧 24GB | — | [16GB 单卡](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb)已测 4B 的 ms-swift LoRA、适配器重载、合并和 vLLM 部署。另测 [8B NF4 训练与新进程重载](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b)。24GB 配方待验 |
@@ -62,7 +62,7 @@
 
 | 模型主线 | 推荐后端 | 已实测硬件 / 目标范围 | 核心依赖基线 | 验证状态 | 备注 |
 | --- | --- | --- | --- | --- | --- |
-| `Qwen/Qwen3-VL-2B-Instruct` | `Transformers`（BF16） | 8GB 已实测（Windows / Linux） | `torch 2.6.0+cu124`, `transformers 4.57.6` | ✅ 2026-12-07 RTX 4060 实测通过 | 第 5 章推理与早期 P0 三路线记录为 4.3 GiB，含高分辨率页面的 v1.1.0 请查[分路线实测表](./projects/docqa_flagship/README.md#ocr-paired-replay) |
+| `Qwen/Qwen3-VL-2B-Instruct` | `Transformers`（BF16） | 8GB 已实测（Windows / Linux） | `torch 2.6.0+cu124`, `transformers 4.57.6` | ✅ 2026-12-07 RTX 4060 实测通过 | 2026-12-07 推理记录与 12-08 的 DocQA v1.1.0 分开使用。高分辨率输入请查[分路线实测表](./projects/docqa_flagship/README.md#ocr-paired-replay) |
 | `Qwen/Qwen3-VL-4B-Instruct` | `Transformers` / `vLLM` / `ms-swift` | 16GB 已实测，24GB 待验 | `torch 2.9.1+cu128`、`transformers 4.57.6` | ✅ [16GB 各环节](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) | 实测仅覆盖列出的输入预算和版本 |
 | `Qwen/Qwen3-VL-8B-Instruct` | Transformers / PEFT / bitsandbytes | 16GB 已实测（文本线性层 NF4） | `torch 2.9.1+cu128`、`transformers 4.57.6`、`bitsandbytes 0.49.1` | ✅ [3 步训练与重载](./experiments/single_gpu/extended/nf4_8b.json) | 短样本，峰值分配 8.82 GiB，未验证 8B 全精度训练 |
 | `Qwen/Qwen3.5-2B` | `Transformers` | 16GB 已实测（8GB 未独立实测） | 见 [跨章复跑说明](./projects/evidence_lab/REPRODUCE.md) | ✅ [2027-01-01 跨章对照](./projects/evidence_lab/README.md) | 覆盖文档阅读、视觉干预、动态缓存与原生视频正倒序 |
@@ -70,7 +70,7 @@
 | `OpenGVLab/InternVL3_5-4B-HF` | `Transformers` / `LMDeploy` / `vLLM` | 16GB 已实测，24GB 待验 | `transformers 4.57.6` | ✅ [16GB 原生推理](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native) | 仅测 Transformers 单图，其他后端待验 |
 | `google/gemma-3-4b-it` | `Transformers` / `vLLM` | 24GB 待验（BF16） | `transformers>=4.57.0` | 🚧 待实跑回填 | 128K 长上下文备选 |
 
-欢迎通过 GitHub **「复现报告」Issue 模板**提交你的单卡/多卡或 API 实测结果，审核后同步更新本矩阵并署名致谢。
+使用[复现报告模板](https://github.com/datawhalechina/start-mllm/issues/new?template=repro-report.md)提交 CPU、GPU 或 API 实测结果，保留 `[Repro]` 标题前缀。维护者从[待核对报告](https://github.com/datawhalechina/start-mllm/issues?q=is%3Aissue%20is%3Aopen%20in%3Atitle%20%22Repro%22)复核配置、命令与原始记录，在评论中写明复算结果。通过后将报告链接、适用范围与署名写入本矩阵，再关闭 Issue。毕业作品另见[复核清单](./projects/CAPSTONE_TEMPLATE.md#reviewed)。
 
 ## 导航
 
