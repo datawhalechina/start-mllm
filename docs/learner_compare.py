@@ -98,7 +98,7 @@ def paired_markdown(names: list[str], runs: list[list[dict]], hit: Callable[[dic
     scored = [key for key, row in base.items() if answer_text(row.get("reference"))]
     base_hits = {k for k in scored if base[k]["status"] == "ok" and hit(base[k])}
     lines = [
-        f"以 {markdown_cell(names[0])} 为基线，按 id 配对。失败计未命中，未标注题只统计请求状态。",
+        f"以 {markdown_cell(names[0])} 为基线，按 id 配对（核对题号、参考答案及双方均提供的元数据；缺失字段未参与一致性校验）。失败计未命中，未标注题只统计请求状态。",
         "",
         "| 对照 | 有参考答案 | 均命中 | 均未命中 | 新增命中 | 丢失命中 | 命中率差（百分点） |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",

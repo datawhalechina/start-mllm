@@ -4,6 +4,11 @@
 
 前文（第 1～12 章与 Extra01～05）聚焦视觉与文本；本专题补齐多模态大模型的另一条核心主线——**声音如何进入语言模型，以及端到端全模态（Omni）模型如何做到边听、边看、边说**。阅读前建议先熟悉 [第二章 视觉编码器与跨模态对齐](../chapter2/第二章%20视觉编码器与跨模态对齐.md) 的编码器+连接器范式。
 
+> **阅读建议（分层按需）**
+> - **核心必学**：第一～四节（音频表征、Whisper、离散音频 Token 与 Thinker-Talker 架构）。
+> - **推荐对照**：第五节前半段（级联 ASR 与端到端 Omni 的带噪对照，观察转写错误如何影响最终回答）。
+> - **进阶选读**：第五节后半段的流式语音生成、首包延迟与分包参数消融；首次学习可跳过，不影响后续章节。
+
 ---
 
 ## 一、从级联语音助手到原生全模态（Omni）
@@ -106,12 +111,14 @@ python docs/Extra-Chapter/code/lamp_audio.py output/lamps --weights output/model
 | [Whisper 与 Qwen3 级联](../experiments/single_gpu/cascade_gpu.json) | 2/3 | 3/3 | 2/3 | 1,153.67 MiB |
 | [Omni Thinker 直接回答](../experiments/single_gpu/omni_gpu.json) | 3/3 | 3/3 | 0/3 | 9,177.45 MiB |
 
+再看 −10 dB 下的逐题记录：Whisper 的三条转写均已丢失判断颜色所需的关键信息，但后续文本模型三次都回答了 `blue`。由于三道题中有两道的标准答案是 `blue`，固定回答 `blue` 同样能得到 2/3。这说明仅看端到端准确率容易掩盖中间证据的丢失，分析级联系统时应同时核查转写与回答。
+
 **先检查模型何时停止。** [首次运行](../experiments/single_gpu/omni_before_eos.json) 的九条回答均未通过单词判分。查看首条原始 token，`Blue` 后已经出现轮次结束符 `<|im_end|>`（ID 151645），但单独加载的 Thinker 没有配置生成停止 ID，又续写了一轮 `Human:`。`skip_special_tokens=True` 只能在解码时隐藏标记。显式把 tokenizer 的 `eos_token_id` 传给 `generate` 后重跑，保留相同输入和判分规则。
 
 两个方案的模型规模、提示模板和计算量不同。这里能观察同一条录音的失败模式，不能给两种架构排名。测语气还需要重音对照。
 
 <a id="speech-output"></a>
-### 把“说一个词”变成可以复查的测试
+### 进阶选读：把“说一个词”变成可以复查的测试
 
 继续用三条无噪声输入，开启 [Qwen2.5-Omni-3B](https://huggingface.co/Qwen/Qwen2.5-Omni-3B) 的 Talker 和波形合成模块。先看 Thinker 的原文，再用独立的 Whisper Tiny English 对**实际输出**做转写。两边都按小写英文单词分词，恰好一个词且等于参考颜色才通过。听写错误也可能来自 Whisper，判断音质仍需人听。
 
@@ -140,7 +147,7 @@ python docs/Extra-Chapter/code/check_omni_speech.py output/audio-short --weights
 代码 `37bd996`，RTX 5060 Ti、Torch 2.9.1+cu128、Transformers 4.57.6、NumPy 2.2.6。采用默认音色 Chelsie，种子 42，Talker 上限 128 token。回听用 Windows CPU、Torch 2.6.0+cpu、SciPy 1.17.1。核对 `reply_pcm_sha256` 与回听行的 `pcm_sha256` 可以排除误把输入音频拿去转写。
 
 <a id="streaming-pcm"></a>
-### 第一包到得早，后面就能接上吗？
+### 进阶选读：第一包到得早，后面就能接上吗？
 
 一段 4.52 秒的回答，第一包在 1.886 秒交付。立刻播放，整句预计会停顿 1.744 秒。把每包从 24 枚语音码增到 48 枚，第一包改在 2.206 秒交付，预计停顿降为 0。两次都包含首条预热开销。可以从[逐包时间表和复算方法](../experiments/single_gpu/speech/README.md)检查这个取舍。
 

@@ -27,3 +27,4 @@ git diff --check
 2. **离线测试保持零外网依赖**：`docs/**/test_*.py` 在纯 Python 标准库环境（无 Pillow、无 PyTorch、无网络）下也应能正常通过或显式 `skipUnless`。
 3. **跨页锚点使用显式 HTML `id`**：如 `<a id="section-anchor"></a>`，以同时兼容 GitHub 与 Docsify 渲染。
 4. **所有 arXiv 论文链接保持可追溯**：新增论文引用时，同步将其 arXiv ID 登记到 `docs/tests/test_arxiv_citations.py` 的 `VERIFIED_ARXIV_IDS` 中。
+5. **建议单 PR 聚焦一个可独立验收的主题**：同一项工作的代码、测试、实测记录和对应教程可一并提交；若同时涉及多个能够独立合入的方向（例如模型微调、推理部署与音频生成），建议拆分为多个 PR 方便逐项复核。欢迎提交完整实验过程（包括失败案例与未达预期结果），文件较多时在 PR 描述中指明主要阅读入口即可。
