@@ -1,0 +1,150 @@
+{
+  "model": "Qwen/Qwen3.5-2B",
+  "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "runs": [
+    {
+      "length": 512,
+      "tensors": {
+        "conv_states": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 18
+        },
+        "recurrent_states": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 18
+        },
+        "keys": {
+          "shape": [
+            1,
+            2,
+            512,
+            256
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 6
+        },
+        "values": {
+          "shape": [
+            1,
+            2,
+            512,
+            256
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 6
+        }
+      }
+    },
+    {
+      "length": 2048,
+      "tensors": {
+        "conv_states": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 18
+        },
+        "recurrent_states": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 18
+        },
+        "keys": {
+          "shape": [
+            1,
+            2,
+            2048,
+            256
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 6
+        },
+        "values": {
+          "shape": [
+            1,
+            2,
+            2048,
+            256
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 6
+        }
+      }
+    },
+    {
+      "length": 8192,
+      "tensors": {
+        "conv_states": {
+          "shape": [
+            1,
+            6144,
+            4
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 18
+        },
+        "recurrent_states": {
+          "shape": [
+            1,
+            16,
+            128,
+            128
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 18
+        },
+        "keys": {
+          "shape": [
+            1,
+            2,
+            8192,
+            256
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 6
+        },
+        "values": {
+          "shape": [
+            1,
+            2,
+            8192,
+            256
+          ],
+          "dtype": "torch.bfloat16",
+          "width": 2,
+          "layers": 6
+        }
+      }
+    }
+  ]
+}

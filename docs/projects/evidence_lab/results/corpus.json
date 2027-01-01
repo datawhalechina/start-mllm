@@ -1,0 +1,280 @@
+{
+  "pages": {
+    "D1P1": {
+      "pdf": "holdout/holdout_calibration_scan_1p.pdf",
+      "page": 1,
+      "ocr": "LAB SENSOR CALIBRATION CERTIFICATE\nLAB SITE: SHANGHAI-NORTH-O3\nCHANNEL O1 OFFSET O.O1 MU STATUS PASS\nCHANNEL O2OFFSET O.O2 MU STATUS PASS\nCHANNEL 03\nOFFSET 0.O3MVSTATUS PASS\nCHANNEL 04\nOFFSET.04MU\nSTATUS PASS\nCHANNEL O5\nOFFSET O.OS MU STATUS PASS\nCHANNEL 06\nOFFSET0.06MV\nSTATUS PASS\nCHANNEL 07\nOFESET0.07MV\nSTATUS PASS\nCHANNEL 08\nOFFSET0.08MU\nSTATUS PASS\nCHANNEL 09\nOFFSET 0.O1MU\nSTATUS PASS\nCHANNEL 10\nOFFSETO.O2MUSTATUSPASS\nCHANNEL 11\nOFFSET O.O3MVSTATUSPASS\nCHANNEL12OFFSET 0.O4 MUSTATUS PASS\nCHANNEL 13OFFSET O.OS MU STATUS PASS\nMAX DRIFT TOLERANCE: O.45 PERCENT\nCALIBRATION CERT ID:CAL-3958-N7\nSERL UERIFY TOKEN:SUT-7241-K5",
+      "full_sha256": "15af1b022394f5d2bd961b13c314aba50371541bc7f8f2d200ab9beec44869d5",
+      "sha256": "23b091627c4ac629d395fa24eba6229e16ca3cb40e94639d819f6d00ca3b0675"
+    },
+    "D2P1": {
+      "pdf": "holdout/holdout_energy_audit_2p.pdf",
+      "page": 1,
+      "ocr": "QUARTERLY ENERGY AUDIT- PAGE 1 OF 2\nHALL A UNIT O1 LOAD:18 KW\nHALLA UNIT 02LOAD:19 KW\nHALLA UNIT.O3LOAD:2O KW\nHALL AUNIT O4 LOAD: 21 KW\nHALLAUNITD5LOAD: 22 KW\nHALL A UNIT 06 LOAD: 23 KW\nHALLAUNIT O7LOAD:24KW\nHALL AUNIT.D8 LOAD: 25 KW\nHALLAUNIT 09 LOAD: 26KW\nHALLAUNIT 10LOAD: 27 KW\nHALLAUNIT 11 LOAD:28KW\nHALL AUNIT12L0AD: 29 KW\nHALLAUNIT.13LOAD: 30 KW\nHALL A UNIT 14 LOAD: 31 KW\nHALLA UNIT 15LOAD: 32 KW\nHALL AUNIT 16 L0AD: 33 KW\nHALLA T0TAL ENERGY: 312.5 MWH\nHALL\nLAMETERID:MTR-4102-R8",
+      "full_sha256": "16437589e1e26bdfbcf3b21779d2dcd9eca7b741cd8f82935baa29bacbd70e46",
+      "sha256": "207b326e8172b6d4881ad020b6e7b3364d8dd26e2ffef11b985eff5dcdccccc6"
+    },
+    "D2P2": {
+      "pdf": "holdout/holdout_energy_audit_2p.pdf",
+      "page": 2,
+      "ocr": "QUARTERLY ENERGY AUDIT- PAGE 2 OF 2\nHALL B UNIT O1 LOAD: 14 KW\nHALLBUNIT 02LOAD:15KW\nHALLBUNIT.03LOAD: 16 KW\nHALLBUNITO4LOAD:17 KW\nHALLB UNITD5LOAD:18 KW\nHALL B UNIT 06 L0AD: 19 KW\nHALLBUNIT O7 LOAD: 2O KW\nHALL BUNIT.D8 LOAD: 21 KW\nHALLBUNIT 09 LOAD:22 KW\nHALLBUNIT 10LOAD:23 KW\nHALLBUNIT 11 LOAD:24KW\nHALLBUNIT 12LOAD:25 KW\nHALLBUNIT.13L0AD:26 KW\nHALL BUNIT 14L0AD: 27 KW\nHALLBUNIT 15LOAD: 28KW\nHALL BUNIT 16 L0AD: 29 KW\nHALL B TOTAL ENERGY: 237.5 MWH\nAUDIT SIGN-OFF CODE:ENR-6590-D3",
+      "full_sha256": "c929fe23e206c9eed0f1fd07ef199523c6a241abea39aec95ded74261e6127d1",
+      "sha256": "2eb5c6dc7ad76745de0c80fd453e902ee5cd614963fb8ff5a18a7f511c34f2cd"
+    },
+    "D3P1": {
+      "pdf": "holdout/holdout_inventory_1p.pdf",
+      "page": 1,
+      "ocr": "DATACENTER ASSET INVENTORY- HOLDOUT 2O26\nASSET-ID\nRACK\nGPUS\nMONTHLY-USD\nSERIAL-TAG\nRST-001\nRK-01\n620.00\nTAG-1000-A1\nRST-002\nRK-02\n645.00\nTAG-1019-A1\nAST-003\nRK-03\n670.00\nTAG-1038-A1\nRST-004\nRK-04\n4\n695.00\nTAG-1057-A1\nRST-005\nRK-05\n720.00\nTAG-1076-A1\nRST-006\nRK-06\n745.00\nTAG-1095-A1\nRST-007\nRK-07\n770.00\nTAG-1114-A1\nRST-008\nRK-08\n795.00\nTAG-1133-A1\nRST-009\nRK-09\n820.00\nTAG-1152-A1\nAST-010\nRK-10\n845.00\nTAG-1171-A1\nAST-011\nRK-11\n870.00\nTAG-1190-A1\nRST-012\nRK-12\n4\n895.00\nTAG-1209-A1\nRST-013\nRK-01\n920.00\nTAG-1228-A1\nAST-014\nRK-02\n00°56\nTAG-1247-A1\nAST-015\nRK-03\n970.00\nTAG-1266-A1\nAST-016\nRK-04\n00′566\nTAG-1285-A1\nAST-017\nRK-05\n1020.00\nTAG-1304-A1\nAST-018\nRK-14\n8\n1840.50\nTAG-6319-B4\nRST-019\nRK-07\n1070.00\nTAG-1342-A1\nRST-020\nRK-08\n4\n1095.00\nTAG-1361-A1\nRST-021\nRK-09\n1120.00\nTAG-1380-A1\nRST-022\nRK-10\n1145.00\nTAG-1399-A1\nRST-023\nRK-11\n1170.00\nTAG-1418-A1\nRST-024\nRK-12\n1195.00\nTAG-1437-A1\nRST-025\nRK-01\n1220.00\nTAG-1456-A1\nRST-026\nRK-02\n4\n1245.00\nTAG-1475-A1\nRST-027\nRK-03\n1270.00\nTAG-1494-A1\nRST-028\nRK-04\n4\n1295.00\nTAG-1513-A1\nTOTALRCTIVE RACKS:12\nINUENTORYCHECKSUM:INU-8472-C6",
+      "full_sha256": "7ff18120e2e5dde92b9933a1d6dd2ee3375dc44359c01a5fe527880c6950fd62",
+      "sha256": "092d7446de852d2c07ead980fb0bbce6c9313f57a7359b8a897544bc84bbfdb1"
+    },
+    "D4P1": {
+      "pdf": "samples/sample_low_contrast_scan.pdf",
+      "page": 1,
+      "ocr": "SCANNEO WAREHOUSE RECEIUING SLIP\nMANIFEST NO: MNF-6408\nSUPPLIER:NOUA-OPTICS-LTD\nPALLET01\nQTY20\nWEIGHT\n45.0KG\nPALLET 02\nQTY23\nWEIGHT\n47.5KG\nPALLET 03\nQTY26\nWEIGHT\n50.0KG\nPALLET 04\nQTY29\nWEIGHT\n52.5KG\nPALLET 05\nZE1\nWEIGHT\n55.0KG\nPALLET 06\nQTY35\nWEIGHT\n57.5KG\nPALLET 07\nWEIGHT\n60.0KG\nPALLET 08\nQTY41\nWEIGHT\n62.5KG\nPALLET 09\nWEIGHT\n65.0KG\nPALLET 10\nWEIGHT\n67.5KG\nPALLET\n11\nQTY50\nWEIGHT\n70.0KG\nPALLET12\nQTY53\nWEIGHT\n72.5KG\nPALLET 13\nQTY56\nWEIGHT\n75.0KG\nPALLET14QTY59\nWEIGHT\n77.5KG\nCUST0MS DUTY FEE: 138.40 USD\nQCINSPECTOR BADGE:\nGATE RELERSE TOKEN:GRT-8392-W6",
+      "full_sha256": "b5ca394bcd5178211659df773633622c381846d755006a2ebc52d5880fbd3ab5",
+      "sha256": "37e96710dfb2f2024a5869f8af2ecc44102f6500c353d24c7d08b0636a71ef20"
+    },
+    "D5P1": {
+      "pdf": "samples/sample_multipage_audit.pdf",
+      "page": 1,
+      "ocr": "MULTI-PAGE CAPACITY AUDIT - PAGE 1 OF 2\nZONE A-@1 RESERUED GPU QUOTA:.12 CARDS\nZONE A-O2 RESERUED GPU QUOTA: 14 CARDS\nZONE A-03 RESERUED GPU QUOTA: 16 CARDS\nZONE A-O4 RESERUED GPU QUOTA: 18 CARDS\nZONE A-O5 RESERUED GPU QUOTA: 2O CARDS\nZONE A-O6 RESERVED GPU QUOTA: 22 CARDS\nZONE A-O7 RESERUED GPU QUOTA: 24 CARDS\nZONE A-O8 RESERUED GPU QUOTA: 26 CARDS\nZONE A-O9 RESERUED GPU QUOTA:.28 CARDS\nZONE A-10 RESERUED GPU QUOTA: 30 CARDS\nZONE A-11 RESERUED GPU QUOTA: 32 CARDS\nZONE A-12 RESERUED GPU QUOTA: 34 CARDS\nZONE A-13 RESERUED GPU QU0TA: 36 CARDS\nZONE A-14 RESERVED GPU QUOTA:38 CARDS\nZONE A-15 RESERUED GPU QUOTA: 40 CARDS\nZONE A-16 RESERUED GPU QUOTA: 42 CARDS\nZONE A-17 RESERUED GPU QUOTA:44 CARDS\nZONE A-18 RESERUED GPU QU0TA: 46 CARDS\nZONE AUERIFIED TOTAL: 214.5KWH\nPAGE 1 SERL C0DE:ZNA-3910-P1",
+      "full_sha256": "5ff3714573e454489d3237611310c7b3d728599bc2bbc898a90b19a91d965ba0",
+      "sha256": "b31d2d3bb7e0d1fe79cb70f0b3a14072c4e3a4cc6e3dbf2587d6ba9f9378225f"
+    },
+    "D5P2": {
+      "pdf": "samples/sample_multipage_audit.pdf",
+      "page": 2,
+      "ocr": "MULTI-PAGE CAPACITY AUDIT - PAGE 2 OF 2\nZONE B-@1 RESERUED GPU QUOTA:.10 CARDS\nZONE B-O2 RESERVED GPU QUOTA: 12 CARDS\nZONE B-O3 RESERUED GPU QUOTA: 14 CARDS\nZONE B-O4 RESERUED GPU QUOTA: 16 CARDS\nZONE B-O5 RESERUED GPUQUOTA: 18 CARDS\nZONE B-O6 RESERVED GPU QUOTA: 2O CARDS\nZONE B-O7 RESERUED GPU QUOTA: 22 CARDS\nZONE B-O8 RESERUED GPU QUOTA: 24 CARDS\nZONE B-O9 RESERUED GPU QUOTA:.26 CARDS\nZONE B-10 RESERUED GPU QUOTA: 28 CARDS\nZONE B-11 RESERUED GPU QUOTA: 30 CARDS\nZONE B-12 RESERUED GPU QUOTA: 32 CARDS\nZONE B-13 RESERUED GPU QU0TA: 34 CARDS\nZONE B-14 RESERUED GPU QUOTA:36 CARDS\nZONE B-15 RESERUED GPU QUOTA: 38 CARDS\nZONE B-16 RESERVED GPU QUOTA: 40 CARDS\nZONE B-17 RESERUED GPU QUOTA:42 CARDS\nZONE B-18 RESERUED GPU QU0TA: 44 CARDS\nZONE B UERIFIED TOTAL: 185.5KWH\nFINAL AUDITOR CODE: AUD-7104-Q9",
+      "full_sha256": "372075ad2f2b8807b59ac7e8332c92a045bd2d4d3295bee1012d16bccc91e356",
+      "sha256": "1b63bb885a18abc49218e0ea486442e30d238f33e51ee2e96434bb3636a5c000"
+    },
+    "D6P1": {
+      "pdf": "samples/sample_procurement_2p.pdf",
+      "page": 1,
+      "ocr": "HARDWARE PROCUREMENT SCHEOULE - PAGE 1\nPART-001\nCABLE-KIT-01\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-002\nCABLE-KIT-02\nQTY\nUNIT\n42.00\nLINE\n168.00\nPRRT-003\nCABLE-KIT-O3\nQTY\nUNIT\n42.00\nLINE\n168.00\nPART-004\nCABLE-KIT-04\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPRRT-005\nCABLE-KIT-05\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-006\nCABLE-KIT-O6\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPRRT-007\nCABLE-KIT-07\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-008\nCABLE-KIT-08\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPRRT-009\nCABLE-KIT-09\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-010\nCABLE-KIT-10\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-011\nCABLE-KIT-11\n1\nUNIT\n42.00\nLINE\n168.00\nPART-012\nCABLE-KIT-12\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-013\nCABLE-KIT-13\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-014\nCABLE-KIT-14\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-015\nNULINK-BRIDGE\nQTY8\nUNIT 175.25\nLINE 1402.00\nPART-016\nCABLE-KIT-16\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-017\nCABLE-KIT-17\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-018\nCABLE-KIT-18\nUNIT\n42.00\nLINE\n168.00\nPART-019\nCABLE-KIT-19\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-020\nCABLE-KIT-20\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-021\nCABLE-KIT-21\nQTY 4\nUNIT\n42.00\nLINE\n168.00\nPART-022\nCABLE-KIT-22\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPART-023\nCABLE-KIT-23\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPRRT-024\nCABLE-KIT-24\nQTY4\nUNIT\n42.00\nLINE\n168.00\nPAGE 1 HARDWARE SUBT0TAL: 5266.O0 USD",
+      "full_sha256": "eec883bb2c338519ac9104fa4e7014bb47717c11bf19d706789a4f862593f6f2",
+      "sha256": "1b63e5a55350a1d63ce8c5b1a892b967939e3df3715a4e54182f37f60b33ee1e"
+    },
+    "D6P2": {
+      "pdf": "samples/sample_procurement_2p.pdf",
+      "page": 2,
+      "ocr": "HARDWARE PROCUREMENT SCHEOULE -PAGE 2\nWARRANTY CLAUSE O1: REPLRCEMENT SLA 24 HOURS\nWARRANTY CLAUSE O2: REPLACEMENT·SLA 25 HOURS\nWARRANTY CLAUSE O3: REPLACEMENT SLA 26 HOURS\nWARRANTY CLRUSE O4: REPLACEMENT SLA 27 HOURS\nWARRANTY CLAUSE O5: REPLRCEMENT SLR 28 HOURS\nWARRANTY CLAUSE O6: REPLACEMENT SLA 29 HOURS\nWARRANTY CLAUSE O7:REPLACEMENT SLA 3O HOURS\nWARRANTY CLAUSE O8:REPLACEMENT SLA 31·HOURS\nWARRANTY CLAUSE O9: REPLACEMENT SLA 32 HOURS\nWARRANTY CLAUSE 1O: REPLRCEMENT SLA 33 HOURS\nWARRANTY CLAUSE 11: REPLACEMENT SLA 34 HOURS\nWARRANTY CLAUSE 12:REPLACEMENT SLA 35 HOURS\nWARRANTY CLAUSE 13: REPLACEMENT SLA 36 HOURS\nWARRANTY CLAUSE 14: REPLACEMENT SLA 37 HOURS\nWARRANTY CLAUSE 15:REPLACEMENT SLA 38 HOURS\nWRRRANTY CLRUSE 16:REPLACEMENT SLA 39·HOURS\nWARRANTY CLAUSE 17: REPLACEMENT SLA 40 HOURS\nWRRRANTY CLAUSE 18: REPLACEMENT.SLA 41 HOURS\nPRGE2SERUICEFEE:734.00USD\nCONTRACT ARCHIUE REF:PRC-2947-Z5",
+      "full_sha256": "375e18cbbc066bd0706577915cd1e2ac4d9c7e4c10b72a185e856fdf13c7059d",
+      "sha256": "9371edfaa31c71de1ff75d6ff5d3da6006af9aad758e6bfd32bc46493048baf7"
+    },
+    "D7P1": {
+      "pdf": "samples/sample_single_table.pdf",
+      "page": 1,
+      "ocr": "CLOUD CLUSTER BILLING STATEMENT - 2O26Q4\nSKU-ID\nCLUSTER\nHOURS\nRATE-USD\nSUBTOTAL\nSKU-001\nCL-ERST\n080\n2.50\n200.00\nSKU-002\nCL-EAST\n085\n2.50\n212.50\nSKU-003\nCL-EAST\n060\n2.50\n225.00\nSKU-004\nCL-ERST\n095\n2.50\n237.50\nSKU-005\nCL-EAST\n100\n2.50\n250.00\nSKU-006\nCL-EAST\n105\n2.50\n262.50\nSKU-007\nCL-\nEAST\n110\n2.50\n275.00\nSKU-008\nCL-EAST\n115\n2.50\n287.50\nSKU-009\nCL-EAST\n120\n2.50\n300.00\nSKU-010\nCL-EAST\n125\n2.50\n312.50\nSKU-011\nCL-EAST\n130\n2.50\n325.00\nSKU-012\nCL-EAST\n135\n2.50\n05'288\nSKU-013\nCL-E\n-EAST\n140\n2.50\n00'05E\nSKU-014\nCL-EAST\n145\n2.50\n362.50\nSKU-015\nCL-EAST\n150\n2.50\n375.00\nSKU-016\nCL-EAST\n155\n2.50\n05′288\nSKU-017\nCL-ERST\n160\n2.50\n400.00\nSKU-018\nCL-EAST\n165\n2.50\n412.50\nSKU-019\nCL-EAST\n170\n2.50\n425.00\nSKU-020\n142\n3.25\n461.58\nSKU-021\nCL-ERST\n180\n2.50\n450.00\nSKU-022\nCL-EAST\n185\n2.50\n462.50\nSKU-023\nCL-EAST\n190\n2.50\nSKU-024\nCL-EAST\n195\n2.50\n487.50\nSKU-025\nCL-EAST\n200\n2.50\n500.00\nSKU-026\n215\n4.10\n881.50\nSKU-027\nCL-EAST\n210\n2.50\n525.00\nSKU-028\nCL-ERST\n215\n2.50\n537.50\nSKU-029\nCL-EAST\n220\n2.50\n00'055\nSKU-030\nCL-EAST\n225\n2.50\n562.50\nNET SETTLEMENTUSD:8420.50\nAUDITRECEIPT KEY:BIL-4829-H3\nTRX REGISTRY CODE: TXR=9051U8",
+      "full_sha256": "555424954374c2acb52e83de719e4c914ceb796797f7b2d88107cf4a1e207449",
+      "sha256": "dbcb11803fea45b809a3137b5a55d7494913aea396ce29adbc148426220e6353"
+    }
+  },
+  "cases": [
+    {
+      "id": "pdf-ext-001",
+      "split": "ext",
+      "question": "在单页账单 PDF 中，SKU-020 这一行的小计（SUBTOTAL）是多少美元？只回答数字。",
+      "reference": "461.50",
+      "match_mode": "numeric",
+      "gold": [
+        "D7P1"
+      ]
+    },
+    {
+      "id": "pdf-ext-002",
+      "split": "ext",
+      "question": "在单页账单 PDF 中，SKU-026 这一行的单价（RATE-USD）是多少美元？只回答数字。",
+      "reference": "4.10",
+      "match_mode": "numeric",
+      "gold": [
+        "D7P1"
+      ]
+    },
+    {
+      "id": "pdf-ext-003",
+      "split": "ext",
+      "question": "在两页硬件采购 PDF 第 1 页中，PART-015（NVLINK-BRIDGE）这一行的行金额（LINE）是多少美元？只回答数字。",
+      "reference": "1402.00",
+      "match_mode": "numeric",
+      "gold": [
+        "D6P1"
+      ]
+    },
+    {
+      "id": "pdf-ext-004",
+      "split": "ext",
+      "question": "单页账单 PDF 底部的极小字审计回执码（AUDIT RECEIPT KEY）是什么？请直接给出精确编号。",
+      "reference": "BIL-4829-M3",
+      "match_mode": "substring",
+      "gold": [
+        "D7P1"
+      ]
+    },
+    {
+      "id": "pdf-ext-005",
+      "split": "ext",
+      "question": "单页账单 PDF 底部的税务登记码（TAX REGISTRY CODE）是什么？请直接给出精确编号。",
+      "reference": "TXR-9051-V8",
+      "match_mode": "substring",
+      "gold": [
+        "D7P1"
+      ]
+    },
+    {
+      "id": "pdf-ext-006",
+      "split": "ext",
+      "question": "两页硬件采购 PDF 第 2 页底部的合同归档编号（CONTRACT ARCHIVE REF）是什么？请直接给出精确编号。",
+      "reference": "PRC-2947-Z5",
+      "match_mode": "substring",
+      "gold": [
+        "D6P2"
+      ]
+    },
+    {
+      "id": "pdf-ext-007",
+      "split": "ext",
+      "question": "低清扫描入库单 PDF 上的关税金额（CUSTOMS DUTY FEE）是多少美元？只回答数字。",
+      "reference": "138.40",
+      "match_mode": "numeric",
+      "gold": [
+        "D4P1"
+      ]
+    },
+    {
+      "id": "pdf-ext-008",
+      "split": "ext",
+      "question": "低清扫描入库单 PDF 底部的质检员徽章号（QC INSPECTOR BADGE）是什么？请直接给出精确编号。",
+      "reference": "QCB-5271-R4",
+      "match_mode": "substring",
+      "gold": [
+        "D4P1"
+      ]
+    },
+    {
+      "id": "pdf-ext-009",
+      "split": "ext",
+      "question": "低清扫描入库单 PDF 底部的放行令牌（GATE RELEASE TOKEN）是什么？请直接给出精确编号。",
+      "reference": "GRT-8392-W6",
+      "match_mode": "substring",
+      "gold": [
+        "D4P1"
+      ]
+    },
+    {
+      "id": "pdf-ext-010",
+      "split": "ext",
+      "question": "跨页计算：第 1 页 ZONE A VERIFIED TOTAL 与第 2 页 ZONE B VERIFIED TOTAL 合计是多少 KWH？只回答数字。",
+      "reference": "400.0",
+      "match_mode": "numeric",
+      "gold": [
+        "D5P1",
+        "D5P2"
+      ]
+    },
+    {
+      "id": "pdf-ext-011",
+      "split": "ext",
+      "question": "两页审计扫描 PDF 中，第 2 页底部的最终审计员编号（FINAL AUDITOR CODE）是什么？请直接给出精确编号。",
+      "reference": "AUD-7104-Q9",
+      "match_mode": "substring",
+      "gold": [
+        "D5P2"
+      ]
+    },
+    {
+      "id": "pdf-ext-012",
+      "split": "ext",
+      "question": "跨页汇总：两页硬件采购 PDF 中，第 1 页 PAGE 1 HARDWARE SUBTOTAL 与第 2 页 PAGE 2 SERVICE FEE 合计是多少美元？只回答数字。",
+      "reference": "6000.00",
+      "match_mode": "numeric",
+      "gold": [
+        "D6P1",
+        "D6P2"
+      ]
+    },
+    {
+      "id": "holdout-001",
+      "split": "holdout",
+      "question": "在资产清单 PDF 中，AST-018 这一行的月费（MONTHLY-USD）是多少美元？只回答数字。",
+      "reference": "1840.50",
+      "match_mode": "numeric",
+      "gold": [
+        "D3P1"
+      ]
+    },
+    {
+      "id": "holdout-002",
+      "split": "holdout",
+      "question": "在资产清单 PDF 中，AST-018 这一行的序列标签（SERIAL-TAG）是什么？请直接给出精确编号。",
+      "reference": "TAG-6319-B4",
+      "match_mode": "substring",
+      "gold": [
+        "D3P1"
+      ]
+    },
+    {
+      "id": "holdout-003",
+      "split": "holdout",
+      "question": "扫描校准单 PDF 规定的最大漂移容差（MAX DRIFT TOLERANCE）是多少个百分点？只回答数字。",
+      "reference": "0.45",
+      "match_mode": "numeric",
+      "gold": [
+        "D1P1"
+      ]
+    },
+    {
+      "id": "holdout-004",
+      "split": "holdout",
+      "question": "扫描校准单 PDF 底部的校准证书编号（CALIBRATION CERT ID）是什么？请直接给出精确编号。",
+      "reference": "CAL-3958-N7",
+      "match_mode": "substring",
+      "gold": [
+        "D1P1"
+      ]
+    },
+    {
+      "id": "holdout-005",
+      "split": "holdout",
+      "question": "扫描校准单 PDF 底部的印章校验令牌（SEAL VERIFY TOKEN）是什么？请直接给出精确编号。",
+      "reference": "SVT-7241-K5",
+      "match_mode": "substring",
+      "gold": [
+        "D1P1"
+      ]
+    },
+    {
+      "id": "holdout-006",
+      "split": "holdout",
+      "question": "跨页求和：第 1 页 HALL A TOTAL ENERGY 与第 2 页 HALL B TOTAL ENERGY 合计是多少 MWH？只回答数字。",
+      "reference": "550.0",
+      "match_mode": "numeric",
+      "gold": [
+        "D2P1",
+        "D2P2"
+      ]
+    },
+    {
+      "id": "holdout-007",
+      "split": "holdout",
+      "question": "跨页差值：第 1 页 HALL A TOTAL ENERGY 比第 2 页 HALL B TOTAL ENERGY 多多少 MWH？只回答数字。",
+      "reference": "75.0",
+      "match_mode": "numeric",
+      "gold": [
+        "D2P1",
+        "D2P2"
+      ]
+    },
+    {
+      "id": "holdout-008",
+      "split": "holdout",
+      "question": "两页能耗审计 PDF 第 2 页底部的签批编号（AUDIT SIGN-OFF CODE）是什么？请直接给出精确编号。",
+      "reference": "ENR-6590-D3",
+      "match_mode": "substring",
+      "gold": [
+        "D2P2"
+      ]
+    }
+  ]
+}
