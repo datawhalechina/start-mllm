@@ -5,10 +5,10 @@
 在仓库根目录运行下面一行。只需要 Python，无须模型权重、网络或 API 密钥。命令不写文件。
 
 ```bash
-python docs/projects/receipt_lab.py
+python docs/projects/receipt_lab.py --brief
 ```
 
-先看最后两行，再回来核对前面的张量和分数。脚本中的两套回答是刻意写出的反例。想看真实推理日志，可以接着做[两份 OCR 归档的逐题比较](./docqa_flagship/README.md#ocr-paired-replay)。
+第一次先看总分和错题。省略 `--brief` 可以重看[完整推导](#run-math)。这两组是人工反例。想看真实推理日志，可以接着做[两份 OCR 归档的逐题比较](./docqa_flagship/README.md#ocr-paired-replay)。
 
 <a id="case-design"></a>
 
@@ -63,7 +63,9 @@ python docs/projects/receipt_lab.py --results output/receipt-lab/selftest.jsonl
 | 回放结果没有分数 | 该模式已拿到标准答案，只用于自检 |
 | 实测结果有失败请求 | 保留失败行。脚本打印带失败记录的报告并返回非零退出码，另存一次新运行排查问题 |
 
-**可选实测**　按[第五章](../chapter5/第五章%20动手跑通你的第一个%20VLM.md)配置好兼容服务、`MODEL_ID` 及凭据后再执行。下面会向所配服务发六次请求，可能产生费用。日志应使用新文件，保留服务版本、解码设置和实验时间。
+第二天继续时，可直接读取上一轮日志，或[保留旧文件重跑](../first_lesson.md#rerun)。
+
+**可选实测**　先做[第六章的配置预检](../chapter6/第六章%20评测体系与工程选型.md#config-preview)，核对兼容服务、`MODEL_ID` 及凭据后再执行。下面会向所配服务发六次请求，可能产生费用。日志应使用新文件，保留服务版本、解码设置和实验时间。
 
 ```bash
 python docs/chapter6/code/eval_vlm_dataset.py --dataset output/receipt-lab/cases.jsonl --output output/receipt-lab/run1.jsonl
@@ -93,7 +95,12 @@ python docs/projects/receipt_lab.py --results docs/experiments/single_gpu/receip
 
 <a id="trace"></a>
 
+<a id="run-math"></a>
 ## 四、倒着读第一次运行的输出
+
+```bash
+python docs/projects/receipt_lab.py
+```
 
 下面三项用的是教学向量、固定小词表和假设长度。它们由对应章节的真实函数计算，和上面的 PNG 像素没有直接映射关系。
 

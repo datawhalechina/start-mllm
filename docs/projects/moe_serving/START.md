@@ -8,6 +8,45 @@
 | 跑通第一张图 | Windows x64，Vulkan 驱动，Python 3.10+，2B 权重和投影共约 1.79 GiB | 第 1～3 步。可选第 4 步，复用第五章客户端 |
 | 采集 MoE 事件 | 同一套运行时，本地 SSD，35B 分片和投影另需 33.61 GiB | 第 1 步后可直接跳到[第 5 步](#start-moe) |
 
+<a id="before-download"></a>
+## 下载前先练一次判定
+
+在仓库根目录回放现成记录。只需要 Python 标准库。
+
+```bash
+python docs/projects/moe_serving/replay.py
+python docs/projects/moe_serving/prefill.py
+python docs/projects/moe_serving/cuda_lab/report.py
+```
+
+第 0 层有 255 个视觉位置，每个选 8 个专家，共 2040 次选择。同一专家可以被多次选中，选择次数不能直接换算成磁盘读取量。第二条按四批预填充分别统计，第三条只复算已有的 CUDA 记录。
+
+**小测。** 两次请求都答对金额，哪一次还有证据表明新发生了专家预填充？下面用两段构造记录练习[验收脚本](./check_server.py)的判断。保存为根目录下的 `try_events.py`，运行 `python try_events.py`。不会启动服务。
+
+```python
+from io import StringIO
+from docs.projects.moe_serving.check_server import CheckError, mark, summarize_events
+
+before = '{"v":1,"seq":0,"ev":"ssd.settings","values":{"expert.source":["demo"]}}\n'
+graph = '{"v":1,"seq":1,"ev":"ssd.prefill.graph","requested_tokens":16}\n'
+layer = '{"v":1,"seq":2,"ev":"ssd.prefill.layer","read_bytes":32}\n'
+start = mark(StringIO(before))
+for window in (graph + layer, graph):
+    try:
+        print(summarize_events(StringIO(window), start))
+    except CheckError as error:
+        print("证据不足", error)
+```
+
+<details>
+<summary>核对两个请求窗口</summary>
+
+第一段恰好新增一个 graph，`requested_tokens=16`，有一条 layer，读取 32 字节。截断后的第二段缺 layer。把 `seq` 从 2 改成 4 再跑，第一段也会被拒绝。真实采集只算请求开始后新增的事件，启动时已有的记录不能抵数。
+
+</details>
+
+只想读懂路由，到这里就可以停。只要一张图的回答，完成下面第 3 步即可。要验证 35B 专家调度，再按第 5 步或 [Linux CUDA 路线](./cuda_lab/README.md#reproduce-cuda)操作。
+
 使用 Linux 和 NVIDIA 显卡时，可直接转到 [RTX 5060 Ti 的 CUDA 启动与采集步骤](./cuda_lab/README.md#reproduce-cuda)。下文保留 Windows 指令。
 
 **用两个新的 PowerShell 窗口**，都先进入 Start-MLLM 仓库根目录。终端 A 准备文件、运行服务，终端 B 发请求。以下使用 Windows 自带的 `curl.exe` 和 PowerShell 5.1 或 7。先确认 `python --version` 可用。下载和日志放在被 Git 忽略的 `output/inferssd-lab`，额外留出解压、日志和系统运行空间。下载前请阅读各模型仓库的许可条款。

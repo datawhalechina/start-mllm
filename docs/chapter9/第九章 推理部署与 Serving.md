@@ -234,9 +234,24 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests
 
 本节练习调用方式的选择、输入处理与日志设计，用于定位线上请求与离线评测的差异。
 
+**接回第三章**　能估算普通 KV 缓存后，再回[专家路由问题](../chapter3/第三章%20多模态生成架构.md#moe-activation)，区分路由次数和实际读取字节。
+
+<a id="backend-check"></a>
+### 发图前把四件事分开
+
+客户端构造请求，协议约定输入输出，后端执行推理，权重决定加载哪个模型。先按下表核对每一列，再看吞吐。表中限制只针对随书示例。
+
+| 调用入口 | 协议与后端 | `MODEL_ID` 从哪里来 | 图片与生成预算 |
+| --- | --- | --- | --- |
+| [第五章本地脚本](../chapter5/code/transformers_chat.py) | 进程内 Transformers | 模型仓库 ID 或实际权重目录 | 单图，`MAX_NEW_TOKENS` 默认 256 |
+| [随书 HTTP 服务](../projects/docqa_flagship/serve_transformers_http.py) | Chat Completions → Transformers | 与启动时 `--model` 相同，用 `GET /health` 核对 | 每个请求体最多 32 MiB，只收内嵌图片，`max_tokens` 为 1～256，非流式、温度 0 |
+| [单卡 vLLM 脚本](../projects/docqa_flagship/serve_vllm_single_gpu.sh) | Chat Completions → vLLM | `/v1/models` 返回的服务名，默认 `qwen3vl`，可指定 `qwen4b` | 该脚本最多 3 张图，输入和生成共享上下文预算 |
+
+例题。把 512 个输出 token 的双图请求转到第二行服务，先把输出上限降到 256 以内。即使接口路径相同，换服务后仍需核对别名和图片预算。用[同页改一处的对照](../Extra-Chapter/Extra02-多图输入与比较专题.md#paired-screens)测试顺序。
+
 ### 必做（约 15 分钟）
 
-1. 比较“本地 `Transformers` 推理”和“OpenAI 兼容接口”两种方式的优缺点。
+1. 同一份 Transformers 权重既能直接调用，也能通过 HTTP 服务访问。比较两条路径的调试开销，再解释换成 vLLM 后哪些并发特性需要重新实测。
 2. 处理长截图时，哪些任务适合整图缩放，哪些任务需要保留更高的局部清晰度？（可结合 [Extra03](../Extra-Chapter/Extra03-长图处理与切块策略专题.md) 思考）
 
 ### 进阶（约 30 分钟）
@@ -250,7 +265,7 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests
 <details>
 <summary>参考答案、常见报错与进阶改动</summary>
 
-- **本地 `Transformers` vs OpenAI 兼容接口**：`Transformers` 适合单卡调试、挂载 LoRA 与自定义前向，但缺连续批处理与高并发 KV 管理；`vLLM` / OpenAI 兼容服务适合多并发、统一协议与吞吐优化，但对显存规划和 Linux 环境有要求。
+- **比较具体的推理实现**。第五章的 Transformers `generate` 逐次处理请求，方便调试前向和 LoRA。[回环 HTTP 服务](../projects/evidence_lab/INFERENCE.md#http)提供兼容接口，单推理线程仍会排队。Linux 上的 [vLLM 0.14.1 实验](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#load)测了多并发调度。OpenAI 兼容描述的是请求与响应格式。新版 [Transformers 也提供连续批处理](https://huggingface.co/docs/transformers/continuous_batching)，需要核对具体版本和模型支持，再用同一负载比较。
 - **常见报错排查**：
   1. 8GB 显卡高分图叠加长上下文出现显存溢出与尾延迟飙升：按分辨率路由，仅对低置信度或极小字区域触发局部裁剪。
   2. 线上准确率低于离线评测：优先核查两边的图片缩放上限、JPEG 压缩质量与 `temperature` 采样设置是否一致。

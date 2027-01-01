@@ -38,6 +38,8 @@ python -m unittest discover -s docs/projects/docqa_flagship/tests -v
 
 `--dry-run` 用参考答案检查消息构造和判分流程，不调用模型。默认写入 `results_dry_run_<路线>.jsonl`，正式评测仍写入 `results_<路线>.jsonl`。如需显式指定 `--output`，请为两种模式选择不同的文件。
 
+重复练习可[给每轮单独命名](../../first_lesson.md#rerun)，保留原始基线。
+
 `--compare` 只比较同一模式的结果。自检表按题型展示通过数，不报告模型准确率或延迟。旧日志没有 `dry_run` 字段，仍按原有评测格式读取。若旧文件的来源不确定，请先核实再引用。
 
 ---
@@ -133,24 +135,24 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare \
 #### 1）8GB 单卡实测基线（`Qwen/Qwen3-VL-2B-Instruct`，`Transformers` BF16，`do_sample=False`，2026-12-08）
 
 - **实测环境**：`NVIDIA GeForce RTX 4060 Laptop GPU (8 GB)` · Driver `560.94` · CUDA `12.6` · Python `3.10.20` · `torch 2.6.0+cu124` · `transformers 4.57.6`
-- **评测集与原始结果**：`DocQA-Flagship v1.1.0`（16 题 × 5 条路线 = 80 次确定性推理）；逐题原始 JSONL 已全部归档供公开复核：[results_full_page.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_full_page.jsonl) · [results_auto_crop.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_auto_crop.jsonl) · [results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl) · [results_crop_zoom.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_crop_zoom.jsonl) · [results_ocr_assist.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_ocr_assist.jsonl)
+- **评测集与原始结果**：`DocQA-Flagship v1.1.0`（16 题 × 5 条路线，真实 OCR 另有一轮预算对照）；逐题原始 JSONL 已全部归档供公开复核：[results_full_page.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_full_page.jsonl) · [results_auto_crop.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_auto_crop.jsonl) · [results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl) · [results_crop_zoom.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_crop_zoom.jsonl) · [results_ocr_assist.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_ocr_assist.jsonl)
 - **实验边界说明**：
-  1. `auto_crop` 为**真正的两阶段模型自主定位裁剪**（先由模型输出 `{"page", "bbox"}` 再原生分辨率裁剪后二阶段作答，不使用任何人工标注框）。
-  2. `real_ocr` 调用本地开源 **RapidOCR (ONNX)** 引擎对整页实时识字并拼接进 Prompt，衡量**无裁剪过滤时的真实端到端 OCR 注入表现**。
-  3. `ocr_assist` 读取题目预提取的 `ocr_blocks`，衡量的是**无 OCR 引擎漏识且文本精简时的上界**；`crop_zoom` 使用标注框衡量**准确定位后的裁剪上界**（自主定位 Agent 另见[第八章 `agent_workflow_v2.py`](../../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md)）。
-  4. 历史日志不含逐题显存，表中峰值来自当时的 CUDA 统计。每条路线共 `16` 题，按向上取整分位数公式，`P95` 等价于该组 16 题中的最大单题耗时（受 1800×2400 高分图主导）。
+  1. `auto_crop` 先预测页码和框，再从原图裁剪作答。`crop_zoom` 则给定证据页和标注框。给定位置以后，缩放和上下文仍会影响读字效果。
+  2. `real_ocr` 使用 RapidOCR。下表列出无预算和有预算两次运行。`ocr_assist` 直接给定标注的精简文本块，不包含识别错误。历史 `ocr_assist` 提示称此文本为“模拟 OCR 上界”，当前改为“标注文本”。新日志以 `prompt_version=annotated-text-v1` 标记此次提示变更。
+  3. 总准确率按全部 16 题计算，失败计未命中。计时只用耗时有效的成功请求，最近秩 P95 在本表中取第 14 或第 16 个值。用上面的 `--compare` 可复算。
+  4. 表末列为历史记录，缺少原始计数器与采样范围，尤其 `12067.1 MiB` 超出标称 8GB，无法独立复核。当前 [Transformers 脚本](./run_docqa_benchmark.py)在模型加载前重置设备峰值，成功后将 `torch.cuda.max_memory_allocated(device) / 2**20` 写到 `peak_vram_mb`。这是截至该题的累计分配峰值，单位 MiB。
 
-| 路线 | 总准确率 | 错误数 | `plain_text` | `dense_table` | `scanned_doc` | `cross_page` | `fine_print_hard` | P50 (ms) | P95 (ms) | 峰值显存 (CUDA) |
-| --- | --- | ---: | --- | --- | --- | --- | --- | ---: | ---: | ---: |
-| `full_page`（整页图像） | **87.5%** (14/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **2/4** | `8521.9` | `34939.5` | `7541.7 MiB` |
-| `auto_crop`（模型自主定位裁剪） | **93.8%** (15/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **3/4** | `12521.7` | `85154.8` | `7885.0 MiB` |
-| `real_ocr`（未加预算：整页 RapidOCR 直塞） | **75.0%** (12/16) | 2 (OOM) | 3/3 | 3/3 | **2/3** | 3/3 | **1/4** | `16639.2` | `94807.5` | `12067.1 MiB` |
-| `real_ocr`（**8GB 预算版**：`900` 字符筛选 + `1280px` 上限） | **75.0%** (12/16) | **0** | 3/3 | 3/3 | **1/3** | 3/3 | **2/4** | `12414.0` | `35982.3` | **`5056.0 MiB`** |
-| `crop_zoom`（标注框裁剪上界） | **93.8%** (15/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **3/4** | `7409.4` | `25125.8` | `7652.8 MiB` |
-| `ocr_assist`（模拟 OCR 上界） | **100.0%** (16/16) | 0 | 3/3 | 3/3 | 3/3 | 3/3 | **4/4** | `3086.1` | `49906.8` | `8245.0 MiB` |
+| 路线 | 总准确率 | 总数 / 成功 / 有效计时 | `plain_text` | `dense_table` | `scanned_doc` | `cross_page` | `fine_print_hard` | P50 (ms) | P95 (ms) | 历史峰值（未复核） |
+| --- | --- | --- | --- | --- | --- | --- | --- | ---: | ---: | ---: |
+| `full_page`（整页图像） | **87.5%** (14/16) | 16 / 16 / 16 | 3/3 | 3/3 | 3/3 | 3/3 | **2/4** | `8521.9` | `34939.5` | `7541.7 MiB` |
+| `auto_crop`（模型自主定位裁剪） | **93.8%** (15/16) | 16 / 16 / 16 | 3/3 | 3/3 | 3/3 | 3/3 | **3/4** | `12521.7` | `85154.8` | `7885.0 MiB` |
+| `real_ocr`（未加预算：整页 RapidOCR 直塞） | **75.0%** (12/16) | 16 / 14 / 14 | 3/3 | 3/3 | **2/3** | 3/3 | **1/4** | `16639.2` | `94807.5` | `12067.1 MiB` |
+| `real_ocr`（**8GB 预算版**：`900` 字符筛选 + `1280px` 上限） | **75.0%** (12/16) | 16 / 16 / 16 | 3/3 | 3/3 | **1/3** | 3/3 | **2/4** | `12414.0` | `35982.3` | `5056.0 MiB` |
+| `crop_zoom`（给定标注框） | **93.8%** (15/16) | 16 / 16 / 16 | 3/3 | 3/3 | 3/3 | 3/3 | **3/4** | `7409.4` | `25125.8` | `7652.8 MiB` |
+| `ocr_assist`（给定精简文本） | **100.0%** (16/16) | 16 / 16 / 16 | 3/3 | 3/3 | 3/3 | 3/3 | **4/4** | `3086.1` | `49906.8` | `8245.0 MiB` |
 
 > **8GB 显存预算改造前后对照（[results_real_ocr.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr.jsonl) vs [results_real_ocr_budgeted.jsonl](./results/rtx4060_qwen3_vl_2b_v1.1/results_real_ocr_budgeted.jsonl)）**：
-> - 引入问题关键词筛选（`--max-ocr-chars 900`，**逐页**字符预算）+ 图像最长边上限（`--max-image-side 1280`）+ 逐题 `empty_cache()` 后，**2 例 CUDA OOM（`docqa-013` / `docqa-014`）彻底清零**，峰值显存从 **`12067.1 MiB` 骤降至 `5056.0 MiB`（-58.1%）**，P95 延迟从 `94.8s` 降至 `36.0s`（-62.0%）。
+> - 同时启用逐页 900 字符筛选、图像长边 1280 像素上限与逐题 `empty_cache()` 后，OOM 从 2 次变为 0 次，成功样本的 P95 从 94.8 s（14 条）变为 36.0 s（16 条）。两次都答对 12/16。
 > - 筛选统计口径说明：归档 JSONL 的 `ocr_stats` 记录了每题筛选前后的块数与字符数（可确认 `docqa-013` 从 221 块筛至 28 块后正确答出 `CHK-7391`，且 `docqa-007`/`009` 保留了全部 OCR 块，无法仅凭块数确定错因）；由于未把筛选后的整段 OCR 原文落盘，若需逐字审计每一题的筛选保留率，可单独打印 `filter_ocr_blocks_for_question` 输出核对。
 
 <a id="pdf-4b"></a>

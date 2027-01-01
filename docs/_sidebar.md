@@ -2,6 +2,8 @@
 
 - <strong>入门导航</strong>
   - [前言 · 选择学习路线](/前言.md)
+  - [第一课 · 从一张小票开始](/first_lesson.md)
+  - [逐章自测](/review.md)
   - [术语表](/术语表.md)
 
 - <strong>基础篇（00～09）</strong>

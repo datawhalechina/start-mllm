@@ -148,6 +148,11 @@ export QUESTION="这张图传递了什么信息？"
 python docs/chapter5/code/openai_compatible_client.py
 ```
 
+<a id="api-handoff"></a>
+**把一次成功的请求带到下一章。** 记下目标主机、服务实际接受的模型名、图片来源和返回值，密钥只记“已设置”。如果用上面的终端变量，在**同一个终端**运行下一章。若只编辑了 `docs/chapter5/code/.env`，第六章不会搜索这个相邻目录。复制第六章自己的 `.env.example` 为同目录的 `.env`，把 `OPENAI_BASE_URL`、`OPENAI_API_KEY`、`MODEL_ID` 三项填成刚才的值。已导出的同名环境变量优先。
+
+先做[第六章的发图前检查](../chapter6/第六章%20评测体系与工程选型.md#config-preview)。主机或模型不一致时停在这一步，别把业务图片发给未确认的服务。
+
 ### 2. 为什么最好保留这一层
 
 如果你后续要做：

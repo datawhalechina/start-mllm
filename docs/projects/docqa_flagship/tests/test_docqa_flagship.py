@@ -175,6 +175,9 @@ class DocQAFlagshipTests(unittest.TestCase):
                 self.assertEqual(summary["total"], 16)
                 self.assertEqual(summary["errors"], 0)
                 self.assertEqual(summary["accuracy"], 1.0)
+                if route == "ocr_assist":
+                    row = json.loads(out_jsonl.read_text(encoding="utf-8").splitlines()[0])
+                    self.assertEqual(row["prompt_version"], "annotated-text-v1")
                 summaries.append(summary)
 
             md = bench_mod.format_compare_markdown(summaries)
@@ -493,6 +496,7 @@ class DocQAFlagshipTests(unittest.TestCase):
                 "route": "full_page",
                 "dry_run": "--dry-run" in flags,
                 "total": ok + errors,
+                "timed": ok,
                 "ok": ok,
                 "errors": errors,
                 "accuracy": acc,

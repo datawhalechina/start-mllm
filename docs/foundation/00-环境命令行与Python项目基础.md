@@ -14,7 +14,13 @@ git clone https://github.com/datawhalechina/start-mllm.git
 cd start-mllm
 ```
 
-不会用 `git` 时，可在 GitHub 仓库页面点击 `Code` → `Download ZIP`，解压后进入 `start-mllm` 目录。全书命令均以仓库根目录为基准。
+不会用 `git` 时，可在 GitHub 页面点 `Code` → `Download ZIP`。解压目录可能带分支名。进入能同时看到 `README.md` 和 `docs` 的那一层。已有可用的 Python 时，先运行下面的检查。还没有解释器就先完成本节的安装，再回到这里。
+
+```bash
+python -c "from pathlib import Path; print(Path('docs/projects/receipt_lab.py').is_file())"
+```
+
+看到 `True` 才从这里运行全书命令。若为 `False`，检查是否还隔着一层目录。第一次写 Python 可以先做[三行记录的 00A 练习](../first_lesson.md#zero-python)。
 
 推荐使用 [Miniconda](https://www.anaconda.com/docs/getting-started/miniconda/main) 创建独立 Python 3.10 环境，避免不同项目包版本冲突：
 
@@ -140,9 +146,20 @@ python docs/projects/receipt_lab.py
 
 ## 0.9 本章自测与延伸文档
 
-1. 从仓库根目录运行 `python docs/foundation/code/00_path_check.py`，确认输出包含 `README.md` 与 `docs`。
-2. 切入 `cd docs` 后再次运行该脚本，观察工作目录与相对路径变化。
-3. 官方工具文档：[Python venv](https://docs.python.org/3/library/venv.html)、[pip 用户指南](https://pip.pypa.io/en/stable/user_guide/)、[Python pathlib](https://docs.python.org/3/library/pathlib.html)。
+**直接运行 · 纯标准库**　在同一个终端逐行运行。先猜在哪一步会找不到 `docs/projects`。切进 `docs` 后脚本路径也要少写一层，最后用 `cd ..` 回到原处。
+
+```bash
+python docs/foundation/code/00_path_check.py
+cd docs
+python foundation/code/00_path_check.py
+cd ..
+python docs/foundation/code/00_path_check.py
+python docs/foundation/code/01_tensor_shapes.py
+```
+
+三次根目录检查应依次显示 `True`、`False`、`True`。看到 `Y shape: (2, 2, 2)` 就能从这里继续下一节。
+
+官方工具文档：[Python venv](https://docs.python.org/3/library/venv.html)、[pip 用户指南](https://pip.pypa.io/en/stable/user_guide/)、[Python pathlib](https://docs.python.org/3/library/pathlib.html)。
 
 <details>
 <summary>参考预期与排查提示</summary>

@@ -215,6 +215,8 @@ IMAGE_PATH=output/hidden.png python docs/chapter8/app/agent_workflow_v2.py
 
 验收时先检查 `tool_calls` 和 `tool_outputs` 中是否真的有抽取，再对照 `values`、`evidence` 和 `final_answer`。若模型直接回答，未执行工具，就没有字段证据。脚本的 `status=ok` 只说明调用流程结束。
 
+**从第七章接过 A3。** 保留工具返回的 `{"total": null}` 和缺行依据。若任务要求抄写，对外只答 `MISSING`。只有用户要求计算时才另存 `{"computed_total": "58.60", "source": "subtotal + tax"}`。请求超时应记为 `error`，不能当作拒答得分。把[第七章字段校验](../chapter7/第七章%20构建一个图像问答%20Demo.md)的错误原因也带入每轮记录，看看最后一条回复是否改变了证据的含义。
+
 #### 核心协议代码示意（对应 `agent_workflow_v2.py`）
 
 以 `crop_image` 为例，在 OpenAI 兼容协议里声明工具并触发主动裁剪循环的核心结构如下（实际实现见 `agent_workflow_v2.py` 的 `_append_tool_messages`）：

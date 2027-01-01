@@ -147,6 +147,8 @@ python docs/Extra-Chapter/code/check_omni_speech.py output/audio-short --weights
 代码 `37bd996`，RTX 5060 Ti、Torch 2.9.1+cu128、Transformers 4.57.6、NumPy 2.2.6。采用默认音色 Chelsie，种子 42，Talker 上限 128 token。回听用 Windows CPU、Torch 2.6.0+cpu、SciPy 1.17.1。核对 `reply_pcm_sha256` 与回听行的 `pcm_sha256` 可以排除误把输入音频拿去转写。
 
 <a id="streaming-pcm"></a>
+**试着先选。** 首包早 0.320 秒，后续却可能多一次停顿。若目标是听完整句，先在[记录表](./README.md#compare-media)写出你还缺哪两个时间，再看逐包结果。
+
 ### 进阶选读：第一包到得早，后面就能接上吗？
 
 一段 4.52 秒的回答，第一包在 1.886 秒交付。立刻播放，整句预计会停顿 1.744 秒。把每包从 24 枚语音码增到 48 枚，第一包改在 2.206 秒交付，预计停顿降为 0。两次都包含首条预热开销。可以从[逐包时间表和复算方法](../experiments/single_gpu/speech/README.md)检查这个取舍。

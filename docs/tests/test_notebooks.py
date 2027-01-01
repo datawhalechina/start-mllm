@@ -42,6 +42,12 @@ class NotebookIntegrityTests(unittest.TestCase):
                 self.assertIsInstance(cells, list)
                 self.assertGreater(len(cells), 0)
 
+                if data.get("nbformat_minor", 0) >= 5:
+                    ids = [cell.get("id", "") for cell in cells]
+                    self.assertEqual(len(ids), len(set(ids)), "Repeated notebook cell ID")
+                    for cell_id in ids:
+                        self.assertRegex(cell_id, r"^[A-Za-z0-9_-]{1,64}$")
+
                 code_cells = [c for c in cells if c.get("cell_type") == "code"]
                 self.assertGreater(len(code_cells), 0, "Notebook should contain at least one code cell")
 

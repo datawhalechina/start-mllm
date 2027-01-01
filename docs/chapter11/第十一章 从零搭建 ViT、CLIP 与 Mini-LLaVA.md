@@ -27,6 +27,36 @@ pip install -r docs/chapter11/code/requirements.txt
 
 ---
 
+<a id="one-update"></a>
+### 先补一次更新，再读模型结构
+
+只需要 CPU 和 PyTorch。已有训练经验可以直接进入下一节。先在纸上补完下面的三处空白。`TensorDataset` 把图片和标签按下标配对，`DataLoader` 一次取一批。模型有四个类别，这里只用两张图，一张左半边亮，一张上半边亮。练习只验证一次更新，不能评价分类准确率。
+
+```python
+# 填空示意。x、y、model、optimizer 的定义见下面的完整脚本。
+optimizer.____()                         # 清除上次反传留下的梯度
+logits = model(x)                        # 调用 forward
+loss = torch.nn.functional.cross_entropy(logits, y)
+loss.____()                              # 计算梯度
+optimizer.____()                         # 更新参数
+```
+
+猜一猜，哪一行之后分类头权重才会改变？只改批大小，视觉位置数量会变吗？
+
+```bash
+python docs/chapter11/code/one_update.py
+python docs/chapter11/code/one_update.py --batch-size 1
+```
+
+<details>
+<summary>核对梯度、四个形状与重载结果</summary>
+
+依次填 `zero_grad`、`backward`、`step`。在 `step` 后比较分类头权重与更新前的副本。`B=2` 时，卷积输出 `[2,64,4,4]`，含 CLS 为 `[2,17,64]`，给连接器的是 `[2,16,64]`，分类分数为 `[2,4]`。第二次仅取首个样本，四个形状只变第一维。
+
+[完整脚本](./code/one_update.py)把参数写入内存，再装进新模型。两者都用 `eval()` 和同一批输入，比较更新后的输出。若先保存再更新，重载验证会暴露顺序错误。对照[小票形状表](../review.md#shapes)，区分分类头与连接器要读的出口。
+
+</details>
+
 ## 二、模块 1：从零写 `MiniViT`
 
 按 [ViT 原论文 §3.1](https://arxiv.org/abs/2010.11929)，把 `[B, 3, H, W]` 切成不重叠的 `P×P` 图像块再乘投影矩阵，在工程上等价于步幅等于 `patch_size` 的二维卷积 `nn.Conv2d(3, embed_dim, kernel_size=P, stride=P)`，计算效率更高且省去手动展平拷贝。

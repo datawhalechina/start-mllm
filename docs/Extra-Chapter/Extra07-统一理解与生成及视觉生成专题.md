@@ -95,6 +95,8 @@ python docs/Extra-Chapter/code/flow_matching_2d.py --device cpu --output output/
 | 把盒子画成铅笔线稿 | 线稿风格 | 三格布局和两处文字 |
 | 只在中间格放一支红笔 | 位置、数量和颜色 | 两侧格和盒子轮廓 |
 
+**先给自己一把尺。** 遮住[记录表](./README.md#compare-media)的参考判断，写下哪些格子允许变色。哪怕改对了目标格，只要其他格也被染色，就不通过。
+
 ### 先用空指令做对照
 
 ```bash

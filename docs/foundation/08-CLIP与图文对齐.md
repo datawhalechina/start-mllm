@@ -80,6 +80,8 @@ CLIP 的输出可以用于相似度排序，其核心目标不包含逐 token �
 python docs/foundation/code/08_infonce_vs_siglip.py
 ```
 
+**第一次读**　先做第 2 题，再在[小票手算](../projects/RECEIPT_LAB.md#run-math)里比较交换两条文本前后的配对概率。第 1 题涉及跨设备通信，读第十二章时再回来。
+
 1. 为什么在超大规模多卡训练双塔模型时，SigLIP 比对称 InfoNCE 更容易减少跨设备通信等待？
 2. 如果在 CLIP 推理时把候选列表扩大为原来的 3 倍但加入了接近语义的重复句子，原来那条正确描述的 softmax 分数通常会升高还是降低？为什么？
 
