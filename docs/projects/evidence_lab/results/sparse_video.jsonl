@@ -1,0 +1,48 @@
+{"order": "红蓝", "stride": 16, "phase": 0, "seen": [[160, "红"]], "text": "红绿\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "红蓝", "stride": 16, "phase": 4, "seen": [[164, "红"], [724, "蓝"]], "text": "红蓝\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "红蓝", "stride": 16, "phase": 8, "seen": [[728, "蓝"]], "text": "蓝黄\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "红蓝", "stride": 16, "phase": 12, "seen": [], "text": "MISSING\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "红蓝", "stride": 8, "phase": 0, "seen": [[160, "红"], [728, "蓝"]], "text": "红蓝\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "红蓝", "stride": 8, "phase": 4, "seen": [[164, "红"], [724, "蓝"]], "text": "红蓝\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "蓝红", "stride": 16, "phase": 0, "seen": [[160, "蓝"]], "text": "蓝\n红\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "蓝红", "stride": 16, "phase": 4, "seen": [[164, "蓝"], [724, "红"]], "text": "蓝红\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "蓝红", "stride": 16, "phase": 8, "seen": [[728, "红"]], "text": "红绿\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "蓝红", "stride": 16, "phase": 12, "seen": [], "text": "MISSING\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "蓝红", "stride": 8, "phase": 0, "seen": [[160, "蓝"], [728, "红"]], "text": "蓝红\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "蓝红", "stride": 8, "phase": 4, "seen": [[164, "蓝"], [724, "红"]], "text": "蓝红\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "绿黄", "stride": 16, "phase": 0, "seen": [[160, "绿"]], "text": "绿黄\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "绿黄", "stride": 16, "phase": 4, "seen": [[164, "绿"], [724, "黄"]], "text": "绿黄\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "绿黄", "stride": 16, "phase": 8, "seen": [[728, "黄"]], "text": "黄绿\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "绿黄", "stride": 16, "phase": 12, "seen": [], "text": "MISSING\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "绿黄", "stride": 8, "phase": 0, "seen": [[160, "绿"], [728, "黄"]], "text": "绿黄\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "绿黄", "stride": 8, "phase": 4, "seen": [[164, "绿"], [724, "黄"]], "text": "绿黄\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "黄绿", "stride": 16, "phase": 0, "seen": [[160, "黄"]], "text": "黄绿\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "黄绿", "stride": 16, "phase": 4, "seen": [[164, "黄"], [724, "绿"]], "text": "黄绿\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "黄绿", "stride": 16, "phase": 8, "seen": [[728, "绿"]], "text": "绿黄\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "黄绿", "stride": 16, "phase": 12, "seen": [], "text": "MISSING\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "黄绿", "stride": 8, "phase": 0, "seen": [[160, "黄"], [728, "绿"]], "text": "黄绿\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "黄绿", "stride": 8, "phase": 4, "seen": [[164, "黄"], [724, "绿"]], "text": "黄绿\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "蓝绿", "stride": 16, "phase": 0, "seen": [[160, "蓝"]], "text": "蓝\n红\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "蓝绿", "stride": 16, "phase": 4, "seen": [[164, "蓝"], [724, "绿"]], "text": "蓝绿\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "蓝绿", "stride": 16, "phase": 8, "seen": [[728, "绿"]], "text": "绿黄\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "蓝绿", "stride": 16, "phase": 12, "seen": [], "text": "MISSING\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "蓝绿", "stride": 8, "phase": 0, "seen": [[160, "蓝"], [728, "绿"]], "text": "蓝绿\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "蓝绿", "stride": 8, "phase": 4, "seen": [[164, "蓝"], [724, "绿"]], "text": "蓝绿\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "绿蓝", "stride": 16, "phase": 0, "seen": [[160, "绿"]], "text": "绿黄\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "绿蓝", "stride": 16, "phase": 4, "seen": [[164, "绿"], [724, "蓝"]], "text": "绿蓝\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "绿蓝", "stride": 16, "phase": 8, "seen": [[728, "蓝"]], "text": "蓝黄\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "绿蓝", "stride": 16, "phase": 12, "seen": [], "text": "MISSING\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "绿蓝", "stride": 8, "phase": 0, "seen": [[160, "绿"], [728, "蓝"]], "text": "绿蓝\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "绿蓝", "stride": 8, "phase": 4, "seen": [[164, "绿"], [724, "蓝"]], "text": "绿蓝\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "黄红", "stride": 16, "phase": 0, "seen": [[160, "黄"]], "text": "黄绿\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "黄红", "stride": 16, "phase": 4, "seen": [[164, "黄"], [724, "红"]], "text": "黄红\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "黄红", "stride": 16, "phase": 8, "seen": [[728, "红"]], "text": "红绿\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "黄红", "stride": 16, "phase": 12, "seen": [], "text": "MISSING\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "黄红", "stride": 8, "phase": 0, "seen": [[160, "黄"], [728, "红"]], "text": "黄红\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "黄红", "stride": 8, "phase": 4, "seen": [[164, "黄"], [724, "红"]], "text": "黄红\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "红黄", "stride": 16, "phase": 0, "seen": [[160, "红"]], "text": "红绿\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "红黄", "stride": 16, "phase": 4, "seen": [[164, "红"], [724, "黄"]], "text": "红黄\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "红黄", "stride": 16, "phase": 8, "seen": [[728, "黄"]], "text": "黄绿\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "红黄", "stride": 16, "phase": 12, "seen": [], "text": "MISSING\n", "grid": [30, 8, 8], "finished": true, "tokens": 480}
+{"order": "红黄", "stride": 8, "phase": 0, "seen": [[160, "红"], [728, "黄"]], "text": "红黄\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
+{"order": "红黄", "stride": 8, "phase": 4, "seen": [[164, "红"], [724, "黄"]], "text": "红黄\n", "grid": [60, 8, 8], "finished": true, "tokens": 960}
