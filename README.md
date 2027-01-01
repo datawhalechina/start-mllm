@@ -127,13 +127,32 @@
 
 ### 核心贡献者
 
-- [ZXJC-niusile-项目负责人](https://github.com/ZXJC-niusile)（核心作者，项目发起、主线框架与全书编写维护）
-- [Micheal024-核心贡献者](https://github.com/Micheal024)（Datawhale 成员，WiCi 开发者生态运营，16GB 单卡实测、跨章实验与评测完善）
+<div align="center">
+<table>
+  <tr>
+    <td align="center" width="320">
+      <a href="https://github.com/ZXJC-niusile">
+        <img src="https://github.com/ZXJC-niusile.png?size=128" width="64" height="64" alt="ZXJC-niusile" /><br />
+        <strong>ZXJC-niusile</strong>
+      </a><br />
+      <sub>项目负责人</sub><br />
+      <sub>项目发起人，BISTU 本科生，负责全书框架与主线编写</sub>
+    </td>
+    <td align="center" width="320">
+      <a href="https://github.com/Micheal024">
+        <img src="https://github.com/Micheal024.png?size=128" width="64" height="64" alt="Micheal024" /><br />
+        <strong>Micheal024</strong>
+      </a><br />
+      <sub>核心贡献者</sub><br />
+      <sub>Datawhale 成员，WiCi 开发者生态运营</sub>
+    </td>
+  </tr>
+</table>
+</div>
 
 ### 社区贡献者
 
-- [3368643844-max](https://github.com/3368643844-max)（评测脚本与边界修复贡献）
-- 感谢所有为本项目提交 PR、反馈问题或补充实验的开发者们
+感谢每一位为本项目提交 PR、反馈问题或补充实验的开发者！
 
 <div align="center">
   <a href="https://github.com/datawhalechina/start-mllm/graphs/contributors">
