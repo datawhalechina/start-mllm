@@ -16,7 +16,7 @@
 | **第一章 概览** | ✅ | ✅ | — | — | — | 理论导读与概念地图 |
 | **第二章 视觉编码与对齐** | ✅ | ✅ | — | ✅ | — | `clip_alignment_toy.py` 与真实 CLIP 均已跑通。[五图五句](./experiments/single_gpu/clip_gpu.json) 可复算余弦、logit 和重复候选后的分数 |
 | **第三章 多模态生成架构** | ✅ | ✅ | — | ✅ | — | [Qwen3.5-2B 动态缓存](./projects/evidence_lab/README.md#cache)检查 512、2048、8192 个位置的 KV、卷积与递归状态 |
-| **第四章 数据、训练与微调** | ✅ | ✅ | — | ✅ | — | 5060 Ti 上 [2B](./experiments/single_gpu/lora_excerpt.txt) 与 [4B](./experiments/single_gpu/lora_4b_excerpt.txt) 各做 9 次更新，探针重载最大误差均为 0。4B 开启梯度检查点 |
+| **第四章 数据、训练与微调** | ✅ | ✅ | — | ✅ | — | 5060 Ti 上 [2B](./experiments/single_gpu/lora_excerpt.txt) 与 [4B](./experiments/single_gpu/lora_4b_excerpt.txt) 各做 9 次更新，探针重载最大误差均为 0。4B 开启梯度检查点。另有 [MiniLLaVA 三种提示条件与三组种子](./projects/evidence_lab/TRAINING.md)，记录盲图与成组反事实预测 |
 | **第五章 跑通第一个 VLM** | ✅ | ✅ | ✅ 本机及跨机 | ✅ | — | [三种原生模型](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native)与 [8192 上下文](./chapter5/第五章%20动手跑通你的第一个%20VLM.md#context-8192)。7442 token 读图、超限拒绝、流式截断均实测。云端待验 |
 | **第六章 评测与工程选型** | ✅ | ✅ | ✅ 本机及跨机 | ✅ | — | [OCRBench v1 两轮全量各 1000 题](./chapter6/第六章%20评测体系与工程选型.md#ocrbench-v1)和 [VLMEvalKit 选项解析](./chapter6/第六章%20评测体系与工程选型.md#rotated-mcq)。云端待验 |
 | **第七章 图像问答 Demo** | ✅ | ✅ | ✅ 本机及跨机 | ✅ | — | [空输入与两张合成图](./experiments/single_gpu/gradio_after.json)及 [4B 四种模式的增量事件与图像证据](./experiments/single_gpu/extended/gradio.json)。页面外观和云端待验 |
