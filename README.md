@@ -144,7 +144,7 @@
         <strong>Micheal024</strong>
       </a><br />
       <sub>核心贡献者</sub><br />
-      <sub>Datawhale 成员，WiCi 开发者生态运营</sub>
+      <sub>Datawhale 成员，WiCi 开发者生态运营，负责单卡实测、跨章实验与评测完善</sub>
     </td>
   </tr>
 </table>
