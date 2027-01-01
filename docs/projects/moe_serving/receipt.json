@@ -1,0 +1,52 @@
+{
+  "recorded": "2026-12-28T10:58:48+08:00",
+  "engine": "InferSSD 261225.846",
+  "commit": "57813ccbcdc571afc5a6167a3a14c032330ece27",
+  "os": "Windows 11 10.0.26300",
+  "cpu": "Intel Core i7-1185G7",
+  "gpu": "Intel Iris Xe",
+  "driver": "32.0.101.7026",
+  "backend": "Vulkan",
+  "storage": "NVMe",
+  "physical_ram_bytes": 34359738368,
+  "model_repo": "unsloth/Qwen4-35B-A3B-GGUF",
+  "files_bytes": {
+    "mmproj-F16.gguf": 899283200,
+    "Qwen4-35B-A3B-UD-Q4_K_M-00001-of-00002.gguf": 23664328800,
+    "Qwen4-35B-A3B-UD-Q4_K_M-00002-of-00002.gguf": 11520258240
+  },
+  "expert_cache_startup_bytes": 13563236352,
+  "cache_shrink_example": {
+    "reason": "host_room",
+    "before_slots": 6590,
+    "after_slots": 6587,
+    "released_bytes": 5738496
+  },
+  "context": 8192,
+  "image_sha256": "e4334f790108a4dfc92b262147c099b62a7f9643e8aeef9d985338536a4f9c77",
+  "prompt": "Read this USD receipt. Use printed amounts only, not calculated values. Do not confuse the amount paid in cash with the final purchase total. Return just one JSON object with keys id (string), date (YYYY-MM-DD), subtotal, discount, tax, total (numbers). If a field is not printed use null. No markdown.",
+  "sampling": {
+    "temperature": 0,
+    "seed": 42,
+    "max_tokens": 126,
+    "stream": false,
+    "chat_template_kwargs": {
+      "enable_thinking": false
+    }
+  },
+  "status": 200,
+  "finish_reason": "stop",
+  "raw_answer": "{\"id\": \"NC-7082\", \"date\": \"2026-12-14\", \"subtotal\": \"15.50\", \"discount\": null, \"tax\": \"1.24\", \"total\": \"16.74\"}",
+  "layers": 40,
+  "experts_per_layer": 256,
+  "top_k": 8,
+  "visual_positions": 255,
+  "prompt_tokens": 347,
+  "completion_tokens": 61,
+  "image_encode_ms": 3240,
+  "visual_prefill_ms": 7340,
+  "image_total_ms": 10580,
+  "prompt_ms": 17286.525,
+  "generation_ms": 14233.342,
+  "http_s": 31.642
+}

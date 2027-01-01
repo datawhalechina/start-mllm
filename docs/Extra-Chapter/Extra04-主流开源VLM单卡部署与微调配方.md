@@ -175,9 +175,27 @@ python docs/chapter6/code/summarize_eval_results.py eval_results.jsonl
 
 第二轮再单独改变分辨率。若同时换了模型、量化和图片尺寸，表里只能比较整套配置。参考 [self-llm](https://github.com/datawhalechina/self-llm) 的环境与推理步骤拆分方式，给每份结果附上可重建的版本清单和原始命令。
 
+<a id="moe-budget"></a>
+
 ### 从模型名到可执行的显存估算
 
-读 [Qwen4-35B-A3B 的模型说明](https://huggingface.co/Qwen/Qwen4-35B-A3B)时，把单步激活参数、需要常驻的专家、额外嵌入和多 token 预测模块分开。能否装下还取决于权重精度、量化元数据和卸载策略。可以先在小模型上[读取缓存张量](../projects/evidence_lab/README.md#cache)，再为新架构重做估算。本书没有在 16GB 上部署该 Qwen4 模型。
+一台只有 32 GiB 内存的核显笔记本，能用超过 32 GiB 的模型文件读小票吗？先回顾[第三章的激活参数与候选权重](../chapter3/第三章%20多模态生成架构.md#moe-activation)。[Qwen4-35B-A3B 的模型卡](https://huggingface.co/Qwen/Qwen4-35B-A3B)还单列了 n-gram 嵌入和多 token 预测模块。估算时直接清点所用版本的文件，再分开核算运行时占用。
+
+| [InferSSD 小票记录](../projects/moe_serving/README.md#trace-files)中的项目 | 大小 | 怎样理解 |
+| --- | ---: | --- |
+| UD-Q4_K_M 的两片 GGUF | 32.77 GiB | 两个文件都要备齐。映射文件后，进程可以按需访问其中的片段 |
+| 配套的 `mmproj-F16.gguf` | 0.84 GiB | 视觉侧另有权重，运行时还需要图像编码工作区 |
+| 启动时的专家缓存容量 | 12.63 GiB | 从运行时内存预算中分配，可随内存压力收缩。它只描述专家缓存这一项 |
+
+前两行按原始字节数合计约 **33.61 GiB**，这是磁盘上的文件大小。[第九章的分层调度](../chapter9/第九章%20推理部署与%20Serving.md#ssd-moe)让完整的专家权重保留在 SSD 上，内存里只保留一部分供复用，其余按需读入。因此，文件总量超过物理内存的模型仍有机会完成推理。缓存太小时，频繁等待权重也会让生成变慢。
+
+**在自己的机器上先做三项检查。**
+
+1. **看可用空间**。扣除系统和其他进程占用后再估算。独显机器分列 RAM 和 VRAM，核显共享的系统内存只算一次。
+2. **给运行时留余量**。先预留常驻权重、视觉编码、KV 与其他序列状态、计算工作区和读入缓冲，再看还剩多少空间可以缓存专家。可先在小模型上[读取缓存张量](../projects/evidence_lab/README.md#cache)，换架构后按新模型重算。常驻部分与临时峰值已经超出预算时，仅减少专家缓存也可能无法运行。
+3. **用图文请求验收**。用本例的 InferSSD 版本加载本地文件时，`-m` 指向第一片 GGUF，`--mmproj` 指向[与模型匹配的视觉投影](https://github.com/wici-ai/inferssd/blob/57813ccbcdc571afc5a6167a3a14c032330ece27/docs/models/compatibility.md)。先用一张已知答案的图，记录输出、流式首字延迟和内存峰值，再单独增加图片分辨率或并发。需要选择优化手段时，参照 [Extra10 的三种方案](./Extra10-推理量化与视觉Token剪枝专题.md#optimization-choices)。
+
+这台 32 GiB 核显机器完成过一次[可离线复算的图文请求](../projects/moe_serving/README.md)。该记录没有测出最低内存要求，也没有验证 16GB 独显部署或微调这款 Qwen4 模型。
 
 ## 四、章末练习
 

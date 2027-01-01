@@ -99,6 +99,8 @@
 | [从找页到回答（跨章对照）](./docs/projects/evidence_lab/README.md) | 模型答错一道文档题，问题出在检索、读图、切块、计算还是剪枝？ | CPU 复算 / 16GB GPU 实测 |
 | [DocQA 旗舰项目](./docs/projects/docqa_flagship/README.md) | 搭建完整文档问答系统，对比 PNG 五路线、PDF 三路线、Web Demo 与并发压测 | API / 8GB / 16GB 单卡 |
 
+> **延伸实验**：[一张小票，会用到多少个专家？](./docs/projects/moe_serving/README.md)（纯标准库复算 InferSSD 40 层 MoE 路由与 SSD 权重读取）。
+>
 > 完成实战后，按[本地实验验收清单](./docs/projects/OFFLINE_LAB_MANUAL.md)逐项自检，再套用[毕业项目模板与验收路线](./docs/projects/CAPSTONE_TEMPLATE.md)提交你的完整作品。
 
 ## 学习资源
