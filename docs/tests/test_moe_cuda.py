@@ -1,8 +1,11 @@
 """用固定数据和合成事件检查配对、缓存、按层计数与错误保留，全程离线。"""
 
+from contextlib import redirect_stderr
+import io
 from pathlib import Path
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from projects.moe_serving.cuda_lab import capture, extract, report
@@ -102,6 +105,17 @@ class CudaLabTests(unittest.TestCase):
         crossed = report.compare([(10, 18), (80, 40), (20, 12)], float)
         self.assertEqual((crossed["off"], crossed["on"]), (20, 18))
         self.assertAlmostEqual(crossed["delta"], 40)
+
+    def test_reject_out_of_range_run_index(self):
+        for bad_run in ("0", "-1", "9"):
+            argv = ["capture.py", "--out", "tmp_unused", "--pairs", "4", "--run", bad_run]
+            with self.subTest(run=bad_run), patch.object(sys, "argv", argv), \
+                    patch.object(capture, "capture") as mock_capture, \
+                    redirect_stderr(io.StringIO()):
+                with self.assertRaises(SystemExit) as ctx:
+                    capture.main()
+            self.assertEqual(ctx.exception.code, 2)
+            mock_capture.assert_not_called()
 
 
 if __name__ == "__main__":

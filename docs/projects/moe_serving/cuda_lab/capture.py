@@ -144,6 +144,8 @@ def main():
     out = args.out.resolve()
     runs = list(schedule(args.pairs, args.decode))
     if args.run is not None:
+        if not 1 <= args.run <= len(runs):
+            parser.error(f"--run 必须在 1 到 {len(runs)} 之间")
         capture(out / f"run{args.run:02d}", *runs[args.run - 1], decode=args.decode)
         return
     out.mkdir(parents=True)
