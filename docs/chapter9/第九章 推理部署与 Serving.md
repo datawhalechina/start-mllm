@@ -144,6 +144,8 @@ python docs/projects/moe_serving/replay.py --layer 19
 
 **自己动手验证**　按 [InferSSD 启动教程](../projects/moe_serving/START.md)用 2B 做同图与换图对照，看看[实际重算了多少位置](../projects/moe_serving/RUNS.md)。再选做 35B 单次图文事件核对。如果只想分析路由，可直接打开[四批预填充实验](../projects/moe_serving/PREFILL.md)，找出按需字节为零、仍用到预取权重的层。
 
+**读一次配对实验**　[RTX 5060 Ti 的 64 次图文请求](../projects/moe_serving/cuda_lab/README.md)中，首图开启预读后，引擎按需读取量的配对降幅中位数为 25.45%，同期进程读取量却增加了 3.42%。先解释这两个计数器分别覆盖什么，再看换图时的总耗时，以及生成阶段单独开关预读的结果。
+
 ### 延迟、吞吐和并发
 
 | 指标 | 含义 | 比较时需要固定或说明 |

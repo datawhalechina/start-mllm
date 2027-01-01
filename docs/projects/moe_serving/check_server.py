@@ -102,15 +102,13 @@ def read_stream(lines, start):
             "first_text_s": round(first, 3), "elapsed_s": round(time.perf_counter() - start, 3)}
 
 
-def ask(port, model, case, timeout):
-    quantity, expected = CASES[case]
-    image = render_receipt(quantity)
+def send_image(port, model, image, question, max_tokens, timeout):
     url = "data:image/png;base64," + base64.b64encode(image).decode("ascii")
-    content = [{"type": "text", "text": QUESTION},
+    content = [{"type": "text", "text": question},
                {"type": "image_url", "image_url": {"url": url}}]
     body = json.dumps({
         "model": model, "messages": [{"role": "user", "content": content}],
-        "temperature": 0, "max_tokens": 32, "stream": True,
+        "temperature": 0, "max_tokens": max_tokens, "stream": True,
         "chat_template_kwargs": {"enable_thinking": False},
     }).encode()
     conn = http.client.HTTPConnection("127.0.0.1", port, timeout=timeout)
@@ -120,9 +118,15 @@ def ask(port, model, case, timeout):
         response = conn.getresponse()
         if response.status != 200:
             raise CheckError(f"图文请求返回 HTTP {response.status}，查看服务端日志")
-        result = read_stream(response, start)
+        return read_stream(response, start)
     finally:
         conn.close()
+
+
+def ask(port, model, case, timeout):
+    quantity, expected = CASES[case]
+    image = render_receipt(quantity)
+    result = send_image(port, model, image, QUESTION, 32, timeout)
     ok = result["finish_reason"] == "stop" and result["answer"] == expected
     return {"case": case, "image_sha256": hashlib.sha256(image).hexdigest(),
             "expected": expected, **result, "ok": ok}
