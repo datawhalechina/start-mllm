@@ -266,6 +266,11 @@
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
+    <td valign="top"><a href="./docs/projects/moe_serving/README.md">第九章选读 · 一张小票的专家路由</a></td>
+    <td valign="top">用 Python 标准库复算 40 层路由，区分专家数、选择次数和 SSD 读取量</td>
+    <td align="center" valign="top">✅ 已完成</td>
+  </tr>
+  <tr>
     <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：DocQA 多路线评测</a></td>
     <td valign="top">PNG 五路线、PDF 三路线、8GB/16GB 部署与并发压测</td>
     <td align="center" valign="top">✅ 已完成</td>

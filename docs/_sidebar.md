@@ -54,6 +54,7 @@
 - <strong>实战项目与验收</strong>
   - [零依赖热身 · 六张小票实验](/projects/RECEIPT_LAB.md)
   - [跨章对照 · 从找页到回答](/projects/evidence_lab/README.md)
+  - [第九章选读 · 一张小票的专家路由](/projects/moe_serving/README.md)
   - [旗舰项目 · DocQA 多路线评测](/projects/docqa_flagship/README.md)
   - [本地实验验收清单](/projects/OFFLINE_LAB_MANUAL.md)
   - [毕业项目模板与验收路线](/projects/CAPSTONE_TEMPLATE.md)
