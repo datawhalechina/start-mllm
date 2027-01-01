@@ -37,7 +37,7 @@
 
 如果你习惯在 JupyterLab / VS Code / Colab / AutoDL 里逐格交互运行，可以直接打开基础篇配套 Notebook：[foundation_labs.ipynb](./notebooks/foundation_labs.ipynb)（内置 `00～09` 核心张量、BPE、Attention、Patchify、InfoNCE vs SigLIP 与连接器实验，无需 GPU 即可运行）。
 
-学完后也可在仓库根目录用命令行一次性验证基础篇全部 10 个自测脚本（含 `llm_causal_walkthrough.py`）：
+学完后也可在仓库根目录用命令行一次性验证基础篇全部 11 个自测脚本（`00～09` 含 `llm_causal_walkthrough.py`）：
 
 ```bash
 python -m unittest discover -s docs/tests -p "test_foundation_labs.py" -v

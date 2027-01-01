@@ -108,23 +108,24 @@ python -m pip install -r docs/chapter5/code/requirements-api.txt
 ```bash
 OPENAI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
 OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxx
-MODEL_ID=qwen2.5-vl-3b-instruct
+MODEL_ID=qwen3-vl-4b-instruct
 ```
 
 ## 0.8 全书代码依赖总览
 
 | 章节 | 核心依赖 | 说明 |
 | --- | --- | --- |
-| 基础篇 `00～09` | 仅标准库 | 零第三方依赖即可运行全部自测脚本 |
+| 基础篇 `00～09` | 仅标准库 | 零第三方依赖即可运行全部 11 个自测脚本 |
 | 第二章 CLIP 选做 | `transformers, pillow, torch` | 见 `docs/chapter2/code/requirements.txt` |
 | 第四章数据校验与 DPO/GRPO 实验 | 仅标准库 | 无需 PyTorch |
-| 第四章 LoRA 微调 | `torch, transformers, accelerate, peft, datasets, pillow` | 见 `docs/chapter4/code/requirements.txt`，需原生 BF16 GPU |
-| 第五章本地推理 | `torch, transformers, accelerate, pillow, python-dotenv` | 见 `docs/chapter5/code/requirements.txt`（通用 `AutoModelForImageTextToText`） |
+| 第四章 LoRA 微调 | `torch, transformers, accelerate, peft, pillow`（`--nf4` 选装 `bitsandbytes`） | 见 `docs/chapter4/code/requirements.txt`，需原生 BF16 GPU |
+| 第五章本地推理 | `torch, transformers, accelerate, pillow, python-dotenv`（挂载 LoRA 选装 `peft`） | 见 `docs/chapter5/code/requirements.txt`（通用 `AutoModelForImageTextToText`） |
 | 第五章 API 推理 | `openai, python-dotenv` | 见 `docs/chapter5/code/requirements-api.txt`，无需本地 GPU |
-| 第六章评测 | `openai, python-dotenv`（标准基准评测选装 `vlmeval` / `lmms-eval`） | 见 `docs/chapter6/code/requirements.txt` |
+| 第六章评测 | `openai, python-dotenv`（OCRBench 选装 `pyarrow, pillow`；榜单选装 `vlmeval`/`lmms-eval`） | 见 `docs/chapter6/code/requirements.txt` |
 | 第七章 Demo | `gradio, openai, python-dotenv` | 见 `docs/chapter7/code/requirements.txt`，无需本地 GPU |
-| 第八章 Agent | `openai, python-dotenv, pillow` | 见 `docs/chapter8/app/requirements.txt`，无需本地 GPU |
-| 第十一章从零搭模型 | `torch, torchvision`（CIFAR-10 选装）、`pillow` | 见 `docs/chapter11/code/requirements.txt`；内置合成集仅需 `torch` |
+| 第八章 Agent | `openai, python-dotenv, pillow`（小票 OCR 选装 `rapidocr-onnxruntime`） | 见 `docs/chapter8/app/requirements.txt`，无需本地 GPU |
+| 第九章部署 | 服务端按需选 `vllm` / `sglang` / `lmdeploy`；客户端同第五章 API 依赖 | 实测环境组合见 `docs/experiments/single_gpu/README.md` |
+| 第十一～十二章手写模型与复现 | `torch, numpy, pillow`（CIFAR-10 选装 `torchvision`/`pyarrow`，FSDP2 需 `torch>=2.6.0`） | 见 `docs/chapter11/code/requirements.txt`；合成集仅需 `torch` |
 
 ### 同一个命令，为什么在两台电脑上结果不同
 
@@ -143,4 +144,12 @@ python docs/projects/receipt_lab.py
 2. 切入 `cd docs` 后再次运行该脚本，观察工作目录与相对路径变化。
 3. 官方工具文档：[Python venv](https://docs.python.org/3/library/venv.html)、[pip 用户指南](https://pip.pypa.io/en/stable/user_guide/)、[Python pathlib](https://docs.python.org/3/library/pathlib.html)。
 
-下一节：[01 向量、矩阵与张量基础](./01-向量矩阵与张量基础.md)。其他阅读路线见[前言](../前言.md)。
+<details>
+<summary>参考预期与排查提示</summary>
+
+1. 在仓库根目录执行时，`cwd` 指向仓库根目录，且能同时检测到 `README.md` 与 `docs/`；切入 `docs/` 后，`Path("docs/...")` 会找不到文件，这就是全书统一要求“在仓库根目录运行命令”的原因。
+2. 若 `python` 指向系统旧版解释器或安装后仍报 `ModuleNotFoundError`，请优先用 `python -m pip install` 确保安装包进入当前激活环境。
+
+</details>
+
+下一节：[01 向量、矩阵与张量基础](./01-向量矩阵与张量基础.md) · 返回：[基础篇总览](./README.md) · [前言](../前言.md)。

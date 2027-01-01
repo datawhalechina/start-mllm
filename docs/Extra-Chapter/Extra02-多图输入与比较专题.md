@@ -101,11 +101,15 @@
 
 ### 对应的 OpenAI 兼容多图请求代码
 
-在一次请求里传多张图时，直接把**编号文字与 `image_url` 交替放进同一个 `content` 列表**即可（复用仓库 `docs/learner_io.py` 的 `to_data_url`）：
+在一次请求里传多张图时，直接把**编号文字与 `image_url` 交替放进同一个 `content` 列表**即可（在仓库根目录运行，将下方图片路径替换为你自己的对比截图，或先用 `docs/chapter6/code/create_placeholder_images.py` 生成的示例图）：
 
 ```python
+import sys
+from pathlib import Path
 from openai import OpenAI
-from docs.learner_io import to_data_url
+
+sys.path.insert(0, str(Path("docs").resolve()))
+from learner_io import to_data_url
 
 client = OpenAI(base_url="http://127.0.0.1:8000/v1", api_key="EMPTY")
 resp = client.chat.completions.create(
@@ -114,9 +118,9 @@ resp = client.chat.completions.create(
         "role": "user",
         "content": [
             {"type": "text", "text": "图 1（旧版页面截图）："},
-            {"type": "image_url", "image_url": {"url": to_data_url("old_page.png")}},
+            {"type": "image_url", "image_url": {"url": to_data_url("docs/chapter6/code/images/sample_ui.png")}},
             {"type": "text", "text": "图 2（新版页面截图）："},
-            {"type": "image_url", "image_url": {"url": to_data_url("new_page.png")}},
+            {"type": "image_url", "image_url": {"url": to_data_url("docs/chapter6/code/images/sample_error.png")}},
             {"type": "text", "text": "请用 3 条要点对比图 1 与图 2 的按钮和导航变化，不确定处写明不确定。"},
         ],
     }],

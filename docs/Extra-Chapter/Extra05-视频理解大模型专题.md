@@ -130,5 +130,6 @@ $$N_{\text{vis}} = \left\lceil \frac{T}{s_t} \right\rceil \times \left\lfloor \f
 
 ## 专题导航
 
+- 上一专题：[Extra04 主流开源 VLM 单卡部署与微调配方](./Extra04-主流开源VLM单卡部署与微调配方.md)
 - 返回：[专题目录](./README.md) | [扩展阅读](../扩展阅读.md) | [全书验证状态矩阵](../VERIFICATION_MATRIX.md)
 - 下一专题：[Extra06 音频语音与全模态大模型专题](./Extra06-音频语音与全模态大模型专题.md)

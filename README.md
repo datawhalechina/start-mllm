@@ -14,12 +14,12 @@
 
 ## 项目介绍
 
-`Start-MLLM` 是一套面向多模态大模型初学者的开源中文教程，以**图文视觉语言模型（VLM）**为主线，覆盖零基础数学与 PyTorch 底座、核心原理、推理评测与部署、从零手写 `MiniLLaVA` 与分布式训练，并在 `Extra01～12` 延伸至文档、视频、音频、统一生成、多模态推理、RAG、压缩、安全与 GUI/VLA。
+`Start-MLLM` 是一套面向多模态大模型初学者的开源中文教程，以**图文视觉语言模型（VLM）**为主线，覆盖零基础数学与 PyTorch 底座、核心原理、推理评测与部署、从零手写 `Mini-LLaVA` 与分布式训练，并在 `Extra01～12` 延伸至文档、视频、音频、统一生成、多模态推理、RAG、压缩、安全与 GUI/VLA。
 
-全书包含 **10 篇零基础先修**、**12 章核心正文**、**12 篇扩展专题**与 **12 个交互式 Notebook**：
+全书包含 **10 篇零基础先修**、**12 章核心正文**、**12 篇扩展专题**与 **12 个交互式 Notebook**（集中索引见[阅读目录](./docs/README.md)）：
 
 - **零基础起步**：`00～09` 均配纯 CPU 自测脚本与共享 Notebook，只有 Python 基础也能顺畅入门。
-- **亲手写模型**：从零实现 `MiniViT`、`MiniCLIP` 与 `MiniLLaVA`，跑通 CIFAR-10 训练与 Hugging Face 导出重载。
+- **亲手写模型**：从零实现 `MiniViT`、`MiniCLIP` 与 `Mini-LLaVA`，跑通 CIFAR-10 训练与 Hugging Face 导出重载。
 - **低门槛实战**：支持纯 CPU 零依赖实验、OpenAI 兼容 API，以及 `RTX 4060 8GB` / `RTX 5060 Ti 16GB` 单卡实测。
 - **证据可复核**：公开逐题预测、失败案例与原始归档，用受控对照判断模型是否真正看图解决问题。
 
@@ -39,7 +39,7 @@
 
 ## 课程目录
 
-> **状态说明**：`✅ 已完成` 表示正文与核心离线/单卡实验均已验证；`🚧` 表示正文与基础验证已完成，标注的进阶实验仍在补充中。各模块详细验证口径见[全书验证状态矩阵](./docs/VERIFICATION_MATRIX.md)。
+> **状态说明**：`✅ 正文完成` 表示纯正文导读章；`✅ 已验证` 表示正文与对应离线或单卡实验已完成；`🚧` 表示正文与基础验证已完成，标注的进阶实验仍在补充中。详细验证口径见[全书验证状态矩阵](./docs/VERIFICATION_MATRIX.md)。
 
 ### 一、基础篇（00～09 · 零基础先修）
 
@@ -63,20 +63,20 @@
 | 章节 | 核心内容 | 状态 |
 | --- | --- | :---: |
 | **第一部分 · 理解多模态大模型** | | |
-| [第一章 多模态大模型概览](./docs/chapter1/第一章%20多模态大模型概览.md) | 任务地图、系统模块与能力边界 | ✅ 已完成 |
-| [第二章 视觉编码器与跨模态对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | 视觉 Token、动态分辨率、ViT、CLIP 与对比学习 | ✅ 已完成 |
-| [第三章 多模态生成架构](./docs/chapter3/第三章%20多模态生成架构.md) | Projector、Cross-Attention、Q-Former 与 MoE 路由 | ✅ 已完成 |
-| [第四章 数据、训练与微调](./docs/chapter4/第四章%20数据、训练与微调.md) | 数据构建、SFT、LoRA/QLoRA、视觉依赖与偏好对齐 | ✅ 已完成 |
+| [第一章 多模态大模型概览](./docs/chapter1/第一章%20多模态大模型概览.md) | 任务地图、系统模块与能力边界 | ✅ 正文完成 |
+| [第二章 视觉编码器与跨模态对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | 视觉 Token、动态分辨率、ViT、CLIP 与对比学习 | ✅ 已验证 |
+| [第三章 多模态生成架构](./docs/chapter3/第三章%20多模态生成架构.md) | Projector、Cross-Attention、Q-Former 与 MoE 路由 | ✅ 已验证 |
+| [第四章 数据、训练与微调](./docs/chapter4/第四章%20数据、训练与微调.md) | 数据构建、SFT、LoRA/QLoRA、视觉依赖与偏好对齐 | ✅ 已验证 |
 | **第二部分 · 应用、评测与部署** | | |
-| [第五章 动手跑通你的第一个 VLM](./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md) | 本地推理、OpenAI 兼容 API、8192 上下文与流式请求 | ✅ 已完成 |
-| [第六章 评测体系与工程选型](./docs/chapter6/第六章%20评测体系与工程选型.md) | 评测协议、OCRBench 全量对照、截断与错误分析 | ✅ 已完成 |
-| [第七章 构建一个图像问答 Demo](./docs/chapter7/第七章%20构建一个图像问答%20Demo.md) | Gradio 四模式交互、流式输出与跨机接口验证 | ✅ 已完成 |
-| [第八章 从单模态 Agent 到多模态 Agent](./docs/chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md) | 工具调用、OCR 证据、视觉定位裁剪与失败回退 | ✅ 已完成 |
-| [第九章 推理部署与 Serving](./docs/chapter9/第九章%20推理部署与%20Serving.md) | 显存预算、vLLM 并发压测、延迟拆解与 MoE 权重调度 | ✅ 已完成 |
-| [第十章 学习路线与开源项目实战建议](./docs/chapter10/第十章%20学习路线与开源项目实战建议.md) | 五大方向开源生态、选题模板与四步工作法 | ✅ 已完成 |
+| [第五章 动手跑通你的第一个 VLM](./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md) | 本地推理、OpenAI 兼容 API、8192 上下文与流式请求 | ✅ 已验证 |
+| [第六章 评测体系与工程选型](./docs/chapter6/第六章%20评测体系与工程选型.md) | 评测协议、OCRBench 全量对照、截断与错误分析 | ✅ 已验证 |
+| [第七章 构建一个图像问答 Demo](./docs/chapter7/第七章%20构建一个图像问答%20Demo.md) | Gradio 四模式交互、流式输出与跨机接口验证 | ✅ 已验证 |
+| [第八章 从单模态 Agent 到多模态 Agent](./docs/chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md) | 工具调用、OCR 证据、视觉定位裁剪与失败回退 | ✅ 已验证 |
+| [第九章 推理部署与 Serving](./docs/chapter9/第九章%20推理部署与%20Serving.md) | 显存预算、vLLM 并发压测、延迟拆解与 MoE 权重调度 | ✅ 已验证 |
+| [第十章 学习路线与开源项目实战建议](./docs/chapter10/第十章%20学习路线与开源项目实战建议.md) | 五大方向开源生态、选题模板与四步工作法 | ✅ 正文完成 |
 | **第三部分 · 手写模型与训练复现** | | |
-| [第十一章 从零搭建 ViT、CLIP 与 Mini-LLaVA](./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md) | 从零实现两阶段 VLM、CIFAR-10 训练与 HF 导出重载 | ✅ 已完成 |
-| [第十二章 经典模型复现与多卡分布式训练](./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md) | LLaVA-1.5 配方、显存账本、分桶 DDP、ZeRO 与 FSDP2 | 🚧 多卡待验 |
+| [第十一章 从零搭建 ViT、CLIP 与 Mini-LLaVA](./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md) | 从零实现两阶段 VLM、CIFAR-10 训练与 HF 导出重载 | ✅ 已验证 |
+| [第十二章 经典模型复现与多卡分布式训练](./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md) | LLaVA-1.5 配方、显存账本、分桶 DDP、ZeRO 与 FSDP2 | 🚧 多卡 GPU 待验 |
 
 ### 三、扩展专题（Extra01～12 · 按需选读）
 
@@ -85,19 +85,19 @@
 | 专题 | 核心内容 | 状态 |
 | --- | --- | :---: |
 | **工程场景专题（Extra01～04）** | | |
-| [Extra01 OCR 与文档理解](./docs/Extra-Chapter/Extra01-OCR与文档理解专题.md) | 票据/合同版面理解、公开空白表单与 OCR+VLM 组合 | ✅ 已完成 |
-| [Extra02 多图输入与比较](./docs/Extra-Chapter/Extra02-多图输入与比较专题.md) | 多图交错输入、前后对比与分批汇总策略 | ✅ 已完成 |
-| [Extra03 长图处理与切块策略](./docs/Extra-Chapter/Extra03-长图处理与切块策略专题.md) | 长网页/长截图分层阅读与重叠滑窗切块 | ✅ 已完成 |
-| [Extra04 主流开源 VLM 单卡配方](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md) | 16GB 单卡 4B 导出、8B NF4 训练与 MoE 容量估算 | 🚧 24GB待验 |
+| [Extra01 OCR 与文档理解](./docs/Extra-Chapter/Extra01-OCR与文档理解专题.md) | 票据/合同版面理解、公开空白表单与 OCR+VLM 组合 | ✅ 已验证 |
+| [Extra02 多图输入与比较](./docs/Extra-Chapter/Extra02-多图输入与比较专题.md) | 多图交错输入、前后对比与分批汇总策略 | ✅ 已验证 |
+| [Extra03 长图处理与切块策略](./docs/Extra-Chapter/Extra03-长图处理与切块策略专题.md) | 长网页/长截图分层阅读与重叠滑窗切块 | ✅ 已验证 |
+| [Extra04 主流开源 VLM 单卡配方](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md) | 16GB 单卡 4B 导出、8B NF4 训练与 MoE 容量估算 | 🚧 24GB 配方待验 |
 | **前沿扩展专题（Extra05～12）** | | |
-| [Extra05 视频理解大模型](./docs/Extra-Chapter/Extra05-视频理解大模型专题.md) | 时空位置编码、原生视频正倒序与 120s 稀疏事件采样 | ✅ 已完成 |
-| [Extra06 音频语音与全模态](./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md) | 带噪问答、Omni 流式首包、串音识别与停说决策 | ✅ 已完成 |
-| [Extra07 统一理解与视觉生成](./docs/Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md) | Flow Matching、DiT 与多种子局部图像编辑验收 | ✅ 已完成 |
-| [Extra08 多模态推理与 RLVR](./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md) | Visual CoT、裁剪推理与 MiniLLaVA 可验证奖励训练对照 | ✅ 迷你 RLVR 实测 |
-| [Extra09 多模态 RAG 与视觉检索](./docs/Extra-Chapter/Extra09-多模态RAG与视觉文档检索专题.md) | ColPali MaxSim 延迟交互、RRF 融合与改问检索实测 | ✅ 已完成 |
-| [Extra10 量化与视觉 Token 剪枝](./docs/Extra-Chapter/Extra10-推理量化与视觉Token剪枝专题.md) | AWQ 量化、FastV/ToMe 逐层压缩、剪枝解码与权重卸载 | ✅ 已完成 |
-| [Extra11 安全、幻觉与防注入](./docs/Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md) | 幻觉机理、视觉对比解码（VCD）与图像防注入实测 | ✅ 已完成 |
-| [Extra12 GUI Agent 与具身 VLA](./docs/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md) | GUI 定位与禁用/缺失拒答实测，VLA 架构导读 | ✅ GUI 实测 |
+| [Extra05 视频理解大模型](./docs/Extra-Chapter/Extra05-视频理解大模型专题.md) | 时空位置编码、原生视频正倒序与 120s 稀疏事件采样 | ✅ 已验证 |
+| [Extra06 音频语音与全模态](./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md) | 带噪问答、Omni 流式首包、串音识别与停说决策 | ✅ 已验证 |
+| [Extra07 统一理解与视觉生成](./docs/Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md) | Flow Matching、DiT 与多种子局部图像编辑验收 | ✅ 已验证 |
+| [Extra08 多模态推理与 RLVR](./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md) | Visual CoT、裁剪推理与 Mini-LLaVA 可验证奖励训练对照 | ✅ 迷你 RLVR 实测 |
+| [Extra09 多模态 RAG 与视觉检索](./docs/Extra-Chapter/Extra09-多模态RAG与视觉文档检索专题.md) | ColPali MaxSim 延迟交互、RRF 融合与改问检索实测 | ✅ 已验证 |
+| [Extra10 量化与视觉 Token 剪枝](./docs/Extra-Chapter/Extra10-推理量化与视觉Token剪枝专题.md) | AWQ 量化、FastV/ToMe 逐层压缩、剪枝解码与权重卸载 | ✅ 已验证 |
+| [Extra11 安全、幻觉与防注入](./docs/Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md) | 幻觉机理、视觉对比解码（VCD）与图像防注入实测 | ✅ 已验证 |
+| [Extra12 GUI Agent 与具身 VLA](./docs/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md) | GUI 定位与禁用/缺失拒答实测，VLA 架构导读 | ✅ GUI 实测 · VLA 导读 |
 
 <a id="projects"></a>
 

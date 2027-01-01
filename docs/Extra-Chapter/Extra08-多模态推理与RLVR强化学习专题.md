@@ -165,3 +165,4 @@ python docs/Extra-Chapter/code/rlvr_minillava_control.py output/rlvr-study --mea
 
 - 上一专题：[Extra07 统一理解与生成及视觉生成专题](./Extra07-统一理解与生成及视觉生成专题.md)
 - 返回：[专题目录](./README.md) | [扩展阅读](../扩展阅读.md) | [全书验证状态矩阵](../VERIFICATION_MATRIX.md)
+- 下一专题：[Extra09 多模态 RAG 与视觉文档检索专题](./Extra09-多模态RAG与视觉文档检索专题.md)

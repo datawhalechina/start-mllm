@@ -21,6 +21,7 @@ def load_module(filename: str):
 class FoundationLabTests(unittest.TestCase):
     def test_all_foundation_labs_pass_offline(self):
         scripts = [
+            "00_path_check.py",
             "01_tensor_shapes.py",
             "02_array_broadcast_svd.py",
             "03_autograd_chain_rule.py",
@@ -35,6 +36,8 @@ class FoundationLabTests(unittest.TestCase):
         for filename in scripts:
             with self.subTest(script=filename), contextlib.redirect_stdout(io.StringIO()):
                 module = load_module(filename)
+                if not hasattr(module, "main"):
+                    continue
                 if filename == "llm_causal_walkthrough.py":
                     import sys
                     old_argv = sys.argv

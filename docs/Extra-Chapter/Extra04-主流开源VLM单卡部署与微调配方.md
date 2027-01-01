@@ -1,6 +1,6 @@
 # Extra04 主流开源 VLM 单卡部署与微调配方
 
-本专题对标工业与社区高频实操场景（单张 24GB 级 NVIDIA GPU，如 RTX 3090 / 4090 / A10），整理三款主流开源视觉语言模型从**原生加载 → 框架 LoRA 微调 → 权重合并 → vLLM 服务化 → 标准基准评测**的最小可执行配方。
+本专题面向消费级单卡（16GB～24GB NVIDIA GPU）实操场景，整理主流开源视觉语言模型从**原生加载 → 框架 LoRA 微调 → 权重合并 → vLLM 服务化 → 标准基准评测**的最小可执行配方。本页已实测命令均运行于 **RTX 5060 Ti 16GB**；24GB 级扩展配置仍在补充实测中。
 
 ## 与正文如何对照读
 
@@ -166,7 +166,7 @@ python docs/chapter6/code/summarize_eval_results.py eval_results.jsonl
 
 | 模型 | 微调与模板注意项 | 推荐部署引擎 |
 | --- | --- | --- |
-| **InternVL3.5 / 3** | 动态分块上限 `max_dynamic_patch` 直接影响显存，24GB 单卡建议先设为 `6`；HF 版可直接走 `AutoModelForImageTextToText` | [LMDeploy](https://lmdeploy.readthedocs.io/en/latest/multi_modal/vl_pipeline.html) 或 `vLLM` |
+| **InternVL3.5 / 3** | 动态分块上限 `max_dynamic_patch` 直接影响显存，请按实测显卡余量从小调大；HF 版可直接走 `AutoModelForImageTextToText` | [LMDeploy](https://lmdeploy.readthedocs.io/en/latest/multi_modal/vl_pipeline.html) 或 `vLLM` |
 | **MiniCPM-V 4.x / Gemma 3** | MiniCPM-V 视觉压缩比高适合多图；Gemma 3 4B/12B 原生支持 128K 上下文与 `AutoModelForImageTextToText` | `vLLM` / `SGLang` |
 
 ### 先做一次最小可复现试跑
