@@ -2,11 +2,11 @@
   <img src="./docs/images/banner.png" width="100%" alt="Start-MLLM Banner">
   <br>
   <h1>Start-MLLM（⚠️ Alpha内测版）</h1>
-  <p><strong>从零开始学习多模态大模型（MLLM）</strong> · 数学底座 → 架构原理 → 工程评测 → 手写复现 → 前沿专题</p>
+  <p><strong>从零开始学习多模态大模型（MLLM）</strong> · 数学与编程基础 → 多模态架构 → 应用与评测 → 手写模型 → 前沿探索</p>
   <p>
     <a href="https://datawhalechina.github.io/start-mllm/"><strong>在线阅读</strong></a> ·
     <a href="./docs/前言.md"><strong>学习路线</strong></a> ·
-    <a href="./docs/projects/docqa_flagship/README.md"><strong>旗舰项目</strong></a> ·
+    <a href="#projects"><strong>实战项目</strong></a> ·
     <a href="./docs/VERIFICATION_MATRIX.md"><strong>验证矩阵</strong></a> ·
     <a href="./CONTRIBUTING.md"><strong>参与贡献</strong></a>
   </p>
@@ -14,279 +14,98 @@
 
 ## 项目介绍
 
-`Start-MLLM` 是一套面向具备 Python 基础学习者的中文多模态大模型实战教程：以**图文视觉语言模型（VLM）为主线**，覆盖从零基础数学与 PyTorch 底座、核心架构与训练机制、评测与部署工程、到从零手写 `MiniLLaVA` 与多卡复现的完整闭环，并在 `Extra01～12` 延伸至**文档/多图/长图、视频、音频全模态、统一生成、多模态推理（RLVR）、多模态 RAG、量化剪枝、安全防注入与 GUI/VLA**。
+`Start-MLLM` 是一套面向多模态大模型初学者的开源中文教程：从图像如何转化为视觉 Token 开始，逐步打通视觉编码器、跨模态对齐、生成架构、微调评测与服务部署，最终亲手搭建一个小型多模态大模型（`MiniLLaVA`），并延伸至文档、视频、音频、统一生成、多模态推理、RAG、压缩、安全与 GUI/VLA 等前沿专题。
 
-> **核心特色**：`10` 篇零基础地基 · `12` 章核心正文 · `12` 篇前沿专题 · `12` 个交互式 Notebook · 零依赖 CPU 实验与 `RTX 4060 8GB` / `RTX 5060 Ti 16GB` 单卡实测。
+全书包含 **12 章核心课程**、**10 篇零基础先修**、**12 篇扩展专题**与 **12 个交互式 Notebook**：
 
-## 快速开始
+- **从零起步**：提供 Python、数学、PyTorch、Transformer 与视觉基础的配套 CPU 自测脚本与共享 Notebook。
+- **动手实现**：从 `MiniViT`、`MiniCLIP` 到 `MiniLLaVA`，逐模块手写并完成 CIFAR-10 训练与 Hugging Face 导出重载。
+- **低门槛实践**：支持纯 CPU 零依赖实验、OpenAI 兼容 API 调用，以及 `RTX 4060 8GB` / `RTX 5060 Ti 16GB` 消费级单卡实测。
+- **可复核实验**：公开逐题预测、失败案例与归档日志，学习如何判断模型是否真正解决了问题。
 
-| 我的情况 | 从这里开始 | 接下来做什么 |
-| --- | --- | --- |
-| 只有 Python 基础 | [基础篇总览](./docs/foundation/README.md) | `基础篇 00～09` → `第 1～10 章`（进阶接 `第 11～12 章`） |
-| 无 GPU，也没有 API | [六张小票实验](./docs/projects/RECEIPT_LAB.md) | 5 分钟纯标准库热身，再离线复算[从找页到回答](./docs/projects/evidence_lab/README.md)与 [OCR 归档](./docs/projects/docqa_flagship/README.md#ocr-paired-replay) |
-| 想快速体验真实模型 | [第五章 API 调用](./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md) | 先按[基础篇 00](./docs/foundation/00-环境命令行与Python项目基础.md)配好 `.env`，再跑 `第 6～8 章` |
-| 有 8GB NVIDIA 显卡 | [DocQA 8GB 启动指南](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) | PNG 五路线评测 → PDF 三路线问答 → Web Demo 与本地压测 |
-| 有 16GB NVIDIA 显卡 | [16GB 单卡部署与实测](./docs/projects/docqa_flagship/results/rtx5060ti_vllm/README.md) | [4B LoRA 与导出](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) · [8B NF4 微调](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b) → 文档评测 → vLLM 并发压测 |
-| 想手写多模态模型 | [底层实现路线](./docs/前言.md#advanced-build-route) | `第 1～6 章` → 联动 `happy-llm` → `第 11～12 章` |
+## 从哪里开始？
 
-> 已有 PyTorch 与 Transformer 基础，可直接从[第二章 视觉编码与对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md)起步，或先看[前言](./docs/前言.md)按需跳读。
+| 你的情况 | 推荐入口 |
+| --- | --- |
+| 只有 Python 基础 | [基础篇 00～09](./docs/foundation/README.md)（零基础先修与 CPU 自测） |
+| 没有 GPU，也没有 API | [六张小票离线实验](./docs/projects/RECEIPT_LAB.md) · [从找页到回答归档复算](./docs/projects/evidence_lab/README.md) |
+| 已有 PyTorch / LLM 基础 | [第二章 视觉编码器与跨模态对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) |
+| 想快速调用真实模型 | [第五章 动手跑通你的第一个 VLM](./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md)（先按[基础篇 00](./docs/foundation/00-环境命令行与Python项目基础.md)配 `.env`） |
+| 有 8GB NVIDIA 显卡 | [DocQA 8GB 单卡快速启动](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) |
+| 有 16GB NVIDIA 显卡 | [16GB 单卡部署、微调与实测总览](./docs/experiments/single_gpu/README.md)（[4B LoRA](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) · [8B NF4](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b) · [vLLM 压测](./docs/projects/docqa_flagship/results/rtx5060ti_vllm/README.md)） |
+| 想从零实现多模态模型 | [第十一章 手写 ViT、CLIP 与 Mini-LLaVA](./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md) |
+
+> 完整四条学习路线与跳读建议见[前言](./docs/前言.md)。
 
 ## 课程目录
 
-> `✅ 已完成` 表示正文和主要离线或单卡实验已验证。`🚧 建设中` 表示主实验仍有关键步骤待跑。各项覆盖范围和复现入口见[验证状态矩阵](./docs/VERIFICATION_MATRIX.md)。
+<details>
+<summary><strong>基础篇｜零基础先修（00～09，共 10 讲，已有 PyTorch 与 Transformer 基础可跳过）</strong></summary>
 
-### 一、主线课程（0→1 系统学习）
+| 学习阶段 | 课程入口 |
+| --- | --- |
+| **工程与数学基础** | [00 环境与 Python](./docs/foundation/00-环境命令行与Python项目基础.md) · [01 向量与矩阵](./docs/foundation/01-向量矩阵与张量基础.md) · [02 NumPy 基础](./docs/foundation/02-NumPy基础.md) |
+| **神经网络基础** | [03 PyTorch 与自动求导](./docs/foundation/03-PyTorch张量与自动求导.md) · [04 神经网络与学习过程](./docs/foundation/04-神经网络与学习过程.md) |
+| **大语言模型基础** | [05 Embedding 与 Tokenizer](./docs/foundation/05-Embedding与Tokenizer.md) · [06 Transformer 与 LLM 基础](./docs/foundation/06-Transformer基础.md) |
+| **视觉与多模态入口** | [07 CV 基础与 ViT](./docs/foundation/07-CV基础与ViT.md) · [08 CLIP 与图文对齐](./docs/foundation/08-CLIP与图文对齐.md) · [09 多模态大模型入口](./docs/foundation/09-多模态大模型入口.md) |
 
-<table>
-<thead>
-  <tr>
-    <th width="300" align="left">章节</th>
-    <th width="480" align="left">核心内容</th>
-    <th width="100" align="center">状态</th>
-  </tr>
-</thead>
-<tbody>
-  <tr><td colspan="3"><strong>入门导航</strong></td></tr>
-  <tr>
-    <td valign="top"><a href="./docs/前言.md">前言</a></td>
-    <td valign="top">四条学习路线、工具页入口与跳读建议</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/术语表.md">术语表</a></td>
-    <td valign="top">全书高频术语与前沿缩写速查</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr><td colspan="3"><strong>基础篇（00～09 · 零基础地基）</strong></td></tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/README.md">基础篇总览</a></td>
-    <td valign="top">脚本清单、交互式 Notebook 与一键自测</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/00-环境命令行与Python项目基础.md">00 环境与 Python 项目基础</a></td>
-    <td valign="top">独立 conda 环境、显存估算、API 配置与依赖总表</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/01-向量矩阵与张量基础.md">01 向量、矩阵与张量基础</a></td>
-    <td valign="top">点积、矩阵乘法与视觉特征形状投影</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/02-NumPy基础.md">02 NumPy 基础</a></td>
-    <td valign="top">索引、广播陷阱、轴变换与低秩 SVD</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/03-PyTorch张量与自动求导.md">03 PyTorch 张量与自动求导</a></td>
-    <td valign="top">设备迁移、自动求导、混合精度与冻结边界</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/04-神经网络与学习过程.md">04 神经网络与学习过程</a></td>
-    <td valign="top">损失梯度直觉、手写 MLP 反向传播与 AdamW</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/05-Embedding与Tokenizer.md">05 Embedding 与 Tokenizer</a></td>
-    <td valign="top">BPE 合并、Chat Template 与 <code>&lt;image&gt;</code> 占位对齐</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/06-Transformer基础.md">06 Transformer 与 LLM 基础</a></td>
-    <td valign="top">QKV 手算、因果掩码、采样、KV Cache 与 RoPE/GQA</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/07-CV基础与ViT.md">07 CV 基础与 ViT</a></td>
-    <td valign="top">像素切块、MAE/DINOv2/NaViT 与 2D 位置编码</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/08-CLIP与图文对齐.md">08 CLIP 与图文对齐</a></td>
-    <td valign="top">双塔匹配、InfoNCE 与 SigLIP 损失对比</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/foundation/09-多模态大模型入口.md">09 多模态大模型入口</a></td>
-    <td valign="top">串联视觉编码器、连接器与自回归语言模型</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr><td colspan="3"><strong>理论篇（第 1～4 章）</strong></td></tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter1/第一章%20多模态大模型概览.md">第一章 多模态大模型概览</a></td>
-    <td valign="top">任务地图、能力边界与常见误区</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md">第二章 视觉编码器与跨模态对齐</a></td>
-    <td valign="top">视觉 token、动态分辨率、CLIP 与对齐训练</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter3/第三章%20多模态生成架构.md">第三章 多模态生成架构</a></td>
-    <td valign="top">Projector、Cross-Attention 与主流 VLM 架构</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter4/第四章%20数据、训练与微调.md">第四章 数据、训练与微调</a></td>
-    <td valign="top">SFT、LoRA/QLoRA、DPO/mDPO/GRPO 与显存优化</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr><td colspan="3"><strong>实战篇（第 5～10 章）</strong></td></tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md">第五章 动手跑通你的第一个 VLM</a></td>
-    <td valign="top">本地推理、8192 上下文与流式图文请求</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter6/第六章%20评测体系与工程选型.md">第六章 评测体系与工程选型</a></td>
-    <td valign="top">OCRBench 全量双提示词对照、截断与选项轮换</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter7/第七章%20构建一个图像问答%20Demo.md">第七章 构建一个图像问答 Demo</a></td>
-    <td valign="top">Gradio 四模式流式回答与跨机接口验证</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md">第八章 从单模态到多模态 Agent</a></td>
-    <td valign="top">截图错误码、OCR 证据、局部裁剪与工具调用</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter9/第九章%20推理部署与%20Serving.md">第九章 推理部署与 Serving</a></td>
-    <td valign="top">16GB vLLM 部署、并发压测与延迟分析</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter10/第十章%20学习路线与开源项目实战建议.md">第十章 学习路线与开源项目建议</a></td>
-    <td valign="top">五大方向开源生态、选题模板与四步工作法</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr><td colspan="3"><strong>手写模型与复现篇（第 11～12 章）</strong></td></tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md">第十一章 手写 ViT/CLIP/MiniLLaVA</a></td>
-    <td valign="top">从零手写两阶段 VLM、CIFAR-10 训练与 HF 导出</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md">第十二章 经典复现与多卡分布式</a></td>
-    <td valign="top">分桶 DDP、FSDP2 双进程分片已验，多 GPU 待验</td>
-    <td align="center" valign="top">🚧 建设中</td>
-  </tr>
-</tbody>
-</table>
+完整分阶段清单、10 份 CPU 自测脚本与共享交互式 Notebook 见[基础篇总览](./docs/foundation/README.md)。
 
-### 二、专题扩展与实战项目（按需选读）
+</details>
 
-> 按问题查专题、实验地图、近期论文与开源源码，先看 [扩展阅读与源码导读](./docs/扩展阅读.md)。
+| 章节 | 核心内容 |
+| --- | --- |
+| **第一部分 · 理解多模态大模型** | |
+| [第一章 多模态大模型概览](./docs/chapter1/第一章%20多模态大模型概览.md) | MLLM 的基本概念、任务地图、系统模块与能力边界 |
+| [第二章 视觉编码器与跨模态对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | 视觉 Token、动态分辨率、ViT、CLIP 与对比学习对齐 |
+| [第三章 多模态生成架构](./docs/chapter3/第三章%20多模态生成架构.md) | Projector、Cross-Attention、Q-Former 与主流 VLM 架构 |
+| [第四章 数据、训练与微调](./docs/chapter4/第四章%20数据、训练与微调.md) | 数据构建、两阶段训练、SFT、LoRA/QLoRA 与 DPO/GRPO 偏好对齐 |
+| **第二部分 · 应用、评测与部署** | |
+| [第五章 动手跑通你的第一个 VLM](./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md) | 本地推理、OpenAI 兼容 API、8192 上下文与流式图文请求 |
+| [第六章 评测体系与工程选型](./docs/chapter6/第六章%20评测体系与工程选型.md) | 评测协议、OCRBench 全量双提示词对照、截断与错误分析 |
+| [第七章 构建一个图像问答 Demo](./docs/chapter7/第七章%20构建一个图像问答%20Demo.md) | Gradio 四模式交互、流式输出与跨机接口验证 |
+| [第八章 从单模态 Agent 到多模态 Agent](./docs/chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md) | 截图错误码、工具调用、OCR 证据、视觉裁剪与失败回退 |
+| [第九章 推理部署与 Serving](./docs/chapter9/第九章%20推理部署与%20Serving.md) | 显存预算、16GB vLLM 部署、并发压测与延迟分析 |
+| [第十章 学习路线与开源项目实战建议](./docs/chapter10/第十章%20学习路线与开源项目实战建议.md) | 五大细分方向开源生态、选题模板与四步工作法 |
+| **第三部分 · 手写模型与训练复现** | |
+| [第十一章 从零搭建 ViT、CLIP 与 Mini-LLaVA](./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md) | 从零实现两阶段 VLM、CIFAR-10 真实图像训练与 HF 导出重载 |
+| [第十二章 经典模型复现与多卡分布式训练](./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md) | LLaVA-1.5 配方、显存账本、分桶 DDP、ZeRO 与 FSDP2（真实多 GPU 待验） |
 
-<table>
-<thead>
-  <tr>
-    <th width="300" align="left">专题 / 项目</th>
-    <th width="480" align="left">核心内容</th>
-    <th width="100" align="center">状态</th>
-  </tr>
-</thead>
-<tbody>
-  <tr><td colspan="3"><strong>工程场景专题（Extra01～04）</strong></td></tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra01-OCR与文档理解专题.md">Extra01 OCR 与文档理解</a></td>
-    <td valign="top">票据/合同版面理解、OCR+VLM 组合与规则校验</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra02-多图输入与比较专题.md">Extra02 多图输入与比较</a></td>
-    <td valign="top">多图交错输入、前后对比与分批汇总策略</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra03-长图处理与切块策略专题.md">Extra03 长图处理与切块策略</a></td>
-    <td valign="top">长网页/长截图分层阅读与重叠滑窗切块</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md">Extra04 主流 VLM 单卡配方</a></td>
-    <td valign="top">16GB 单卡 4B 导出、8B NF4 训练和重载，24GB 待验</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr><td colspan="3"><strong>前沿扩展专题（Extra05～12）</strong></td></tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra05-视频理解大模型专题.md">Extra05 视频理解大模型</a></td>
-    <td valign="top">8GB 多图抽帧对照、16GB 原生视频正倒序与时空位置编码</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md">Extra06 音频语音与全模态</a></td>
-    <td valign="top">带噪问答、响度对照、<a href="./docs/experiments/single_gpu/speech/README.md">Omni 流式首包与 Whisper 回听</a></td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md">Extra07 统一理解与视觉生成</a></td>
-    <td valign="top">二维 Flow Matching、DiT 与<a href="./docs/experiments/single_gpu/visual/README.md">五条编辑指令的逐图验收</a></td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md">Extra08 多模态推理与 RLVR</a></td>
-    <td valign="top">Visual CoT 与裁剪推理实测，GRPO 奖励离线练习</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra09-多模态RAG与视觉文档检索专题.md">Extra09 多模态 RAG 与检索</a></td>
-    <td valign="top">ColPali MaxSim 延迟交互、RRF 融合与实测</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra10-推理量化与视觉Token剪枝专题.md">Extra10 量化与视觉 Token 剪枝</a></td>
-    <td valign="top">NF4、缩图与视觉 token 减半实测，FastV 和 ToMe 原理</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md">Extra11 安全、幻觉与防注入</a></td>
-    <td valign="top">幻觉机理、VCD 对比解码与图像防注入实测</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md">Extra12 GUI Agent 与具身 VLA</a></td>
-    <td valign="top">GUI Grounding、RT-2/OpenVLA/π0 与定位实测</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr><td colspan="3"><strong>实战项目与验收（由浅入深）</strong></td></tr>
-  <tr>
-    <td valign="top"><a href="./docs/projects/RECEIPT_LAB.md">零依赖热身：六张小票跨章实验</a></td>
-    <td valign="top">5 分钟纯标准库受控实验，串联对齐、监督位置与逐题评测</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/projects/evidence_lab/README.md">跨章对照：从找页到回答</a></td>
-    <td valign="top">改问检索、证据干预、切块、工具、剪枝、缓存与视频时序</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：DocQA 多路线评测</a></td>
-    <td valign="top">PNG 五路线、PDF 三路线、8GB/16GB 部署与并发压测</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/projects/OFFLINE_LAB_MANUAL.md">本地实验验收清单</a></td>
-    <td valign="top">离线热身、DocQA 单卡与 MiniLLaVA 复现包验收核对</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/projects/CAPSTONE_TEMPLATE.md">毕业项目模板与验收路线</a></td>
-    <td valign="top">无 GPU / 单卡 / 模型实现三条路线与提交模板</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
-    <td valign="top"><a href="./docs/VERIFICATION_MATRIX.md">全书验证状态与兼容矩阵</a></td>
-    <td valign="top">正文、离线、API、单卡、多卡五级验证台账</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-</tbody>
-</table>
+> 课程已覆盖离线单测与消费级单卡（8GB / 16GB）实测；第十二章已完成单卡重载与 CPU 双进程 DDP/FSDP2 对照，真实多 GPU 训练等各模块详细边界见[全书验证状态矩阵](./docs/VERIFICATION_MATRIX.md)。
+
+<details>
+<summary><strong>扩展篇｜12 个场景与前沿专题（Extra01～12，按需选读，点击展开）</strong></summary>
+
+| 技术方向 | 专题入口 |
+| --- | --- |
+| **文档理解与复杂视觉输入** | [Extra01 OCR 与文档理解](./docs/Extra-Chapter/Extra01-OCR与文档理解专题.md) · [Extra02 多图输入与比较](./docs/Extra-Chapter/Extra02-多图输入与比较专题.md) · [Extra03 长图处理与切块](./docs/Extra-Chapter/Extra03-长图处理与切块策略专题.md) · [Extra09 多模态 RAG 与检索](./docs/Extra-Chapter/Extra09-多模态RAG与视觉文档检索专题.md) |
+| **视频、音频与统一生成** | [Extra05 视频理解大模型](./docs/Extra-Chapter/Extra05-视频理解大模型专题.md) · [Extra06 音频语音与全模态](./docs/Extra-Chapter/Extra06-音频语音与全模态大模型专题.md) · [Extra07 统一理解与视觉生成](./docs/Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md) |
+| **模型部署与推理优化** | [Extra04 主流 VLM 单卡配方](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md) · [Extra10 量化与视觉 Token 剪枝](./docs/Extra-Chapter/Extra10-推理量化与视觉Token剪枝专题.md) |
+| **推理、安全与智能体** | [Extra08 多模态推理与 RLVR](./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md) · [Extra11 安全、幻觉与防注入](./docs/Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md) · [Extra12 GUI Agent 与具身 VLA](./docs/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md) |
+
+按场景选专题、查论文源码与实验地图见[扩展阅读与源码导读](./docs/扩展阅读.md)；8GB 六组实验复跑入口见[专题目录](./docs/Extra-Chapter/README.md)。
+
+</details>
+
+<a id="projects"></a>
+
+## 实战项目
+
+通过同一批可复查的输入、逐题预测与失败案例，学习如何评估与改进多模态模型：
+
+| 项目 | 你能学到什么 | 运行条件 |
+| --- | --- | --- |
+| [六张小票跨章实验](./docs/projects/RECEIPT_LAB.md) | 为什么两个准确率相同的系统，实际表现却截然不同？ | 纯 Python（无需 GPU/API） |
+| [从找页到回答（跨章对照）](./docs/projects/evidence_lab/README.md) | 模型答错一道文档题，问题出在检索、读图、切块、计算还是剪枝？ | CPU 复算 / 16GB GPU 实测 |
+| [DocQA 旗舰项目](./docs/projects/docqa_flagship/README.md) | 搭建完整文档问答系统，对比 PNG 五路线、PDF 三路线、Web Demo 与并发压测 | API / 8GB / 16GB 单卡 |
+
+> 完成实战后，按[本地实验验收清单](./docs/projects/OFFLINE_LAB_MANUAL.md)逐项自检，再套用[毕业项目模板与验收路线](./docs/projects/CAPSTONE_TEMPLATE.md)提交你的完整作品。
+
+## 学习资源
+
+- **导读与速查**：[前言与学习路线](./docs/前言.md) · [术语表](./docs/术语表.md) · [在线完整阅读目录](./docs/README.md)
+- **延伸与验证**：[扩展阅读与源码导读](./docs/扩展阅读.md) · [全书验证状态与兼容矩阵](./docs/VERIFICATION_MATRIX.md)
+- **Datawhale 联动教程**：[Happy-LLM](https://github.com/datawhalechina/happy-llm) · [Hello-Agents](https://github.com/datawhalechina/hello-agents) · [Self-LLM](https://github.com/datawhalechina/self-llm)
 
 ## 参与贡献
 
