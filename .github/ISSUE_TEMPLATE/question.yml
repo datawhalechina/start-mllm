@@ -1,0 +1,25 @@
+name: Learning Question
+description: Ask about concepts, worked examples, experiment results, or study paths.
+title: "[Question] "
+labels: ["question"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Both Chinese and English are welcome. Please use whichever language you are most comfortable with.**
+
+        Please search existing issues before submitting. Do not upload API keys, personal data, or restricted datasets.
+  - type: input
+    id: lesson
+    attributes:
+      label: Related section or topic
+      placeholder: Chapter, section, experiment name, or learning goal
+    validations:
+      required: true
+  - type: textarea
+    id: question
+    attributes:
+      label: Where are you stuck?
+      placeholder: Share your current understanding and the specific question or derivation step you want clarified.
+    validations:
+      required: true

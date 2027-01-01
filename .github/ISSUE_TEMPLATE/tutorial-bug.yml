@@ -1,0 +1,30 @@
+name: Documentation Issue
+description: Report typos, formula errors, broken links, citation mistakes, or inconsistencies.
+title: "[Docs] "
+labels: ["documentation"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Both Chinese and English are welcome. Please use whichever language you are most comfortable with.**
+
+        Please search existing issues before submitting. Do not upload API keys, personal data, or restricted datasets.
+  - type: input
+    id: location
+    attributes:
+      label: Location
+      placeholder: Chapter, section heading, file path, or page URL
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is wrong?
+      placeholder: Quote the relevant text or broken link and explain the issue.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: Suggested fix or source
+      placeholder: Optional. Link to the original paper, official documentation, or corrected URL.

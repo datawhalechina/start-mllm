@@ -1,0 +1,49 @@
+name: Capstone Project Submission
+description: Submit a completed capstone project, reproduction steps, and failure analysis.
+title: "[Project] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Both Chinese and English are welcome. Please use whichever language you are most comfortable with.**
+
+        Please search existing issues before submitting. Do not upload API keys, personal data, or restricted datasets. Review the [capstone acceptance rubric](https://github.com/datawhalechina/start-mllm/blob/main/docs/projects/CAPSTONE_TEMPLATE.md#routes) first.
+  - type: input
+    id: project
+    attributes:
+      label: Project name and report link
+      placeholder: Public repository or report URL with a one-sentence summary of the project goal
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: Acceptance track
+      options:
+        - 1A - Zero-cost offline evaluation and diagnostics
+        - 1B - GPU-free API application evaluation
+        - 2 - Single-GPU practical project
+        - 3 - Model implementation and extension
+    validations:
+      required: true
+  - type: textarea
+    id: evaluation
+    attributes:
+      label: Data, baseline, and results
+      placeholder: Describe data source, sample size, scoring rules, baseline vs. changes, and attach per-item logs.
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Minimal reproduction steps
+      placeholder: Provide commit hash, environment setup, launch commands, and expected outputs.
+    validations:
+      required: true
+  - type: textarea
+    id: cases
+    attributes:
+      label: Failure cases and analysis
+      placeholder: Include up to 3 real failure cases (or the actual count if fewer). If there are none, state coverage boundaries and list synthetic edge cases separately.
+    validations:
+      required: true

@@ -76,7 +76,7 @@
 
 ### 投稿与复核
 
-1. 用[毕业项目投稿模板](https://github.com/datawhalechina/start-mllm/issues/new?template=project-submission.md)提交作品，保留 `[Project]` 标题前缀。Issue 只摘录最多 3 条案例并链接完整报告。
+1. 用[毕业项目投稿模板](https://github.com/datawhalechina/start-mllm/issues/new?template=project-submission.yml)提交作品，保留 `[Project]` 标题前缀。Issue 只摘录最多 3 条案例并链接完整报告。
 2. 评审者按所选路线，从新环境复跑最小命令并复核一项指标，在评论中记录版本、命令、结果差异和待验证条件。需要补充时保留开放状态。
 3. 复核通过后，由维护者在下表追加作品与复核评论链接，再关闭 Issue。以合入本表为准，单纯关闭不代表通过。可直接查[待审投稿](https://github.com/datawhalechina/start-mllm/issues?q=is%3Aissue%20is%3Aopen%20in%3Atitle%20%22Project%22)。
 

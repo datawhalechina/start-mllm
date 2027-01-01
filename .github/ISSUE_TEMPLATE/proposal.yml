@@ -1,0 +1,23 @@
+name: Proposal / Enhancement
+description: Propose a new topic, experiment design, directory change, or maintenance improvement.
+title: "[Proposal] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Both Chinese and English are welcome. Please use whichever language you are most comfortable with.**
+
+        Please search existing issues before submitting. Do not upload API keys, personal data, or restricted datasets.
+  - type: textarea
+    id: need
+    attributes:
+      label: What problem are you trying to solve?
+      placeholder: Which readers hit friction, in what scenario, and what is missing from the current course?
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Proposed approach and scope
+      placeholder: If you plan to open a PR, outline the affected files, verification plan, and explicit non-goals.

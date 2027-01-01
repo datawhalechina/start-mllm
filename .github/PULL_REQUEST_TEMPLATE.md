@@ -1,16 +1,24 @@
-## 改动摘要
-- 本 PR 解决的问题（一句话）：
-- 主要修改/阅读入口文件：
+<!-- Both Chinese and English are welcome. Please use whichever language you are most comfortable with. -->
+<!-- Please read https://github.com/datawhalechina/start-mllm/blob/main/CONTRIBUTING.md before submitting.
+Title example: fix(eval): reject empty evaluation datasets. Remove sections that do not apply and explain any unchecked item. -->
+## Problem
+<!-- What issue did readers or users run into? Reference related issues with #number. -->
 
-## 本地检查（提交前勾选）
-- [ ] `python scripts/run_tests.py` 通过
-- [ ] `python scripts/check_docs.py` 通过
-- [ ] `git diff --check` 无空白/换行问题
-- [ ] 我已亲自通读并验证本 PR 的全部改动，能说明核心逻辑与复现步骤
+## Changes
+<!-- Where should reviewers start reading? Summarize key changes and their rationale. For added or corrected paper citations, include the paper URL, first author, full title, and verified version. -->
 
-## 实验类 PR 补充（非实验改动可填“不适用”）
-- **基线与主要改动**（对照组预算是否一致）：
-- **数据来源与划分**（是否避免在留出集调参）：
-- **实测日期、硬件、主要依赖、代码提交与模型版本**：
-- **可复算记录与失败边界**（脱敏 JSONL/CSV 位置、反例与适用范围）：
-- **引用核对**（新增或更正论文时注明第一作者、题名与版本）：
+## Verification
+<!-- List reproduction steps along with expected and actual results. For docs-only changes, note checked sources, links, or rendered pages. Explicitly state skipped or unverified parts. -->
+
+## Pre-submission Checklist
+- [ ] This PR focuses on one independently reviewable topic and contains no API keys or private data
+- [ ] `python scripts/run_tests.py` passed
+- [ ] `python scripts/check_docs.py` passed
+- [ ] `git diff --check` reported no whitespace or line-ending issues
+- [ ] I have read and verified all changes myself and can explain the core logic and reproduction steps
+
+## Experimental Evidence (Experiment PRs Only)
+- **Baseline & primary change** (confirm comparable budgets across control groups):
+- **Data source & split** (confirm no tuning on the held-out set):
+- **Measurement date, hardware, key dependencies, commit hash, and model version**:
+- **Metrics & artifacts** (denominators, failure handling, sanitized log paths, counterexamples, and scope limits):

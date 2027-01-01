@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Online Course & Reading Guide
+    url: https://datawhalechina.github.io/start-mllm/
+    about: Browse the full course, study paths, and chapter notes before opening a question.
+  - name: Contributing Guide
+    url: https://github.com/datawhalechina/start-mllm/blob/main/CONTRIBUTING.md
+    about: Review workflow, local checks, and experiment standards before opening a PR.

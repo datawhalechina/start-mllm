@@ -70,7 +70,7 @@
 | `OpenGVLab/InternVL3_5-4B-HF` | `Transformers` / `LMDeploy` / `vLLM` | 16GB 已实测，24GB 待验 | `transformers 4.57.6` | ✅ [16GB 原生推理](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native) | 仅测 Transformers 单图，其他后端待验 |
 | `google/gemma-3-4b-it` | `Transformers` / `vLLM` | 24GB 待验（BF16） | `transformers>=4.57.0` | 🚧 待实跑回填 | 128K 长上下文备选 |
 
-使用[复现报告模板](https://github.com/datawhalechina/start-mllm/issues/new?template=repro-report.md)提交 CPU、GPU 或 API 实测结果，保留 `[Repro]` 标题前缀。维护者从[待核对报告](https://github.com/datawhalechina/start-mllm/issues?q=is%3Aissue%20is%3Aopen%20in%3Atitle%20%22Repro%22)复核配置、命令与原始记录，在评论中写明复算结果。通过后将报告链接、适用范围与署名写入本矩阵，再关闭 Issue。毕业作品另见[复核清单](./projects/CAPSTONE_TEMPLATE.md#reviewed)。
+使用[复现报告模板](https://github.com/datawhalechina/start-mllm/issues/new?template=repro-report.yml)提交 CPU、GPU 或 API 实测结果，保留 `[Repro]` 标题前缀。维护者从[待核对报告](https://github.com/datawhalechina/start-mllm/issues?q=is%3Aissue%20is%3Aopen%20in%3Atitle%20%22Repro%22)复核配置、命令与原始记录，在评论中写明复算结果。通过后将报告链接、适用范围与署名写入本矩阵，再关闭 Issue。毕业作品另见[复核清单](./projects/CAPSTONE_TEMPLATE.md#reviewed)。
 
 ## 导航
 

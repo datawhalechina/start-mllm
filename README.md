@@ -118,10 +118,8 @@
 
 ## 参与贡献
 
-欢迎提交 Issue 或 Pull Request（提交前请按 [贡献指南](./CONTRIBUTING.md) 跑通离线单测与文档校验）：
-
-- **报告 Bug / 提建议**：直接提 [Issue](https://github.com/datawhalechina/start-mllm/issues)，附上环境、复现步骤与报错。
-- **提交代码 / 实战专题**：欢迎修正示例、补充单卡/多卡复现报告（特别是上方标为 `🚧` 的进阶实验），或向 `Extra-Chapter` 投稿场景实战专题。
+- [选择 Issue 类型](https://github.com/datawhalechina/start-mllm/issues/new/choose) · 文档勘误、运行报错、学习提问、改进建议、复现报告或毕业项目投稿。
+- [提交 Pull Request](./CONTRIBUTING.md) · 先看选题、标题示例与本地检查，再按 [PR 模板](./.github/PULL_REQUEST_TEMPLATE.md) 说明改动和验证结果。
 
 ## 致谢
 

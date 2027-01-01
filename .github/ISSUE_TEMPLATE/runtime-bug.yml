@@ -1,0 +1,39 @@
+name: Bug Report
+description: Report installation, script, notebook, evaluation, or offline-check failures.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Both Chinese and English are welcome. Please use whichever language you are most comfortable with.**
+
+        Please search existing issues before submitting. Do not upload API keys, personal data, or restricted datasets.
+  - type: input
+    id: location
+    attributes:
+      label: Chapter, script, or notebook
+      placeholder: e.g. docs/chapter6/code/eval_vlm_dataset.py (include commit hash if known)
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Minimal reproduction steps
+      placeholder: Include working directory, input sample, and the exact command you ran.
+    validations:
+      required: true
+  - type: textarea
+    id: observed
+    attributes:
+      label: Expected vs. actual behavior
+      placeholder: Describe what you expected, what actually happened, and paste key error logs.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      placeholder: OS, Python version, and key package versions. For GPU runs, include GPU model, VRAM, and CUDA version.
+    validations:
+      required: true

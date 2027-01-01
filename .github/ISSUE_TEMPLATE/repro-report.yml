@@ -1,0 +1,50 @@
+name: Reproduction Report
+description: Share CPU, API, single-GPU, or multi-GPU measurements, including discrepancies from the course.
+title: "[Repro] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Both Chinese and English are welcome. Please use whichever language you are most comfortable with.**
+
+        Please search existing issues before submitting. Do not upload API keys, personal data, or restricted datasets.
+  - type: input
+    id: target
+    attributes:
+      label: Target experiment, commit hash, and date
+      placeholder: Chapter or project, output of `git rev-parse --short HEAD`, and test date
+    validations:
+      required: true
+  - type: dropdown
+    id: route
+    attributes:
+      label: Execution setup
+      options:
+        - CPU
+        - Cloud API
+        - Local single GPU
+        - Multi-GPU
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Hardware and software versions
+      placeholder: OS, Python, key dependencies, model version, plus GPU model/VRAM/driver/CUDA or API provider.
+    validations:
+      required: true
+  - type: textarea
+    id: commands
+    attributes:
+      label: Reproducible commands
+      placeholder: Run from the repository root; include dataset version and key flags.
+    validations:
+      required: true
+  - type: textarea
+    id: results
+    attributes:
+      label: Measured results and evidence
+      placeholder: Report track/route, metric numerators and denominators, timing scope, peak VRAM, failure/truncation handling, sanitized logs or replay links, and differences from the course.
+    validations:
+      required: true
