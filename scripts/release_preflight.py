@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import subprocess
 import sys
 import time
@@ -40,7 +41,11 @@ def _detect_runtime_device() -> dict:
 
 def _run_step(name: str, cmd: list[str], *, device_label: str) -> dict:
     t0 = time.perf_counter()
-    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
+    # Windows 默认可能为 GBK。统一整条 Python 子进程链的输出和管道解码，
+    # 外部命令的非 UTF-8 字节只替换在日志中，成败仍由退出码决定。
+    env = {**os.environ, "PYTHONUTF8": "1", "PYTHONIOENCODING": "utf-8"}
+    proc = subprocess.run(cmd, cwd=ROOT, capture_output=True, env=env,
+                          encoding="utf-8", errors="replace")
     elapsed_s = round(time.perf_counter() - t0, 2)
     tail = (proc.stdout + "\n" + proc.stderr).strip().splitlines()[-8:]
     return {
@@ -177,7 +182,7 @@ def main() -> int:
     print(f"Runtime detected: python={payload['python']} | device={rt['device']}")
     if executed_routes:
         print(f"DocQA routes executed: {', '.join(executed_routes)}")
-    print("| 检查项 | 运行设备 | 状态 | 耗时 (s) |")
+    print("| Check | Device | Status | Time (s) |")
     print("| --- | --- | :---: | ---: |")
     for r in results:
         icon = "PASS" if r["status"] == "pass" else "FAIL"
