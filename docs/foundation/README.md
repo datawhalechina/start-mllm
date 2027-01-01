@@ -6,7 +6,7 @@
 
 **随学随查**　00～03 用文件、像素和梯度检查中间结果，04～06 检查数据划分与因果性，07～09 把图块、对齐与生成连起来。学完后，试着独立解释[小票实验中的四个数字](../projects/RECEIPT_LAB.md#trace)为何是 20、17、18 和 35.29%。
 
-`00～09` 均配纯 CPU 自测脚本与交互式 Notebook，无需 GPU：
+`00～09` 各配一份纯 CPU 自测脚本（另含 `llm_causal_walkthrough.py`），并提供一份覆盖基础篇核心知识点的共享交互式 Notebook，全程无需 GPU：
 
 ### 阶段 I：工程、数学与神经网络地基（00～04）
 
@@ -45,5 +45,5 @@ python -m unittest discover -s docs/tests -p "test_foundation_labs.py" -v
 
 通过自检后，按目标进入下一阶段：
 - **系统理论学习** → [第一章 多模态大模型概览](../chapter1/第一章%20多模态大模型概览.md)
-- **立即动手实战** → [第五章 动手跑通你的第一个 VLM](../chapter5/第五章%20动手跑通你的第一个%20VLM.md) 或 [DocQA 8GB 旗舰项目](../projects/docqa_flagship/QUICKSTART_8GB.md)
+- **立即动手实战** → [第五章 动手跑通你的第一个 VLM](../chapter5/第五章%20动手跑通你的第一个%20VLM.md) 或 [DocQA 旗舰项目](../projects/docqa_flagship/README.md)（[8GB 启动](../projects/docqa_flagship/QUICKSTART_8GB.md) · [16GB 实测](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md)）
 - **手写模型与前沿专题** → [第十一章 手写 Mini-LLaVA](../chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md) · [扩展阅读（Extra01～12）](../扩展阅读.md)

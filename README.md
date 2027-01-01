@@ -6,7 +6,7 @@
   <p>
     <a href="https://datawhalechina.github.io/start-mllm/"><strong>在线阅读</strong></a> ·
     <a href="./docs/前言.md"><strong>学习路线</strong></a> ·
-    <a href="./docs/projects/docqa_flagship/QUICKSTART_8GB.md"><strong>8GB 旗舰项目</strong></a> ·
+    <a href="./docs/projects/docqa_flagship/README.md"><strong>旗舰项目</strong></a> ·
     <a href="./docs/VERIFICATION_MATRIX.md"><strong>验证矩阵</strong></a> ·
     <a href="./CONTRIBUTING.md"><strong>参与贡献</strong></a>
   </p>
@@ -16,18 +16,20 @@
 
 `Start-MLLM` 是一套面向具备 Python 基础学习者的中文多模态大模型实战教程：以**图文视觉语言模型（VLM）为主线**，覆盖从零基础数学与 PyTorch 底座、核心架构与训练机制、评测与部署工程、到从零手写 `MiniLLaVA` 与多卡复现的完整闭环，并在 `Extra01～12` 延伸至**文档/多图/长图、视频、音频全模态、统一生成、多模态推理（RLVR）、多模态 RAG、量化剪枝、安全防注入与 GUI/VLA**。
 
-> **核心特色**：`10` 篇零基础地基 · `12` 章核心正文 · `12` 篇前沿专题 · `12` 个离线可跑 Notebook · `RTX 4060 8GB` 消费级单卡实测与独立复现包。
+> **核心特色**：`10` 篇零基础地基 · `12` 章核心正文 · `12` 篇前沿专题 · `12` 个交互式 Notebook · 零依赖 CPU 实验与 `RTX 4060 8GB` / `RTX 5060 Ti 16GB` 单卡实测。
 
 ## 快速开始
 
-| 你的目标 | 第一步入口 | 推荐顺序 |
+| 我的情况 | 从这里开始 | 接下来做什么 |
 | --- | --- | --- |
-| 零基础系统入门 | [基础篇总览](./docs/foundation/README.md) | `基础篇 00～09` → `第 1～10 章`（进阶接 `第 11～12 章`） |
-| 无 GPU 快速体验 | [六张小票实验](./docs/projects/RECEIPT_LAB.md) / [API 配置](./docs/foundation/00-环境命令行与Python项目基础.md) | 5 分钟纯标准库热身与 [OCR 归档对比](./docs/projects/docqa_flagship/README.md#ocr-paired-replay)，或配 API 直跑 `第 5～8 章` |
-| 已有 PyTorch / LLM 基础 | [第二章 视觉编码与对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | `第 2～6 章` → 按需选 `第 7～12 章` 与 `Extra01～12` |
-| 手写模型与多卡复现 | [底层实现路线](./docs/前言.md#advanced-build-route) | `第 1～6 章` → 联动 `happy-llm` → `第 11～12 章` |
-| 8GB 单卡直跑旗舰项目 | [DocQA 8GB 启动指南](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) | PDF 五路线对照 → Web Demo → 本地 HTTP 压测 |
-| 16GB 单卡部署与微调 | [三款模型同图对照与 vLLM](./docs/projects/docqa_flagship/results/rtx5060ti_vllm/README.md) | [LoRA 训练和导出](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) → 文档评测 → 并发压测 |
+| 只有 Python 基础 | [基础篇总览](./docs/foundation/README.md) | `基础篇 00～09` → `第 1～10 章`（进阶接 `第 11～12 章`） |
+| 无 GPU，也没有 API | [六张小票实验](./docs/projects/RECEIPT_LAB.md) | 5 分钟纯标准库热身，再离线复算[从找页到回答](./docs/projects/evidence_lab/README.md)与 [OCR 归档](./docs/projects/docqa_flagship/README.md#ocr-paired-replay) |
+| 想快速体验真实模型 | [第五章 API 调用](./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md) | 先按[基础篇 00](./docs/foundation/00-环境命令行与Python项目基础.md)配好 `.env`，再跑 `第 6～8 章` |
+| 有 8GB NVIDIA 显卡 | [DocQA 8GB 启动指南](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) | PNG 五路线评测 → PDF 三路线问答 → Web Demo 与本地压测 |
+| 有 16GB NVIDIA 显卡 | [16GB 单卡部署与实测](./docs/projects/docqa_flagship/results/rtx5060ti_vllm/README.md) | [4B/8B 微调与导出](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) → 文档评测 → vLLM 并发压测 |
+| 想手写多模态模型 | [底层实现路线](./docs/前言.md#advanced-build-route) | `第 1～6 章` → 联动 `happy-llm` → `第 11～12 章` |
+
+> 已有 PyTorch 与 Transformer 基础，可直接从[第二章 视觉编码与对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md)起步，或先看[前言](./docs/前言.md)按需跳读。
 
 ## 课程目录
 
@@ -259,18 +261,18 @@
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
-    <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：DocQA 五路线评测</a></td>
-    <td valign="top">双模型五路线、PDF 留出集与分辨率对照</td>
-    <td align="center" valign="top">✅ 已完成</td>
-  </tr>
-  <tr>
     <td valign="top"><a href="./docs/projects/evidence_lab/README.md">跨章对照：从找页到回答</a></td>
     <td valign="top">改问检索、证据干预、切块、工具、剪枝、缓存与视频时序</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
-    <td valign="top"><a href="./docs/projects/OFFLINE_LAB_MANUAL.md">离线实验讲义</a></td>
-    <td valign="top">DocQA 8GB 与 MiniLLaVA 本地复现验收手册</td>
+    <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：DocQA 多路线评测</a></td>
+    <td valign="top">PNG 五路线、PDF 三路线、8GB/16GB 部署与并发压测</td>
+    <td align="center" valign="top">✅ 已完成</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/projects/OFFLINE_LAB_MANUAL.md">本地实验验收清单</a></td>
+    <td valign="top">离线热身、DocQA 单卡与 MiniLLaVA 复现包验收核对</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>

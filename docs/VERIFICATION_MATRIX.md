@@ -2,7 +2,7 @@
 
 本页如实追踪 `Start-MLLM` 每一章及旗舰项目的验证进度，明确区分 **正文完成**、**离线单测通过**、**真实 API 已跑**、**单卡 GPU 已跑** 与 **多卡 GPU 已跑**，绝不把离线通过冒充真实硬件实测。
 
-> 最近核对日期为 2026-12-31。离线 CI 为 Ubuntu Python 3.10 和 Windows Python 3.13。原单卡记录使用 RTX 4060 Laptop 8GB、驱动 560.94、Python 3.10.20、`torch 2.6.0+cu124` 和 `transformers 4.57.6`。新增 [RTX 5060 Ti 16GB 与 Windows CPU 对照](./experiments/single_gpu/README.md) 另列环境、版本和逐题输出。
+> 离线 CI 覆盖 Ubuntu Python 3.10 与 Windows Python 3.13。原单卡基线使用 RTX 4060 Laptop 8GB（驱动 560.94、Python 3.10.20、`torch 2.6.0+cu124`、`transformers 4.57.6`）；新增 [RTX 5060 Ti 16GB 与 Windows CPU 对照](./experiments/single_gpu/README.md) 另列环境、版本与实测日期。各批次实验的执行日期以对应归档记录为准。
 
 ---
 
@@ -36,46 +36,45 @@
 | **Extra11（多模态安全与防注入）** | ✅ | ✅ | — | ✅ | — | RTX 4060 已跑通 6 题同模板合成图像间接注入（无防护 `6/6` 被攻破 → 系统隔离 `0/6` 被攻破、`6/6` 答对）与首 token 二选一探针，单一模板，未运行完整 VCD |
 | **Extra12（GUI Agent 与具身智能 VLA）** | ✅ | ✅ | — | ✅ | — | RTX 4060 已跑通 单张合成截图 6 控件桌面 GUI Grounding（`Mean IoU=0.5625`、`Acc@0.5=83.3%`、中心命中 `100%`） |
 | **[六张小票跨章实验](./projects/RECEIPT_LAB.md)** | ✅ | ✅ | ✅ 本机 | ✅ | — | 保留零依赖手工反例。另测 4B 基座和合并权重，均为 4/6，缺行两题均错 |
+| **[跨章对照：从找页到回答](./projects/evidence_lab/README.md)** | ✅ | ✅ | — | ✅ | — | 2027-01-01 RTX 5060 Ti 16GB 实测，覆盖检索、阅读、切块、计算、剪枝、缓存与视频正倒序（[复跑说明](./projects/evidence_lab/REPRODUCE.md) · [回归测试](./tests/test_evidence_lab.py)）。沿用合成数据且严格口径变更，不可与旧版直接排名 |
 | **[旗舰项目：文档问答多路线](./projects/docqa_flagship/README.md)** | ✅ | ✅ | ✅ 本机及跨机 | ✅ | — | [8GB 路线](./projects/docqa_flagship/QUICKSTART_8GB.md)、[16GB 双模型五路线](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#docqa)和 [两套 PDF 共 100 条答案](./projects/docqa_flagship/README.md#pdf-4b)。24GB 和云端待验 |
 
-### 跨章对照实验（RTX 5060 Ti 16GB，2027-01-01）
+### 主要单卡实验证据入口（详细数字以各实验归档为准）
 
-[实验讲义](./projects/evidence_lab/README.md) · [环境与复跑](./projects/evidence_lab/REPRODUCE.md) · [离线回归测试](./tests/test_evidence_lab.py)
-
-Qwen3-VL-Embedding-2B 与 Qwen3.5-2B 分阶段运行。两轮独立进程产生的检索、问答、剪枝、切块、视频、计算计划与缓存 7 份记录逐字节一致。图块投影另测两轮，比较数值差与计时分布。文档题沿用原有合成数据，跨页标注、候选库与严格匹配口径有变化，不能与早先结果直接排名。
-
-### 旗舰项目 8GB 单卡实验台账（`Qwen/Qwen3-VL-2B-Instruct`，RTX 4060 8GB，2026-12-08）
-
-| 实验集 | 规模 | 输入预算 | 实测结果（`full_page` / `auto_crop` / `real_ocr`） | 原始结果归档 |
-| --- | --- | --- | --- | --- |
-| PNG 回归集 `v1.1.0` | 16 题 / 10 页 | `real_ocr` 加 `1280px` + 逐页 `900` 字符（另含 `crop_zoom` 93.8% / `ocr_assist` 100%） | `87.5%` / `93.8%` / `75.0%`（OOM `2→0`，峰值显存 `5056 MiB`） | `docs/projects/docqa_flagship/results/rtx4060_qwen3_vl_2b_v1.1/` |
-| PDF 扩展集 `v1.0.0` | 12 题 / 4 PDF | 150 DPI · `1280px` · 逐页 `900` 字符 | `25.0%` / `33.3%` / `58.3%`（显存 `5460 / 6666 / 6792 MiB`） | `docs/projects/docqa_flagship/results/rtx4060_qwen3_vl_2b_pdf_ext/` |
-| PDF 冻结留出集 `v1.0.0` | 8 题 / 3 PDF | 150 DPI · `1280px` · 逐页 `900` 字符 | `25.0%` / `50.0%` / `50.0%`（显存 `5312 / 6864 / 6646 MiB`） | `docs/projects/docqa_flagship/results/rtx4060_qwen3_vl_2b_pdf_holdout/` |
+| 实验入口 | 实测硬件与日期 | 覆盖范围 | 原始归档位置 |
+| --- | --- | --- | --- |
+| [DocQA 8GB 路线](./projects/docqa_flagship/QUICKSTART_8GB.md) | RTX 4060 8GB（2026-12-08） | PNG v1.1.0 五路线、PDF 扩展集与留出集三路线、Transformers HTTP 压测 | [DocQA 旗舰 README](./projects/docqa_flagship/README.md) |
+| [16GB 单卡 vLLM 与双模型对照](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md) | RTX 5060 Ti 16GB（2026-12-31） | 2B/4B 五路线、PDF 分辨率对照、vLLM 并发压测与原生模型对比 | [16GB 专项记录](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md) |
+| [16GB 跨章对照与多模态扩展](./projects/evidence_lab/README.md) | RTX 5060 Ti 16GB（2027-01-01） | 视觉检索、证据干预、切块、计算、剪枝、混合缓存、视频与语音/生成实验 | [单卡扩展实测总览](./experiments/single_gpu/README.md) |
 
 ---
 
 ## 二、发版前复测入口
 
-发版前运行统一复测脚本，自动执行文档链接、全量离线单测、格式校验及可选单卡 GPU 冒烟：
+离线测试、文档校验与可选单卡 GPU 冒烟的完整说明见 [贡献指南](../CONTRIBUTING.md)。发版前在仓库根目录运行：
 
 ```bash
-python scripts/release_preflight.py --gpu-smoke --report output/release_preflight.json
+python scripts/release_preflight.py --docqa-smoke --gpu-smoke --report output/release_preflight.json
 ```
 
 ---
 
 ## 三、主流配方兼容矩阵（维护主线）
 
-| 模型主线 | 推荐后端 | 目标硬件 | 核心依赖基线 | 验证状态 | 备注 |
+> 下表标注的“已实测硬件”仅表示作者已完成验证的设备，不等同于该模型的最低显存下限；标为“待验”的配置尚未独立实跑。
+
+| 模型主线 | 推荐后端 | 已实测硬件 / 目标范围 | 核心依赖基线 | 验证状态 | 备注 |
 | --- | --- | --- | --- | --- | --- |
-| `Qwen/Qwen3-VL-2B-Instruct` | `Transformers`（BF16） | 单卡 8GB+（Windows / Linux） | `torch 2.6.0+cu124`, `transformers 4.57.6` | ✅ 2026-12-07 RTX 4060 实测通过 | 第 5 章推理与早期 P0 三路线记录为 4.3 GiB，含高分辨率页面的 v1.1.0 请查[分路线实测表](./projects/docqa_flagship/README.md#ocr-paired-replay) |
-| `Qwen/Qwen3-VL-4B-Instruct` | `Transformers` / `vLLM` / `ms-swift` | 16GB 实测，24GB 待验 | `torch 2.9.1+cu128`、`transformers 4.57.6` | ✅ [16GB 各环节](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) | 实测仅覆盖列出的输入预算和版本 |
-| `Qwen/Qwen3-VL-8B-Instruct` | Transformers / PEFT / bitsandbytes | 16GB，文本线性层 NF4 | `torch 2.9.1+cu128`、`transformers 4.57.6`、`bitsandbytes 0.49.1` | ✅ [3 步训练与重载](./experiments/single_gpu/extended/nf4_8b.json) | 短样本，峰值分配 8.82 GiB，未验证 8B 全精度训练 |
-| `OpenGVLab/InternVL3_5-4B-HF` | `Transformers` / `LMDeploy` / `vLLM` | 16GB 实测，24GB 待验 | `transformers 4.57.6` | ✅ [16GB 原生推理](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native) | 仅测 Transformers 单图，其他后端待验 |
-| `google/gemma-3-4b-it` | `Transformers` / `vLLM` | 单卡 24GB（BF16） | `transformers>=4.57.0` | 🚧 待实跑回填 | 128K 长上下文备选 |
+| `Qwen/Qwen3-VL-2B-Instruct` | `Transformers`（BF16） | 8GB 已实测（Windows / Linux） | `torch 2.6.0+cu124`, `transformers 4.57.6` | ✅ 2026-12-07 RTX 4060 实测通过 | 第 5 章推理与早期 P0 三路线记录为 4.3 GiB，含高分辨率页面的 v1.1.0 请查[分路线实测表](./projects/docqa_flagship/README.md#ocr-paired-replay) |
+| `Qwen/Qwen3-VL-4B-Instruct` | `Transformers` / `vLLM` / `ms-swift` | 16GB 已实测，24GB 待验 | `torch 2.9.1+cu128`、`transformers 4.57.6` | ✅ [16GB 各环节](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) | 实测仅覆盖列出的输入预算和版本 |
+| `Qwen/Qwen3-VL-8B-Instruct` | Transformers / PEFT / bitsandbytes | 16GB 已实测（文本线性层 NF4） | `torch 2.9.1+cu128`、`transformers 4.57.6`、`bitsandbytes 0.49.1` | ✅ [3 步训练与重载](./experiments/single_gpu/extended/nf4_8b.json) | 短样本，峰值分配 8.82 GiB，未验证 8B 全精度训练 |
+| `Qwen/Qwen3.5-2B` | `Transformers` | 16GB 已实测（8GB 未独立实测） | 见 [跨章复跑说明](./projects/evidence_lab/REPRODUCE.md) | ✅ [2027-01-01 跨章对照](./projects/evidence_lab/README.md) | 覆盖文档阅读、视觉干预、动态缓存与原生视频正倒序 |
+| `Qwen/Qwen3-VL-Embedding-2B` | `Transformers` | 16GB 已实测（8GB 未独立实测） | 见 [跨章复跑说明](./projects/evidence_lab/REPRODUCE.md) | ✅ [2027-01-01 视觉检索](./projects/evidence_lab/README.md#retrieve) | 覆盖共享页库原问与改问检索对照 |
+| `OpenGVLab/InternVL3_5-4B-HF` | `Transformers` / `LMDeploy` / `vLLM` | 16GB 已实测，24GB 待验 | `transformers 4.57.6` | ✅ [16GB 原生推理](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native) | 仅测 Transformers 单图，其他后端待验 |
+| `google/gemma-3-4b-it` | `Transformers` / `vLLM` | 24GB 待验（BF16） | `transformers>=4.57.0` | 🚧 待实跑回填 | 128K 长上下文备选 |
 
 欢迎通过 GitHub **「复现报告」Issue 模板**提交你的单卡/多卡或 API 实测结果，审核后同步更新本矩阵并署名致谢。
 
 ## 导航
 
-- [前言](./前言.md) | [旗舰文档问答项目](./projects/docqa_flagship/README.md) | [可离线本地实验讲义](./projects/OFFLINE_LAB_MANUAL.md) | [毕业项目模板](./projects/CAPSTONE_TEMPLATE.md)
+- [前言](./前言.md) | [旗舰文档问答项目](./projects/docqa_flagship/README.md) | [本地实验验收清单](./projects/OFFLINE_LAB_MANUAL.md) | [毕业项目模板](./projects/CAPSTONE_TEMPLATE.md)

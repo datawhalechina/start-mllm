@@ -1,12 +1,12 @@
 # 阅读目录
 
-建议先读[前言](./前言.md)选定自己的学习路线，再按下方顺序进入对应模块；项目介绍与开发检查见[仓库 README](https://github.com/datawhalechina/start-mllm/blob/main/README.md)。
+本页为全书完整章节索引；选学习路线见[前言](./前言.md)，项目介绍见[仓库 README](https://github.com/datawhalechina/start-mllm/blob/main/README.md)。
 
-## 入门导航（先选路线，再按需查阅）
+## 入门导航
 
 | 分册 | 入口 | 定位 |
 | --- | --- | --- |
-| 前言 | [全书导读与选路指南](./前言.md) | 四条学习路线与工具页分工 |
+| 前言 | [全书导读与选路指南](./前言.md) | 四条学习路线、设备分流与跳读建议 |
 | 术语表 | [术语速查](./术语表.md) | 全书高频术语与缩写 |
 
 ## 基础篇（00～09，只有 Python 基础从这里起步）
@@ -65,7 +65,7 @@
 | --- | --- | --- |
 | 零依赖热身 | [六张小票跨章实验](./projects/RECEIPT_LAB.md) | 5 分钟纯标准库受控实验，串联对齐、监督位置与逐题评测 |
 | 跨章对照 | [从找页到回答](./projects/evidence_lab/README.md) | 复算 20 道文档题、6 对视频、两种检索问法、切块、剪枝与混合缓存 |
-| 旗舰项目 | [DocQA 多模态文档问答五路线评测](./projects/docqa_flagship/README.md) | v1.1.0 + PDF 留出集、逐题归档复算、HTTP 压测与 [8GB 单卡快速启动](./projects/docqa_flagship/QUICKSTART_8GB.md) |
-| 离线实验讲义 | [离线实验讲义（DocQA + MiniLLaVA）](./projects/OFFLINE_LAB_MANUAL.md) | 前置条件、执行步骤、预期输出与验收清单 |
+| 旗舰项目 | [DocQA 多模态文档问答评测](./projects/docqa_flagship/README.md) | PNG 五路线与 PDF 三路线评测、[8GB 快速启动](./projects/docqa_flagship/QUICKSTART_8GB.md) 与 [16GB 部署与实测](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md) |
+| 本地验收清单 | [本地实验验收清单](./projects/OFFLINE_LAB_MANUAL.md) | 离线热身、单卡文档问答、HTTP 压测与 MiniLLaVA 复现包验收核对 |
 | 毕业验收模板 | [毕业项目模板与三条验收路线](./projects/CAPSTONE_TEMPLATE.md) | 无 GPU / 单卡 / 模型实现三条路线与项目提交模板 |
 | 验证与兼容矩阵 | [全书验证状态与配方兼容矩阵](./VERIFICATION_MATRIX.md) | 正文 / 离线 / API / 单卡 / 多卡五级验证状态与实测口径 |
