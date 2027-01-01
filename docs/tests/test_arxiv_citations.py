@@ -199,11 +199,12 @@ class ArxivCitationAndDocTests(unittest.TestCase):
             pattern = "Extra08-*.md" if folder == "Extra-Chapter" else "*.md"
             path, = (DOCS / folder).glob(pattern)
             text = path.read_text(encoding="utf-8")
-            links = re.findall(r"\[Vision-R1[^\]]*\]\(https://arxiv.org/abs/([\d.]+)\)", text)
+            links = re.findall(r"\[Vision-R1[^\]]*\]\(https://arxiv.org/abs/([\d.]+)(?:v\d+)?\)", text)
             self.assertTrue(links)
             self.assertEqual(set(links), {"2503.06749"})
             self.assertIn("Huang 等，2025，[Vision-R1", text)
             if folder == "Extra-Chapter":
+                self.assertIn("https://arxiv.org/abs/2503.06749v4)", text)
                 self.assertIn("Vision-R1: Incentivizing Reasoning Capability in Multimodal Large Language Models", text)
 
     def test_all_arxiv_urls_use_verified_ids(self):

@@ -64,7 +64,7 @@ $$A_i = \frac{r_i - \text{mean}(\{r_1,\dots,r_G\})}{\text{std}(\{r_1,\dots,r_G\}
 | --- | --- | --- |
 | **简单题过思考** | 一道只需读出发票总额的简单题，模型输出 800 token 自我怀疑，延迟飙升 $10\times$ | 区分“快思考（Instruct）”与“慢思考（Thinking）”路由；或加长度惩罚 |
 | **视觉漂移幻觉** | 长 `<think>` 中把原图 `6` 逐步改写成 `5` | 强制在 `<think>` 第一步先做“视觉事实抄录”，高难图改走 `auto_crop` 工具回看 |
-| **小模型冷启动塌缩** | 2B～4B 小模型直接上纯 RL 往往格式混乱、探索不出正确轨迹 | 先用少量高质量图文 CoT 做 **Cold-Start SFT**（参考 [Vision-R1](https://arxiv.org/abs/2503.06749)），再进 GRPO |
+| **有效奖励稀少** | 同一问题的候选全部格式错误，组内无法区分优劣 | 可先做冷启动 SFT，再用 GRPO。Huang 等的 [Vision-R1](https://arxiv.org/abs/2503.06749) 用约 20 万条多模态推理数据冷启动，随后在 1 万条多模态数学数据上训练。小模型上需另测有效组比例 |
 
 ---
 
@@ -159,7 +159,7 @@ python docs/Extra-Chapter/code/rlvr_minillava_control.py output/rlvr-study --mea
 
 1. Shao 等，2024，[DeepSeekMath: Pushing the Limits of Mathematical Reasoning in Open Language Models](https://arxiv.org/abs/2402.03300)（GRPO 组相对策略优化算法来源）。
 2. DeepSeek-AI，2025，[DeepSeek-R1: Incentivizing Reasoning Capability in LLMs via Reinforcement Learning](https://arxiv.org/abs/2501.12948)（RLVR 可验证奖励强化学习与冷启动 SFT + RL 范式）。
-3. Huang 等，2025，[Vision-R1: Incentivizing Reasoning Capability in Multimodal Large Language Models](https://arxiv.org/abs/2503.06749)（面向多模态大模型的冷启动与 GRPO 推理强化学习）。
+3. Huang 等，2025，[Vision-R1: Incentivizing Reasoning Capability in Multimodal Large Language Models](https://arxiv.org/abs/2503.06749v4)（见 v4 摘要中的冷启动数据和 GRPO 训练设置）。
 4. Lu 等，2023，[MathVista: Evaluating Mathematical Reasoning of Foundation Models in Visual Contexts](https://arxiv.org/abs/2310.02255)（视觉数学推理核心基准）。
 5. Yue 等，2024，[MMMU-Pro: A More Robust Multi-discipline Multimodal Understanding Benchmark](https://arxiv.org/abs/2409.02813)（抗纯文本捷径的高难度多学科多模态推理基准）。
 6. Guan 等，2023，[HallusionBench: An Advanced Diagnostic Suite for Entangled Language Hallucination and Visual Illusion in Large Vision-Language Models](https://arxiv.org/abs/2310.14566)（语言先验压倒视觉事实的诊断基准）。
