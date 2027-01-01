@@ -475,6 +475,38 @@ class DocQAFlagshipTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "empty dataset"):
                 bench_mod.run_benchmark(empty, route="full_page", output_path=Path(tmp)/"out", dry_run=True)
 
+    def test_main_exit_code_matrix(self):
+        import io
+
+        cases = [
+            # (ok, errors, accuracy, extra_flags, expected_exit)
+            (10, 0, 0.0, [], 0),
+            (10, 0, 0.8, [], 0),
+            (8, 2, 0.6, [], 0),
+            (8, 2, 0.6, ["--fail-on-error"], 1),
+            (0, 10, 0.0, [], 1),
+            (0, 10, 0.0, ["--fail-on-error"], 1),
+            (9, 1, 0.9, ["--dry-run"], 1),
+        ]
+        for ok, errors, acc, flags, expected in cases:
+            summary = {
+                "route": "full_page",
+                "dry_run": "--dry-run" in flags,
+                "total": ok + errors,
+                "ok": ok,
+                "errors": errors,
+                "accuracy": acc,
+                "p50_ms": 10.0 if ok else None,
+                "p95_ms": 12.0 if ok else None,
+                "by_category": {},
+            }
+            with self.subTest(ok=ok, errors=errors, acc=acc, flags=flags):
+                with patch.object(bench_mod, "run_benchmark", return_value=summary), \
+                        patch.object(sys, "argv", ["run_docqa_benchmark.py", *flags]), \
+                        patch("sys.stdout", io.StringIO()), \
+                        patch("sys.stderr", io.StringIO()):
+                    self.assertEqual(bench_mod.main(), expected)
+
     def test_generation_limit_and_eos(self):
         import serve_transformers_http as srv
 

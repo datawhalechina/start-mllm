@@ -731,7 +731,7 @@ def main() -> int:
     parser.add_argument("--overwrite", action="store_true", help="允许替换已有结果，仍保护输入数据与图片")
     parser.add_argument("--max-tokens", type=int, default=256, help="每次生成的 token 上限，定位与回答分别计算")
     parser.add_argument("--dry-run", action="store_true", help="离线冒烟校验，不调用真实接口（任一样本报错则返回非零退出码）")
-    parser.add_argument("--fail-on-error", action="store_true", help="任一样本出现 error 时返回退出码 1")
+    parser.add_argument("--fail-on-error", action="store_true", help="任一样本出现 error 时返回退出码 1（全部失败默认返回 1）")
     parser.add_argument("--compare", nargs="+", type=Path, default=None, help="按唯一 id 对比同一评测集的多个结果 JSONL，首个文件为基线")
     parser.add_argument("--backend", choices=("openai", "transformers"), default="openai", help="推理后端：openai（API/vLLM）或 transformers（本地单卡）")
     parser.add_argument("--max-ocr-chars", type=int, default=900, help="real_ocr 筛选后逐页最大字符预算（0 表示不限）")
@@ -780,7 +780,7 @@ def main() -> int:
     print(format_compare_markdown([summary]))
     if summary.get("peak_vram_mb") is not None:
         print(f"Peak CUDA allocated VRAM: {summary['peak_vram_mb']} MiB")
-    if (args.dry_run or args.fail_on_error) and summary.get("errors", 0) > 0:
+    if summary.get("ok", 0) == 0 or ((args.dry_run or args.fail_on_error) and summary.get("errors", 0) > 0):
         print(f"ERROR: {summary['errors']} sample(s) failed during benchmark.", file=sys.stderr)
         return 1
     return 0
