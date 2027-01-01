@@ -15,11 +15,11 @@ jobs:
       matrix:
         include:
           - os: ubuntu-latest
-            python: '3.10'
+            python: '3.12'
           - os: windows-latest
             python: '3.13'
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 10
+    timeout-minutes: 20
     env:
       PYTHONUTF8: '1'
     steps:
@@ -42,3 +42,26 @@ jobs:
       # The first parent of a pull_request merge commit is the base branch.
       - name: Check committed whitespace
         run: git diff --check HEAD~1 HEAD
+      - name: Select CPU examples
+        if: runner.os == 'Linux'
+        id: examples
+        shell: bash
+        run: |
+          # PR checkout 是合并结果，第一父提交是这次比较的基线。
+          if [[ "$GITHUB_EVENT_NAME" == push ]] || ! git diff --quiet HEAD^ HEAD -- \
+            .github/workflows scripts docs/*.py docs/tests docs/chapter{4,5,6,9,11,12} \
+            docs/projects/docqa_flagship docs/Extra-Chapter/code; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Verify CPU training, export and local API examples
+        if: steps.examples.outputs.run == 'true'
+        env:
+          OMP_NUM_THREADS: '2'
+          MKL_NUM_THREADS: '2'
+          HF_HUB_OFFLINE: '1'
+        run: |
+          python -m pip install torch==2.9.1 torchvision==0.24.1 --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r docs/chapter11/code/requirements-export.txt -r docs/chapter5/code/requirements-api.txt
+          python -m pip check
+          python scripts/check_cpu_examples.py
+          python -m torch.distributed.run --standalone --nproc-per-node=2 docs/chapter12/code/fsdp_parity.py --device cpu
