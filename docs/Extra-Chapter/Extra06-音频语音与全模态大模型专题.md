@@ -189,6 +189,12 @@ python docs/Extra-Chapter/code/word_levels.py output/words --device cuda \
 
 若人工稿答对、ASR 把“两”听成“一”，先记数字识别错误。若两份转写一致但答案都错，优先查问法和推理。要测音色、重叠或先后关系，另造**转写相同、声音线索不同**的成对样本。读 [Whisper 的 transcribe](https://github.com/openai/whisper/blob/main/whisper/transcribe.py) 时找到分段时间戳，并区分模型估计和人工对齐。
 
+### 什么时候应该停说？
+
+把“嗯，我在听”和“等等，我要改地址”插在同一时刻。前者通常允许系统继续，后者要求系统让出话轮。记录用户插话开始、模型发出停止决定、最后一帧声音播放完毕三个时刻。模型反应时间与播放缓冲拖尾分开统计，再比较应停未停与误停比例。现有流式交付记录还无法回答这两个问题。
+
+[MiniCPM-o 4.5 技术报告](https://arxiv.org/abs/2604.27393)介绍全双工交互，[Known in Latent, Lost in Decoding](https://arxiv.org/abs/2612.07578)研究内部状态与实际话轮行为的差距。[MiniCPM-o 5.5 模型卡](https://huggingface.co/openbmb/MiniCPM-o-5_5)进一步描述工具调用与音视频流的时分复用。增加工具后还需检查旧请求在用户改口后是否继续执行。这些属于待测设计。
+
 ---
 
 ## 六、章末练习

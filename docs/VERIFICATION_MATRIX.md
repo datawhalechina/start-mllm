@@ -15,7 +15,7 @@
 | **基础篇 00～09** | ✅ | ✅ | — | — | — | 全部 10 个纯标准库/CPU 脚本纳入 `test_foundation_labs.py` |
 | **第一章 概览** | ✅ | ✅ | — | — | — | 理论导读与概念地图 |
 | **第二章 视觉编码与对齐** | ✅ | ✅ | — | ✅ | — | `clip_alignment_toy.py` 与真实 CLIP 均已跑通。[五图五句](./experiments/single_gpu/clip_gpu.json) 可复算余弦、logit 和重复候选后的分数 |
-| **第三章 多模态生成架构** | ✅ | ✅ | — | — | — | 原理推导与主流架构速查 |
+| **第三章 多模态生成架构** | ✅ | ✅ | — | ✅ | — | [Qwen3.5-2B 动态缓存](./projects/evidence_lab/README.md#cache)检查 512、2048、8192 个位置的 KV、卷积与递归状态 |
 | **第四章 数据、训练与微调** | ✅ | ✅ | — | ✅ | — | 5060 Ti 上 [2B](./experiments/single_gpu/lora_excerpt.txt) 与 [4B](./experiments/single_gpu/lora_4b_excerpt.txt) 各做 9 次更新，探针重载最大误差均为 0。4B 开启梯度检查点 |
 | **第五章 跑通第一个 VLM** | ✅ | ✅ | ✅ 本机及跨机 | ✅ | — | [三种原生模型](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native)与 [8192 上下文](./chapter5/第五章%20动手跑通你的第一个%20VLM.md#context-8192)。7442 token 读图、超限拒绝、流式截断均实测。云端待验 |
 | **第六章 评测与工程选型** | ✅ | ✅ | ✅ 本机及跨机 | ✅ | — | [OCRBench v1 两轮全量各 1000 题](./chapter6/第六章%20评测体系与工程选型.md#ocrbench-v1)和 [VLMEvalKit 选项解析](./chapter6/第六章%20评测体系与工程选型.md#rotated-mcq)。云端待验 |
@@ -25,18 +25,24 @@
 | **第十章 开源生态与项目路线** | ✅ | ✅ | — | — | — | 五大方向生态地图与三档实战选题 |
 | **第十一章 手写 ViT/CLIP/MiniLLaVA** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通合成集 + **CIFAR-10 自然图像**（`124.1s`，`acc=27.7%`）+ **HF 标准导出重载（`max_diff=0`）**；另含 [训练回归测试](./chapter11/code/tests/test_minillava_repro.py) 与 CPU Notebook 续训复核（留出损失 `0.0165 → 0.0109`） |
 | **第十二章 复现与多卡分布式** | ✅ | ✅ | — | ✅ | 🚧 | [单卡重载](./experiments/single_gpu/mini_reload.txt)、CPU 双进程 DDP 和 [FSDP2 参数、动量与数值对照](./chapter12/第十二章%20经典模型复现与多卡分布式训练.md#fsdp-parity)已测。NCCL 仅测单进程，多 GPU DeepSpeed/FSDP 待验 |
-| **Extra01～03（OCR/多图/长图）** | ✅ | ✅ | — | — | — | 策略拆解、Prompt 与切块代码已补齐 |
+| **Extra01～03（OCR/多图/长图）** | ✅ | ✅ | — | ✅ | — | 5060 Ti [20 题图文与倒序](./projects/evidence_lab/README.md#read)、[16 题原图与切块](./projects/evidence_lab/README.md#tiles)。合成表单，未测真实长网页 |
 | **Extra04（单卡配方）** | ✅ | ✅ | ✅ 本机 | ✅ | — | [16GB 单卡](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb)已测 4B 的 ms-swift LoRA、适配器重载、合并和 vLLM 部署。另测 [8B NF4 训练与新进程重载](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b)。24GB 配方待验 |
-| **Extra05（视频理解）** | ✅ | ✅ | — | ✅ | — | RTX 4060 8GB 已跑通 2f/4f/8f 合成多图采样对照（`2/4 → 4/4 → 4/4`） |
+| **Extra05（视频理解）** | ✅ | ✅ | — | ✅ | — | 4060 的 2f/4f/8f 合成多图采样对照（`2/4 → 4/4 → 4/4`）。5060 Ti [原生视频正倒序](./projects/evidence_lab/README.md#order)成对正确 6/6，未测长视频 |
 | **Extra06 音频与全模态** | ✅ | ✅ | — | ✅ | — | 3 段输入 × 3 档信噪条件，另测[音量交换](./Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#word-levels)、[单词与整句流式交付](./experiments/single_gpu/speech/README.md)，10 组共 30 条输出均有回听记录。未测真人语气、设备出声与打断 |
 | **Extra07 统一理解与生成** | ✅ | ✅ | — | ✅ | — | 二维流匹配已跑 [CPU](./experiments/single_gpu/flow_cpu.json) 与 [GPU](./experiments/single_gpu/flow_gpu.json)。[潜变量对照](./Extra-Chapter/Extra07-统一理解与生成及视觉生成专题.md#condition-probe)做了 1 和 10 步。[10 和 50 步逐图复核](./experiments/single_gpu/visual/README.md)各有 1/5 同时满足改动与保留要求，单图单种子 |
 | **Extra08（多模态推理与 RLVR）** | ✅ | ✅ | — | ✅ | — | 离线 GRPO/IoU Notebook 已验；RTX 4060 已跑通 Direct vs Visual CoT vs Crop 对照（不同生成上限，裁剪使用标注框，未训练 RLVR） |
-| **Extra09（多模态 RAG 与视觉检索）** | ✅ | ✅ | — | ✅ | — | 离线 MaxSim Notebook 已验；RTX 4060 已跑通 BM25 (`91.7%`) vs 单向量 (`8.3%`) vs 多向量 MaxSim (`33.3%`) |
-| **Extra10（量化与视觉 Token 剪枝）** | ✅ | ✅ | — | ✅ | — | 4060 输入缩放 1280/768/512px，另有 [5060 Ti 的 4B NF4 训练与重载](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-run)。AWQ 和实际剪枝对照待验 |
+| **Extra09（多模态 RAG 与视觉检索）** | ✅ | ✅ | — | ✅ | — | 离线 MaxSim 与 4060 的 BM25（91.7%）、单向量（8.3%）、MaxSim（33.3%）。另有 [5060 Ti 共享页库](./projects/evidence_lab/README.md#retrieve)的 20 道原问与改问、图文阅读及拒答 |
+| **Extra10（量化与视觉 Token 剪枝）** | ✅ | ✅ | — | ✅ | — | 4060 输入缩放，5060 Ti [4B NF4](./Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-run)与[视觉位置减半](./projects/evidence_lab/README.md#prune)。剪枝已测 NLL，AWQ、FastV、ToMe 与剪枝后自由生成待验 |
 | **Extra11（多模态安全与防注入）** | ✅ | ✅ | — | ✅ | — | RTX 4060 已跑通 6 题同模板合成图像间接注入（无防护 `6/6` 被攻破 → 系统隔离 `0/6` 被攻破、`6/6` 答对）与首 token 二选一探针，单一模板，未运行完整 VCD |
 | **Extra12（GUI Agent 与具身智能 VLA）** | ✅ | ✅ | — | ✅ | — | RTX 4060 已跑通 单张合成截图 6 控件桌面 GUI Grounding（`Mean IoU=0.5625`、`Acc@0.5=83.3%`、中心命中 `100%`） |
 | **[六张小票跨章实验](./projects/RECEIPT_LAB.md)** | ✅ | ✅ | ✅ 本机 | ✅ | — | 保留零依赖手工反例。另测 4B 基座和合并权重，均为 4/6，缺行两题均错 |
 | **[旗舰项目：文档问答多路线](./projects/docqa_flagship/README.md)** | ✅ | ✅ | ✅ 本机及跨机 | ✅ | — | [8GB 路线](./projects/docqa_flagship/QUICKSTART_8GB.md)、[16GB 双模型五路线](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md#docqa)和 [两套 PDF 共 100 条答案](./projects/docqa_flagship/README.md#pdf-4b)。24GB 和云端待验 |
+
+### 跨章对照实验（RTX 5060 Ti 16GB，2027-01-01）
+
+[实验讲义](./projects/evidence_lab/README.md) · [环境与复跑](./projects/evidence_lab/REPRODUCE.md) · [离线回归测试](./tests/test_evidence_lab.py)
+
+Qwen3-VL-Embedding-2B 与 Qwen3.5-2B 分阶段运行。两轮独立进程产生的检索、问答、剪枝、切块、视频、计算计划与缓存 7 份记录逐字节一致。图块投影另测两轮，比较数值差与计时分布。文档题沿用原有合成数据，跨页标注、候选库与严格匹配口径有变化，不能与早先结果直接排名。
 
 ### 旗舰项目 8GB 单卡实验台账（`Qwen/Qwen3-VL-2B-Instruct`，RTX 4060 8GB，2026-12-08）
 

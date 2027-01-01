@@ -52,8 +52,10 @@
   - [Extra12 GUI Agent 与具身 VLA](/Extra-Chapter/Extra12-GUI-Agent与具身智能VLA专题.md)
 
 - <strong>实战项目与验收</strong>
+  - [全书实验地图与近期论文](/实验地图.md)
   - [零依赖热身 · 六张小票实验](/projects/RECEIPT_LAB.md)
   - [旗舰项目 · DocQA 五路线评测](/projects/docqa_flagship/README.md)
+  - [从找页到回答 · 证据对照实验](/projects/evidence_lab/README.md)
   - [离线实验讲义（DocQA + MiniLLaVA）](/projects/OFFLINE_LAB_MANUAL.md)
   - [毕业项目模板与验收路线](/projects/CAPSTONE_TEMPLATE.md)
   - [全书验证状态与兼容矩阵](/VERIFICATION_MATRIX.md)

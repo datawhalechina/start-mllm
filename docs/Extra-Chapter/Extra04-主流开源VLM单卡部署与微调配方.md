@@ -175,6 +175,10 @@ python docs/chapter6/code/summarize_eval_results.py eval_results.jsonl
 
 第二轮再单独改变分辨率。若同时换了模型、量化和图片尺寸，表里只能比较整套配置。参考 [self-llm](https://github.com/datawhalechina/self-llm) 的环境与推理步骤拆分方式，给每份结果附上可重建的版本清单和原始命令。
 
+### 从模型名到可执行的显存估算
+
+读 [Qwen4-35B-A3B 的模型说明](https://huggingface.co/Qwen/Qwen4-35B-A3B)时，把单步激活参数、需要常驻的专家、额外嵌入和多 token 预测模块分开。能否装下还取决于权重精度、量化元数据和卸载策略。可以先在小模型上[读取缓存张量](../projects/evidence_lab/README.md#cache)，再为新架构重做估算。本书没有在 16GB 上部署该 Qwen4 模型。
+
 ## 四、章末练习
 
 1. 在 24GB 单卡上微调 4B～8B VLM 时，为什么通常先冻结视觉编码器、只对 LLM 线性层加 LoRA，并在验证集收益明确后再考虑解冻连接器或视觉塔？

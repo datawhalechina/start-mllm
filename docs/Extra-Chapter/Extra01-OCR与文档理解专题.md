@@ -237,6 +237,10 @@ def verify_receipt_math(data: dict) -> bool:
 
 读 [OCRBench](https://arxiv.org/abs/2305.07895) 时区分文字识别与关键信息抽取。读 [Donut](https://arxiv.org/abs/2111.15664) 时想一想，省掉外部 OCR 后，上述哪一步需要另设中间检查？
 
+### 区分字符识别和输出约定
+
+对同两张检索页，分别给阅读器 OCR、图片、图和 OCR。[两组同分输出](../projects/evidence_lab/README.md#read)里有一题多写了标签，另一题读错了编号。前者可以研究结构化输出，后者要回到像素或 OCR 候选上。换用 [PaddleOCR-VL-1.6](https://huggingface.co/PaddlePaddle/PaddleOCR-VL-1.6) 时，记清是整页解析流水线还是给定区域的识别，分别验收区域召回和框内字符错误率。
+
 ## 十、章末练习
 
 1. 解释为什么 OCR 和文档理解不是同一件事。

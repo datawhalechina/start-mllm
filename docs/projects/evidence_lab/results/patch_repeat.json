@@ -1,0 +1,46 @@
+{
+  "input_shape": [
+    2944,
+    3,
+    2,
+    16,
+    16
+  ],
+  "output_shape": [
+    2944,
+    1024
+  ],
+  "default_ms": [
+    9432.1734,
+    9461.9108,
+    9459.005
+  ],
+  "linear": {
+    "ms": [
+      0.2698,
+      0.2432,
+      0.2411
+    ],
+    "unequal": 1550,
+    "max_abs": 0.015625,
+    "mean_abs": 2.030680263942486e-07
+  },
+  "channels_last": {
+    "ms": [
+      2.8838,
+      2.8351,
+      2.8195
+    ],
+    "unequal": 979614,
+    "max_abs": 0.03125,
+    "mean_abs": 0.0005067068268544972
+  },
+  "cpu_double_max_abs": 0.0,
+  "model": "Qwen/Qwen3.5-2B",
+  "revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "page": "D7P1",
+  "sha256": "dbcb11803fea45b809a3137b5a55d7494913aea396ce29adbc148426220e6353",
+  "gpu": "NVIDIA GeForce RTX 5060 Ti",
+  "torch": "2.9.1+cu128",
+  "cudnn": 91002
+}
