@@ -191,6 +191,12 @@ def parse_and_validate_receipt(raw_text: str) -> tuple[dict | None, str]:
 
 可以用固定返回值和延时模拟回调，无需调用真实模型。先在单会话复现，再开两个独立会话检查状态是否互相污染。
 
+### 在界面上区分拒答、截断和正常返回
+
+离线回放[回答记录](../projects/evidence_lab/results/answers.jsonl)中 `pdf-ext-003` 的空输入。模型给出一长串数字却未生成结束标记。假如应用只检查答案能否转换成数字，就会把截断的内容交给下一步。
+
+为 Demo 设计三个状态。先判断服务是否正常结束，再判断模型是否明确报告缺少证据，最后才校验业务字段。用 `python docs/projects/evidence_lab/score.py docs/projects/evidence_lab/results --case pdf-ext-003` 核对 `empty` 一行。实际接入流式接口时还需单独显示网络中断或客户端取消。
+
 ## 八、章末练习
 
 本节练习任务模板与结构化输出，并检查界面请求和第六章评测脚本是否使用相同配置。

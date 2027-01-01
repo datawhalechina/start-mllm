@@ -180,6 +180,8 @@
 ### 二、专题扩展与实战项目（按需选读）
 
 > 按问题查专题、原论文与开源源码，先看 [扩展阅读与源码导读](./docs/扩展阅读.md)。
+>
+> 想把章节串成一次实验，先看[全书实验地图](./docs/实验地图.md)。用 Python 复算 [20 道文档题和 6 对正倒序视频](./docs/projects/evidence_lab/README.md)，再按研究问题选择模型与论文。
 
 <table>
 <thead>
@@ -214,7 +216,7 @@
   <tr><td colspan="3"><strong>前沿扩展专题（Extra05～12）</strong></td></tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra05-视频理解大模型专题.md">Extra05 视频理解大模型</a></td>
-    <td valign="top">抽帧策略、M-RoPE 时空压缩与 8GB 单卡实测</td>
+    <td valign="top">8GB 多图抽帧对照、16GB 原生视频正倒序与时空位置编码</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
@@ -229,7 +231,7 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra08-多模态推理与RLVR强化学习专题.md">Extra08 多模态推理与 RLVR</a></td>
-    <td valign="top">Visual CoT、GRPO 可验证奖励、Notebook 与实测</td>
+    <td valign="top">Visual CoT 与裁剪推理实测，GRPO 奖励离线练习</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
@@ -239,7 +241,7 @@
   </tr>
   <tr>
     <td valign="top"><a href="./docs/Extra-Chapter/Extra10-推理量化与视觉Token剪枝专题.md">Extra10 量化与视觉 Token 剪枝</a></td>
-    <td valign="top">保护视觉塔量化铁律、ToMe/FastV 剪枝与实测</td>
+    <td valign="top">NF4、缩图与视觉 token 减半实测，FastV 和 ToMe 原理</td>
     <td align="center" valign="top">✅ 已完成</td>
   </tr>
   <tr>
@@ -262,6 +264,11 @@
     <td valign="top"><a href="./docs/projects/docqa_flagship/README.md">旗舰项目：DocQA 五路线评测</a></td>
     <td valign="top">双模型五路线、PDF 留出集与分辨率对照</td>
     <td align="center" valign="top">✅ 已完成</td>
+  </tr>
+  <tr>
+    <td valign="top"><a href="./docs/projects/evidence_lab/README.md">从找页到回答</a></td>
+    <td valign="top">改问检索、证据干预、切块、工具、剪枝、缓存与视频时序</td>
+    <td align="center" valign="top">✅ 单卡实测与离线复算</td>
   </tr>
   <tr>
     <td valign="top"><a href="./docs/projects/OFFLINE_LAB_MANUAL.md">离线实验讲义</a></td>

@@ -276,6 +276,12 @@ python -m unittest discover -s docs/chapter8/app -p "test_agent_workflow.py" -v
 
 用[缺行样例](../projects/RECEIPT_LAB.md)和第八章轨迹分别检查。把“工具调用成功”“找到证据”“最终答对”分成三列，工具报错也要保留。
 
+### 把一条跨页计算拆成四个可检验步骤
+
+在[四道跨页题](../projects/evidence_lab/README.md#tool)里，模型先把问题变成运算和单位。执行器再依次检查页对、读取唯一候选值、做十进制定点运算。保留每步的拒绝原因，有助于判断该修指令、检索还是 OCR。
+
+把 `ADD USD` 交给[计算函数](../projects/evidence_lab/calculator.py)，再故意送入 `USD ADD`、重复页、不同币种、同页两个候选值。错误输入应停止执行。即使格式合法，模型仍可能选错加减号，最终要与独立结果核对。
+
 ## 九、章末练习
 
 本节围绕感知错误、工具选择和失败处理整理工作流，并与第六章记录的失败模式对应。

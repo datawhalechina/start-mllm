@@ -57,6 +57,7 @@
 | 类型 | 入口 |
 | --- | --- |
 | 扩展阅读 | [按场景选专题与教材/论文/源码导读](./扩展阅读.md) |
+| 全书实验地图 | [按章节选择实验、近期模型和论文，查看尚缺哪些验证](./实验地图.md) |
 | Extra-Chapter | [专题目录（Extra01～Extra12）](./Extra-Chapter/README.md) |
 
 ## 实战项目与验收（由浅入深）
@@ -64,6 +65,7 @@
 | 模块 | 入口 | 说明 |
 | --- | --- | --- |
 | 零依赖热身 | [六张小票跨章实验](./projects/RECEIPT_LAB.md) | 5 分钟纯标准库受控实验，串联对齐、监督位置与逐题评测 |
+| 跨章对照 | [从找页到回答](./projects/evidence_lab/README.md) | 复算 20 道文档题、6 对视频、两种检索问法、切块、剪枝与混合缓存 |
 | 旗舰项目 | [DocQA 多模态文档问答五路线评测](./projects/docqa_flagship/README.md) | v1.1.0 + PDF 留出集、逐题归档复算、HTTP 压测与 [8GB 单卡快速启动](./projects/docqa_flagship/QUICKSTART_8GB.md) |
 | 离线实验讲义 | [离线实验讲义（DocQA + MiniLLaVA）](./projects/OFFLINE_LAB_MANUAL.md) | 前置条件、执行步骤、预期输出与验收清单 |
 | 毕业验收模板 | [毕业项目模板与三条验收路线](./projects/CAPSTONE_TEMPLATE.md) | 无 GPU / 单卡 / 模型实现三条路线与项目提交模板 |

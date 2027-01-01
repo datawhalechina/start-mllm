@@ -79,6 +79,12 @@ $$\text{Score}(q, d) = \sum_{i=1}^{N_q} \max_{j=1}^{N_d} \left\langle E_q^{(i)},
 
 再喂一次人工真值页，测阅读器瓶颈。读 [ColPali 的 score_multi_vector](https://github.com/illuin-tech/colpali/blob/main/colpali_engine/utils/processing_utils.py) 时，用两行得分 `[0.9, 0.1]`、`[0.2, 0.8]` 模拟两个查询 token 对两个图块。逐行取最大值再求和得到 `1.7`，检查实际实现在哪个轴上取最大值。
 
+### 当两条检索路线都拿满分
+
+[共享页库实验](../projects/evidence_lab/README.md#retrieve)把 20 道题放进同一个候选库。原问的三种检索方法前两页都找齐证据，改成中文释义后，英文词和数字的 BM25 只找齐 5 题，页面向量找齐 19 题。原问上给阅读器前两页图只答对 2 题。换纯 OCR 后答对 10 题，应继续检查图像分辨率与读字错误。
+
+[Qwen3-VL-Embedding 技术报告](https://arxiv.org/abs/2601.04720)可以帮助区分单向量召回、精排和前面的多向量交互。[DocLayout-MM-RAG Bench](https://arxiv.org/abs/2612.38955)进一步连接文档结构、证据检索与回答生成。它覆盖 80 份报告和 1559 个问答实例。本书只标了页级证据，下一步可以补表格与单元格级的来源。
+
 ---
 
 ## 章末练习

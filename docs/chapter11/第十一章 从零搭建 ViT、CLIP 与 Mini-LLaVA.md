@@ -221,6 +221,10 @@ python docs/chapter11/code/hf_export_minillava.py --ckpt output/mini_llava_ckpt 
 
 再看记录的 epoch loss。假设 128 条样本的批均值为 1，末批 32 条为 3，真实样本均值是 `(128 × 1 + 32 × 3) / 160 = 1.4`。本例每条恰有两个监督 token。若答案变长且训练目标为 token 平均，汇总时应使用有效目标数加权。
 
+### 给手写 Patch Embedding 加一个数值测试
+
+只取一个刚好覆盖卷积核的图块，保留同一份权重和偏置，比较卷积输出与展平后线性层的结果。先在 CPU 的双精度下做，再换实际训练精度。[参考实现](../projects/evidence_lab/patch_probe.py)还保留了真实模型的输入形状。若双精度也出现大偏差，先检查展平顺序、分组和填充，再检查混合精度。
+
 ---
 
 ## 五、章末练习与离线验证

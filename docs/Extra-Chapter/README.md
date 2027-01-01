@@ -17,6 +17,8 @@
 
 ## 在 8GB 单卡复跑六组实验
 
+下文保留 RTX 4060 的原实验。需要继续验证改问检索、原生视频倒序和实际删除视觉 token 时，另见 [RTX 5060 Ti 对照与离线复算](../projects/evidence_lab/README.md)。两批实验的样本、模型和计分口径不同。
+
 使用 [DocQA 环境](../projects/docqa_flagship/QUICKSTART_8GB.md)，准备本地 Qwen3-VL-2B-Instruct 权重。在仓库根目录执行以下命令。
 
 ```bash

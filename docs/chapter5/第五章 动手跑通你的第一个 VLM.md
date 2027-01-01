@@ -260,6 +260,10 @@ python docs/chapter5/code/check_context.py --model qwen4b
 - 用本地 [Transformers 多模态模板](https://huggingface.co/docs/transformers/main/en/chat_templating_multimodal) 时，先打印 `processed_chat.keys()`。对带 `pixel_values` 的处理器，核对两张图的像素张量内容是否不同。同尺寸输入的形状相同很正常。
 - 若两个回答碰巧相同，再用缺行的 A3 测一次，核查模型是否读取了小计或根据税额补算。保留原始响应，先排除代码把上一轮结果显示出来的可能。
 
+### 在首次生成前核对图像是否真的进入模型
+
+在[读图脚本](../projects/evidence_lab/read_pages.py)中，`prompt_tokens` 是模板展开后的总长度，`image_tokens` 统计其中的图像占位。查看 `pdf-ext-001` 的[原始记录](../projects/evidence_lab/results/answers.jsonl)，单独给 `D7P1` 时有 736 个图像位置，空输入时为 0。若同一问题在两组输入下都显示 0，先排查图片路径、消息结构和处理器，再评价模型能力。这种统计依赖具体模型的占位方式。
+
 ## 七、完成记录后的自查与可选扩展
 
 直接检查第五、六节已有记录，不再重复调用：

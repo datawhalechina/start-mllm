@@ -15,6 +15,20 @@ CHECKER_SPEC.loader.exec_module(CHECKER)
 
 # Verified arXiv IDs (4-digit prefix . 4 or 5-digit suffix) allowed across the repository.
 VERIFIED_ARXIV_IDS = {
+    # Chapter experiments and the 2026 research map. Check titles on the abstract pages.
+    "2601.04720", # Qwen3-VL-Embedding and Qwen3-VL-Reranker
+    "2602.00288", # TimeBlind
+    "2603.09715", # Does the Question Really Matter?
+    "2604.27393", # MiniCPM-o 4.5
+    "2607.26326", # Seeing or Knowing?
+    "2608.24112", # Scalable Question-Centric Text-to-Image Evaluation
+    "2609.03438", # Do GUI Agents Know When Not to Act?
+    "2610.01908", # Same Reward, Different Skills
+    "2612.07578", # Known in Latent, Lost in Decoding
+    "2612.16496", # Unlocking Compositional Visual Generation via Reinforcement Learning
+    "2612.38367", # Reading More from the Kept Tokens
+    "2612.38955", # DocLayout-MM-RAG Bench
+    "2612.42791", # HyperPrune
     "2410.13848", # Janus
     "2505.14683", # BAGEL
     # Controlled evaluation, documentation and compositionality

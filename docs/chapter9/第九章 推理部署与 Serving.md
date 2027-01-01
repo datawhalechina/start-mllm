@@ -191,6 +191,12 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests
 
 预热不进统计，`mock` 只检查管线。脚本计时覆盖整次非流式请求，不能从它还原首 token 时间。需要 TTFT、逐 token 延迟或到达率控制时，对照 [vLLM bench serve](https://docs.vllm.ai/en/stable/cli/bench/serve/) 的指标定义与负载参数，保留相同输入再测。
 
+### 用单请求的状态量估算并发下限
+
+[混合缓存实测](../projects/evidence_lab/README.md#cache)给出单条 8192 token 序列的逻辑状态量 105.84375 MiB。假设 8 条同长请求的缓存独立且精度与布局相同，合计为 846.75 MiB。把长度减半时，只有随位置增长的部分减半。
+
+这只是容量规划的一项。迁移到服务框架还需记录缓存块大小、前缀共享、实际活跃序列数和预留比例。比较首 token 延迟时另记图像读取、预处理和视觉编码耗时，否则可能把一个[卷积内核的耗时](../projects/evidence_lab/README.md#patch)归到排队上。
+
 ## 八、章末练习
 
 本节练习调用方式的选择、输入处理与日志设计，用于定位线上请求与离线评测的差异。
