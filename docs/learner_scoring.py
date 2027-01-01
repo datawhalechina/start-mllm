@@ -7,13 +7,17 @@ import json
 import re
 
 
-# 否定词后可能有引号、Markdown 标记或货币符号。避免把“南非”末字当成否定词。
+# 否定词后可能有冒号、引号、Markdown 标记或货币符号。避免把“南非”末字当成否定词。
 _NEGATION = (
     r"(?:不是|不为|不等于|(?<![东南西北中])非|(?<![a-z])not|!=)"
-    r"""[\s"'`*（(“‘「『]*(?:[$¥￥]\s*)?"""
+    r"""[\s:："'`*（(“‘「『]*(?:[$¥￥]\s*)?"""
 )
 _DECIMAL = r"[+-]?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?"
 _NUMBER = re.compile(rf"(?P<negated>{_NEGATION})?(?P<value>{_DECIMAL})", re.I)
+_ALTERNATIVE = re.compile(
+    r"""[\s*`"']*(?:元|美元|圆)?[\s*`"']*(?:或者|或|\bor\b)[\s*`"']*(?:[$¥￥]\s*)?""",
+    re.I,
+)
 _CONCLUSION = re.compile(r"(?:最终)?答案(?:[是为][：:]?|[：:])|结论[：:]|(?:因此|所以)[，,]?")
 
 
@@ -40,7 +44,15 @@ def _numeric_hit(text: str, reference: str) -> bool:
     if not re.fullmatch(_DECIMAL, reference):
         return False
     target = Decimal(reference.replace(",", ""))
-    for match in reversed(list(_NUMBER.finditer(text))):
+    matches = list(_NUMBER.finditer(text))
+    for left, right in zip(matches, matches[1:]):
+        if _ALTERNATIVE.fullmatch(text[left.end():right.start()]):
+            a = Decimal(left["value"].replace(",", ""))
+            b = Decimal(right["value"].replace(",", ""))
+            # 显式给出两个不同候选值，或前项带否定连词（如“不是 13 或 12”），均判为未命中。
+            if a != b or left["negated"]:
+                return False
+    for match in reversed(matches):
         value = Decimal(match["value"].replace(",", ""))
         if match["negated"]:
             if value == target:
@@ -84,7 +96,7 @@ def _field_matches(value: object, reference: object) -> bool:
 
 
 def score_prediction(prediction: object, reference: object, match_mode: str) -> bool:
-    """字符串按边界匹配，数值容差 0.01，JSON 按参考对象指定的字段核对。"""
+    """字符串按边界匹配，数值容差 0.01，JSON 按参考顶层字段核对（嵌套对象/数组按原生相等）。"""
     pred, ref = answer_text(prediction), answer_text(reference)
     # Extra08 要求把结果放进 <answer>。输出截断时，推理过程里的候选值不能替代答案。
     if "<answer>" in pred:
