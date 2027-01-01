@@ -8,8 +8,8 @@
 
 | 路线 | 硬件条件 | 必读章节 | 核心交付物 | 验收标准 |
 | --- | --- | --- | --- | --- |
-| **路线 1 · 无 GPU 应用与评测** | 仅 CPU + 兼容 API | 基础篇 00 + 第 5～8 章 + Extra01～03 | 20～50 条自建场景评测集 + 三路线/双模型对比报告 + Gradio Demo | 跑通 `run_docqa_benchmark.py` 或自建 JSONL 汇总，给出分题型准确率与 5 条失败归因 |
-| **路线 2 · 单卡 8GB～24GB 端到端服务** | 单卡 8GB（2B）或 24GB（4B）NVIDIA GPU | 第 4～9 章 + Extra04 + [旗舰项目](./docqa_flagship/README.md) | 文档问答评测报告（含原始 JSONL 与失败复盘，24GB 可选 vLLM 压测与 LoRA 对比） | 完整复现 `DocQA-Flagship v1.1.0` 三路线对照表（参考样例见[RTX 4060 官方参考交付](./capstone_example_docqa.md)） |
+| **路线 1 · 无 GPU 应用与评测** | 仅 CPU + 兼容 API（无 API 可先用[六张小票](./RECEIPT_LAB.md)和归档复算热身，交付真实模型 Demo 需配置可用模型服务） | 基础篇 00 + 第 5～8 章 + Extra01～03 | 20～50 条自建场景评测集 + 多路线/双模型对比报告 + Gradio Demo | 跑通 `run_docqa_benchmark.py` 或自建 JSONL 汇总，给出分题型准确率与 5 条失败归因 |
+| **路线 2 · 单卡多模态应用与部署** | 8GB（2B 本地推理）/ 16GB（4B 部署与微调）；24GB 配方待独立验证 | 第 4～9 章 + Extra04 + [旗舰项目](./docqa_flagship/README.md) | 问答 Demo、逐题 JSONL、对比报告与失败复盘（16GB+ 可选 vLLM 压测与 LoRA 微调） | 复现官方 DocQA 时参照 PNG 五路线与 PDF 三路线；独立选题至少提供明确基线与改进方案及失败分析（参考[DocQA 交付示例](#docqa-example)） |
 | **路线 3 · 模型实现与训练复现** | CPU（验证）或单/多卡 GPU | 基础篇 01～09 + 第 2～4、11～12 章 | `MiniLLaVA` 完整训练报告 + 可下载权重（`config.json` + `model.pt`）与重载推理脚本 | 提供训练 loss 曲线、原图/换图/遮图反事实对照与 `max_diff < 1e-6` 重载一致性验证 |
 
 ---
@@ -70,6 +70,22 @@
 
 完成后可通过 GitHub「毕业项目投稿」Issue 模板提交，优秀项目将收录至社区展示区。
 
+<a id="docqa-example"></a>
+
+<details>
+<summary><strong>参考交付示例：DocQA 文档问答项目（RTX 4060 8GB）</strong></summary>
+
+- **研究问题**：在高分辨率密集文档页（`1800×2400`，含 `7px` 微缩脚注）上，整页输入的小字误识能否通过局部裁剪或 OCR 辅助缓解？分别需要付出多少延迟与显存？
+- **实验设计**：固定模型 `Qwen/Qwen3-VL-2B-Instruct`（BF16、贪心解码），在 `DocQA-Flagship v1.1.0`（10 页 PNG / 16 题）上对比整页、自主定位裁剪、真实 RapidOCR 及两个标注上界共五条路线，并在 12 题 PDF 扩展集与 8 题 PDF 冻结留出集上复验三条实际路线。
+- **典型失败案例（3 条）**：
+  1. `docqa-014`（`full_page`）：标准答案 `AUD-9482-X7`，模型输出 `AUD-9482-K7`。原因：`1800×2400` 整页下采样导致 `7px` 灰字 `X` 与 `K` 粘连；局部裁剪后恢复正确。
+  2. `docqa-016`（`full_page`）：标准答案 `SLA-6193-K2`，模型输出 `SLA-5193-K2`。原因：低对比度噪点背景导致 `6` 误读为 `5`。
+  3. `docqa-016`（`crop_zoom`）：标准答案 `SLA-6193-K2`，模型输出 `A2`。原因：放大后看清了文字，但 2B 模型把 `FOOTNOTE A2` 段落标签当成了令牌本体，需在 Prompt 中明确目标格式。
+- **证据边界与结论**：`ocr_assist` 与 `crop_zoom` 仅代表标注上界，未计入真实 OCR 误识与自主定位失败；在 8GB 卡上未限预算的 `real_ocr` 会触发 OOM，开启 `--max-image-side 1280` 与逐页 `--max-ocr-chars 900` 后 OOM 归零，但需同步监控是否存在单题回退。
+- **原始记录与复现入口**：完整五路线与 PDF 实测指标见[旗舰项目 README](./docqa_flagship/README.md)，8GB 一页启动步骤见[QUICKSTART_8GB.md](./docqa_flagship/QUICKSTART_8GB.md)，原始逐题 JSONL 归档于 `docs/projects/docqa_flagship/results/rtx4060_qwen3_vl_2b_v1.1/`。
+
+</details>
+
 ## 导航
 
-- [旗舰文档问答项目](./docqa_flagship/README.md) | [全书验证状态矩阵](../VERIFICATION_MATRIX.md) | [前言](../前言.md)
+- [旗舰文档问答项目](./docqa_flagship/README.md) | [本地实验验收清单](./OFFLINE_LAB_MANUAL.md) | [全书验证状态矩阵](../VERIFICATION_MATRIX.md) | [前言](../前言.md)

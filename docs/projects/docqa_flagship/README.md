@@ -8,7 +8,9 @@
 
 PNG 评测把 OCR 分为模拟文本和真实识别，把裁剪分为标注框和自主定位，共五条路线。PDF 扩展集和留出集比较整页、真实 OCR、自主裁剪三条路线。先从[不需要显卡的归档对比](#ocr-paired-replay)看一遍结果，再决定要复跑哪一条。
 
-> **8GB 单卡统一启动入口**：如果你使用 Windows + 8GB NVIDIA 显卡（如 RTX 4060），直接看一页式实操与干净目录复跑记录：[QUICKSTART_8GB.md](./QUICKSTART_8GB.md)。
+> **按你的单卡硬件选择直达入口**：
+> - **Windows + 8GB NVIDIA 显卡（如 RTX 4060）**：一页式安装、PDF Demo 与干净目录复跑见 [QUICKSTART_8GB.md](./QUICKSTART_8GB.md)。
+> - **Linux + 16GB NVIDIA 显卡（如 RTX 5060 Ti）**：`2B/4B` vLLM 部署、双模型五路线与并发压测见 [RTX 5060 Ti 16GB 实测记录](./results/rtx5060ti_vllm/README.md)。
 
 ---
 
@@ -263,7 +265,7 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 
 ---
 
-## 四、vLLM 固定负载压测脚本
+## 四、固定负载 HTTP / vLLM 压测脚本
 
 服务启动后，在固定图片与固定并发度下采集 QPS、错误率与 P50/P95 延迟（先用 `--mock` 离线自检，再连真实服务）：
 
@@ -271,11 +273,13 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 # 离线自检
 python docs/projects/docqa_flagship/benchmark_vllm_load.py --mock --num-requests 8 --concurrency 4
 
-# 真实单卡压测（并发 1 / 4 / 8 各跑一组并保留原始 JSONL）
-python docs/projects/docqa_flagship/benchmark_vllm_load.py \
-  --image docs/projects/docqa_flagship/images/invoice_table_p1.png \
-  --warmup 2 --num-requests 20 --max-tokens 32 --concurrency 4 \
-  --output docs/projects/docqa_flagship/vllm_load_c4.jsonl
+# 1）8GB 本机 Transformers HTTP 服务与压测（单行命令兼容 PowerShell；先起服务，再另开终端压测）
+python docs/projects/docqa_flagship/serve_transformers_http.py --model output/models/Qwen3-VL-2B-Instruct --max-image-side 1280 --port 8000
+python docs/projects/docqa_flagship/benchmark_vllm_load.py --image docs/projects/docqa_flagship/images/invoice_table_p1.png --question "这张发票的应付总金额（TOTAL DUE USD）是多少？只回答数字。" --base-url http://127.0.0.1:8000/v1 --model output/models/Qwen3-VL-2B-Instruct --max-tokens 32 --warmup 2 --num-requests 20 --concurrency 1 --output output/load_c1.jsonl
+python docs/projects/docqa_flagship/benchmark_vllm_load.py --image docs/projects/docqa_flagship/images/invoice_table_p1.png --question "这张发票的应付总金额（TOTAL DUE USD）是多少？只回答数字。" --base-url http://127.0.0.1:8000/v1 --model output/models/Qwen3-VL-2B-Instruct --max-tokens 32 --warmup 2 --num-requests 20 --concurrency 2 --output output/load_c2.jsonl
+
+# 2）16GB/24GB vLLM 真实单卡压测（需先按第二节入口 C/D 启动 vLLM 并导出 OPENAI_BASE_URL/MODEL_ID）
+python docs/projects/docqa_flagship/benchmark_vllm_load.py --image docs/projects/docqa_flagship/images/invoice_table_p1.png --warmup 2 --num-requests 20 --max-tokens 32 --concurrency 4 --output docs/projects/docqa_flagship/vllm_load_c4.jsonl
 ```
 
 | 硬件 / 驱动 / CUDA / 后端版本 | 并发数 | 请求数 | 错误率 | QPS | 排队 P50 / P95 (ms) | 推理 P50 / P95 (ms) | 端到端 P50 / P95 (ms) | 峰值显存 |
@@ -287,13 +291,13 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py \
 
 > 每组预热 2 次，生成上限 32。表中 4060 的教学 HTTP 服务仅支持同名模型、1～256 个新 token、温度 0 和非流式请求。显存为进程累计峰值。vLLM 另记录输出 token 数、吞吐和长度截断。
 >
-> 本机 HTTP 压测逐请求日志与整轮汇总 JSON（含 `wall_seconds`、`warmup_requests` 与配置，可直接复算 QPS）已完整归档：[load_c1.jsonl](./results/rtx4060_http_load/load_c1.jsonl) · [load_c1.summary.json](./results/rtx4060_http_load/load_c1.summary.json) · [load_c2.jsonl](./results/rtx4060_http_load/load_c2.jsonl) · [load_c2.summary.json](./results/rtx4060_http_load/load_c2.summary.json)；完整离线实操步骤见 [可离线本地实验讲义](../OFFLINE_LAB_MANUAL.md)。
+> 本机 HTTP 压测逐请求日志与整轮汇总 JSON（含 `wall_seconds`、`warmup_requests` 与配置，可直接复算 QPS）已完整归档：[load_c1.jsonl](./results/rtx4060_http_load/load_c1.jsonl) · [load_c1.summary.json](./results/rtx4060_http_load/load_c1.summary.json) · [load_c2.jsonl](./results/rtx4060_http_load/load_c2.jsonl) · [load_c2.summary.json](./results/rtx4060_http_load/load_c2.summary.json)；全链路验收清单见 [本地实验验收清单](../OFFLINE_LAB_MANUAL.md)。
 
 ---
 
 ## 五、如何提交你的独立复现报告
 
-欢迎走通 API 路线或本地单卡 GPU 路线的同学，在 GitHub 提交 **「复现报告」Issue**（使用仓库内置模板），附上你的环境版本、三路线对比表与原始 JSONL 摘要，我们会把验证通过的记录同步进 [全书验证状态与兼容矩阵](../../VERIFICATION_MATRIX.md)。
+欢迎走通 API 路线或本地单卡 GPU 路线的同学，在 GitHub 提交 **「复现报告」Issue**（使用仓库内置模板），附上你的环境版本、多路线对比表与原始 JSONL 摘要，我们会把验证通过的记录同步进 [全书验证状态与兼容矩阵](../../VERIFICATION_MATRIX.md)。
 
 ## 导航
 

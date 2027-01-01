@@ -2,6 +2,8 @@
 
 本页将 `Qwen/Qwen3-VL-2B-Instruct`、本地 `Transformers`、`RapidOCR`、`PyMuPDF` PDF 拆页与 Gradio Web Demo 的安装、预算配置、单页/多页 PDF 验收和批量评测收口为一页，供 8GB 显存读者从零一步跑通。
 
+> 使用 Linux + 16GB NVIDIA GPU，或希望复现 `2B/4B` vLLM 部署与并发压测，请直接查看 [16GB 单卡实测与复跑记录](./results/rtx5060ti_vllm/README.md)。
+
 ---
 
 ## 一、本机实测环境与默认 8GB 输入预算
@@ -37,11 +39,8 @@ python -c "import torch, transformers, fitz; from rapidocr_onnxruntime import Ra
 
 ### 方式 A：启动交互式 Gradio Web Demo（支持 PDF 上传与三路线切换）
 
-```bash
-python docs/projects/docqa_flagship/app_docqa_demo.py \
-  --backend transformers \
-  --model output/models/Qwen3-VL-2B-Instruct \
-  --max-pages 4 --max-image-side 1280 --max-ocr-chars 900
+```powershell
+python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --model output/models/Qwen3-VL-2B-Instruct --max-pages 4 --max-image-side 1280 --max-ocr-chars 900
 ```
 
 ### 方式 B：命令行直接验收单页 PDF 与多页 PDF（无需开浏览器）
@@ -81,4 +80,4 @@ python -c "import sys, tempfile; from pathlib import Path; sys.path.insert(0, 'd
 
 ## 导航
 
-- [返回旗舰项目 README](./README.md) | [全书验证状态矩阵](../../VERIFICATION_MATRIX.md) | [毕业项目参考样例](../capstone_example_docqa.md)
+- [返回旗舰项目 README](./README.md) | [本地实验验收清单](../OFFLINE_LAB_MANUAL.md) | [全书验证状态矩阵](../../VERIFICATION_MATRIX.md) | [毕业项目参考示例](../CAPSTONE_TEMPLATE.md#docqa-example)
