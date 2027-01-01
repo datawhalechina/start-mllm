@@ -13,7 +13,10 @@
 | 本地 HTTP 压测与 Agent | [DocQA HTTP 压测](./docqa_flagship/README.md#http-load) / [第八章 Agent](../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md) | 跑通串行与并发压测并保存 JSONL 与汇总；保存视觉 Agent 轨迹归档 | ⬜ |
 | MiniLLaVA 复现包核验 | 见下方第二节 | 解包 SHA-256 校验通过、固定样图推理与清单一致 | ⬜ |
 
+<a id="verify-bundle"></a>
 ## 二、MiniLLaVA 复现包验收（CPU 即可运行）
+
+只想先核对一份现成权重，可按[CPU 教学包说明](../experiments/minillava_cpu/README.md)复算 258/1000。下文验收的是自己训练、导出并打包的完整复现包。
 
 训练与 Hugging Face 导出步骤见[第十一章](../chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md)。下表说明打包脚本所需的输入目录；下文命令中的路径为作者实测示例，如果训练或导出时使用了不同的 `--save-dir` / `--export-dir`，请替换为自己的实际目录：
 
