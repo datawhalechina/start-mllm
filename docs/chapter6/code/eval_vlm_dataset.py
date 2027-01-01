@@ -2,9 +2,11 @@ import argparse
 import hashlib
 import json
 import os
+import subprocess
 import sys
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 _DOCS = Path(__file__).resolve().parents[2]
 if str(_DOCS) not in sys.path:
@@ -58,24 +60,51 @@ def _validate_image_output_path(dataset_path: Path, output_path: Path) -> None:
                 )
 
 
-def _ensure_dataset_images_exist(dataset_path: Path) -> None:
-    """在发请求前检查 JSONL 引用的图片是否存在，避免跑到一半才 FileNotFound。"""
+def _ensure_dataset_images_exist(dataset_path: Path, *, preview: bool = False) -> int:
+    """在发请求前检查 JSONL 非空及引用的图片是否存在，避免跑到一半才 FileNotFound。"""
     base = dataset_path.parent
+    count = 0
     with dataset_path.open("r", encoding="utf-8") as f:
         for lineno, line in enumerate(f, 1):
             line = line.strip()
             if not line:
                 continue
             sample = json.loads(line)
+            count += 1
+            if preview and (not isinstance(sample, dict) or
+                            not all(isinstance(sample.get(k), str) and sample[k].strip()
+                                    for k in ("image", "question"))):
+                raise ValueError(f"line {lineno}: image 和 question 必须是非空字符串")
             raw = sample.get("image", "")
             if not raw:
                 continue
             path = _resolve_image_path(raw, dataset_path=dataset_path)
-            if not path.exists():
+            if not path.is_file():
                 raise FileNotFoundError(
                     f"line {lineno}: image not found: {path} "
                     f"(run create_placeholder_images.py under {base}, or update JSONL paths)"
                 )
+    if not count:
+        raise ValueError("数据集没有题目，请检查 JSONL 文件")
+    return count
+
+
+def _preview(args: argparse.Namespace, count: int) -> None:
+    """核对实测目的地和题数，不发送图片，不展示凭证、URL 路径或查询参数。"""
+    try:
+        url = urlsplit(args.base_url)
+        host, port = url.hostname, url.port
+        if url.scheme not in ("http", "https") or not host:
+            raise ValueError
+    except ValueError:
+        raise SystemExit("请检查 OPENAI_BASE_URL 的协议、主机和端口") from None
+    if ":" in host:
+        host = f"[{host}]"
+    target = f"{url.scheme}://{host}" + (f":{port}" if port is not None else "")
+    key = "已设置" if args.api_key and args.api_key != "EMPTY" else "未设置或为 EMPTY"
+    print(f"预检（未发请求）  目标主机 {target}  模型 {args.model}  密钥 {key}  题数 {count}")
+    if not args.model or args.model == "your-vlm" or args.base_url == "http://127.0.0.1:8000/v1":
+        print("请核对默认地址或占位模型名。第六章不会自动读取第五章子目录的 .env。")
 
 
 def _resolve_path_arg(raw: str) -> Path:
@@ -128,13 +157,20 @@ def parse_args() -> argparse.Namespace:
         default=env.get("MODEL_ID", "your-vlm"),
         help="模型名（默认环境变量 MODEL_ID）",
     )
+    parser.add_argument("--model-revision", help="记录服务端实际权重版本（需自行向服务端确认）")
     parser.add_argument(
         "--max-tokens",
         type=_positive_int,
         default=env.get("EVAL_MAX_TOKENS", "256"),
         help="每条请求 max_tokens（默认 256 或环境变量 EVAL_MAX_TOKENS）",
     )
-    parser.add_argument(
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(
+        "--check-config",
+        action="store_true",
+        help="检查目标主机、模型、密钥设置状态、题数和图片路径，不发请求或写日志",
+    )
+    mode.add_argument(
         "--dry-run",
         action="store_true",
         help="离线自检：校验数据集、图片编码与写入流程，回放 reference（默认写 eval_results_dry_run.jsonl）",
@@ -152,6 +188,18 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
+def _code_commit() -> str | None:
+    root = _DOCS.parent
+    if not (root / ".git").exists():
+        return None
+    try:
+        return subprocess.check_output(
+            ["git", "rev-parse", "HEAD"], cwd=root, text=True, stderr=subprocess.DEVNULL, timeout=3
+        ).strip()
+    except (OSError, subprocess.SubprocessError):
+        return None
+
+
 def main() -> None:
     args = parse_args()
     dry_run = bool(getattr(args, "dry_run", False))
@@ -167,8 +215,12 @@ def main() -> None:
     dataset_path = _resolve_path_arg(args.dataset)
     output_path = _resolve_path_arg(raw_output)
 
-    if not dataset_path.exists():
+    if not dataset_path.is_file():
         raise FileNotFoundError(f"Dataset not found: {dataset_path}")
+
+    if getattr(args, "check_config", False):
+        _preview(args, _ensure_dataset_images_exist(dataset_path, preview=True))
+        return
 
     _validate_output_path(dataset_path, output_path)
     _ensure_dataset_images_exist(dataset_path)
@@ -181,6 +233,14 @@ def main() -> None:
         from openai import OpenAI
 
         client = OpenAI(base_url=args.base_url, api_key=args.api_key)
+    # 按行保存，保留失败请求的条件。接口地址和密钥不属于实验元数据。
+    run = {
+        "model_revision": args.model_revision if not dry_run else None,
+        "code_commit": _code_commit(),
+        "dataset_sha256": hashlib.sha256(dataset_path.read_bytes()).hexdigest(),
+        "max_tokens": args.max_tokens if not dry_run else None,
+        "temperature": 0.0 if not dry_run else None,
+    }
     results = []
 
     with dataset_path.open("r", encoding="utf-8") as f:
@@ -191,6 +251,7 @@ def main() -> None:
             sample = json.loads(line)
             start = time.perf_counter()
             result = {
+                **run,
                 "id": sample.get("id", ""),
                 "dry_run": dry_run,
                 "model": "dry_run" if dry_run else model_name,
@@ -216,8 +277,8 @@ def main() -> None:
                                 ],
                             }
                         ],
-                        max_tokens=args.max_tokens,
-                        temperature=0.0,
+                        max_tokens=run["max_tokens"],
+                        temperature=run["temperature"],
                     )
                     if not response.choices:
                         raise ValueError("Model returned no choices.")
@@ -238,8 +299,10 @@ def main() -> None:
         for row in results:
             f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
+    errors = sum(r.get("status") != "ok" for r in results)
     print(f"Saved {len(results)} results to {output_path}")
-    if (fail_on_error or dry_run) and any(r.get("status") != "ok" for r in results):
+    print(f"请求汇总  成功 {len(results) - errors}  失败 {errors}（尚未判分，下一步运行 summarize_eval_results.py）")
+    if (fail_on_error or dry_run) and errors:
         raise SystemExit(1)
 
 

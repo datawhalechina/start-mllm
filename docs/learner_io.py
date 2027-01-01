@@ -51,7 +51,7 @@ def validate_output_paths(
 
     for output in checked_outputs:
         if require_parent_dir and not output.parent.is_dir():
-            raise NotADirectoryError(f"Output directory does not exist: {output.parent}")
+            raise NotADirectoryError(f"Output directory does not exist: {output.parent}。请先创建父目录，或改用当前目录下的新文件名")
         if output.exists() and not overwrite:
             raise FileExistsError(f"输出文件已存在：{output}；请换一个 {flag_name} 或显式传入 --overwrite")
 

@@ -26,6 +26,24 @@ class SummaryTests(unittest.TestCase):
         self.assertIn("10.0%", report)
         self.assertIn("1/10", summary._format_text_section("model", stats))
 
+    def test_tag_report_denominators_tails_and_legacy_settings(self):
+        ok = {"reference": "x", "prediction": "x", "status": "ok", "tags": ["a|b", "a|b"]}
+        rows = [dict(ok, elapsed_seconds=i) for i in range(1, 21)]
+        rows += [dict(ok, status="error", elapsed_seconds=999, tags=["a|b", "missing"]),
+                 dict(ok, reference="", elapsed_seconds=-1)]
+        stats = summary.summarize(rows)
+        bucket = stats["by_tag"]["a|b"]
+        self.assertEqual((bucket["n"], bucket["err"], bucket["ref_ok"], bucket["ref_total"]), (22, 1, 20, 21))
+        self.assertEqual((bucket["latency_n"], bucket["latency_p95"]), (20, 19))
+        for report in (summary._format_text_section("M", stats), summary._format_markdown_table(["M"], [stats])):
+            self.assertIn(r"a\|b | M | 22 | 1 | 20/20 (100.0%) | 20/21 (95.2%) | 20 | 19.000", report)
+            self.assertIn("missing | M | 1 | 1 | n/a | 0/1 (0.0%) | 0 | n/a", report)
+            self.assertIn("未知", report)
+        dry = summary.summarize([dict(ok, dry_run=True)])
+        self.assertNotIn("P95", summary._format_markdown_table(["M"], [dry]))
+        with self.assertRaisesRegex(ValueError, "max_tokens"):
+            summary.summarize([dict(ok, max_tokens=n) for n in [24, 48]])
+
     def test_all_errors_with_references_score_zero(self):
         stats = summary.summarize([{"reference": "cat", "status": "error"}])
         self.assertIsNone(stats["rough_hit_rate"])

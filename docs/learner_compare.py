@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable
 from itertools import chain
 import json
+import math
 from pathlib import Path
 
 from learner_scoring import answer_text
@@ -56,6 +57,15 @@ def _index(name: str, rows: list[dict]) -> dict:
             raise ValueError(f"{name} 出现重复 id {key!r}")
         if row.get("status") not in ("ok", "error"):
             raise ValueError(f"{name} 的 {key!r} 缺少有效 status")
+        tags = row.get("tags", [])
+        if not isinstance(tags, list) or not all(isinstance(t, str) for t in tags):
+            raise ValueError(f"{name} 的 {key!r} 的 tags 应为字符串列表")
+        limit = row.get("max_tokens")
+        if limit is not None and (type(limit) is not int or limit < 1):
+            raise ValueError(f"{name} 的 {key!r} 的 max_tokens 应为正整数")
+        temp = row.get("temperature")
+        if temp is not None and (type(temp) not in (int, float) or not math.isfinite(temp)):
+            raise ValueError(f"{name} 的 {key!r} 的 temperature 应为有限数值")
         index[key] = row
     return index
 
@@ -72,6 +82,9 @@ def _check_alignment(base: dict, other: dict, name: str) -> None:
         b = other[key]
         if answer_text(a.get("reference")) != answer_text(b.get("reference")):
             raise ValueError(f"{name} 的 {key!r} 与基线的 reference 不一致")
+        if "tags" in a and "tags" in b:
+            if set(a["tags"]) != set(b["tags"]):
+                raise ValueError(f"{name} 的 {key!r} 与基线的 tags 不一致")
         # 早期 DocQA 日志未保存题面和协议。只核对双方都有的元数据。
         for field in ("question", "category", "pdf", "evidence_page", "match_mode", "dataset_version", "image_sha256"):
             if field in a and field in b and a[field] != b[field]:
@@ -87,14 +100,35 @@ def _examples(keys: list) -> str:
     return (examples or "—") + (" …" if len(keys) > 5 else "")
 
 
-def paired_markdown(names: list[str], runs: list[list[dict]], hit: Callable[[dict], bool]) -> str:
+def paired_markdown(
+    names: list[str], runs: list[list[dict]], hit: Callable[[dict], bool], *,
+    allow_budget_change: bool = False,
+) -> str:
     """比较有参考答案的题，失败计未命中。另列所有请求的恢复和新增错误。"""
     if len(runs) < 2:
         return ""
     if len(names) != len(runs):
         raise ValueError("每份结果应对应一个列名")
     dry_run = is_dry_run(chain.from_iterable(runs))
-    base = _index(names[0], runs[0])
+    indexed = [_index(name, rows) for name, rows in zip(names, runs)]
+    base = indexed[0]
+    # 多组比较时基线可能是缺字段的旧日志，仍需核对其余各组之间的预算。
+    budgets = {r["max_tokens"] for rows in runs for r in rows if r.get("max_tokens") is not None}
+    if len(budgets) > 1 and not allow_budget_change:
+        raise ValueError("max_tokens 不一致。仅在研究输出预算时使用 --allow-budget-change")
+    if len(budgets) > 1:
+        for field in ("model", "model_revision"):
+            known = [r[field] for rows in runs for r in rows if r.get(field) is not None]
+            if known and any(value != known[0] for value in known):
+                raise ValueError(f"输出预算对照需固定 {field}")
+    temperatures = {r["temperature"] for rows in runs for r in rows if r.get("temperature") is not None}
+    if len(temperatures) > 1:
+        raise ValueError("temperature 不一致，请统一采样设置")
+    prompt_versions = [
+        sorted({str(r["prompt_version"]) for r in rows if r.get("prompt_version") is not None})
+        for rows in runs
+    ]
+    has_prompt_diff = any(prompt_versions) and len({tuple(v) for v in prompt_versions}) > 1
     scored = [key for key, row in base.items() if answer_text(row.get("reference"))]
     base_hits = {k for k in scored if base[k]["status"] == "ok" and hit(base[k])}
     lines = [
@@ -103,9 +137,19 @@ def paired_markdown(names: list[str], runs: list[list[dict]], hit: Callable[[dic
         "| 对照 | 有参考答案 | 均命中 | 均未命中 | 新增命中 | 丢失命中 | 命中率差（百分点） |",
         "| --- | ---: | ---: | ---: | ---: | ---: | ---: |",
     ]
+    notices: list[str] = []
+    if len(budgets) > 1:
+        notices.append("**输出预算对照**　`max_tokens` 不同，差异包含截断风险。")
+    if has_prompt_diff:
+        pv_desc = "；".join(
+            f"{markdown_cell(name)}: {', '.join(markdown_cell(v) for v in versions) if versions else '未记录'}"
+            for name, versions in zip(names, prompt_versions)
+        )
+        notices.append(f"**提示词版本对照**　各组 `prompt_version` 不同（{pv_desc}），差异可能来自提示词变化。")
+    if notices:
+        lines[:0] = [*notices, ""]
     details = []
-    for name, rows in zip(names[1:], runs[1:]):
-        other = _index(name, rows)
+    for name, other in zip(names[1:], indexed[1:]):
         _check_alignment(base, other, name)
         if dry_run:
             continue

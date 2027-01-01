@@ -1,3 +1,4 @@
+import hashlib
 import os
 import sys
 from pathlib import Path
@@ -34,6 +35,8 @@ def main() -> int:
         client = OpenAI(base_url=BASE_URL, api_key=API_KEY)
         image_file = str(resolve_image_path(IMAGE_PATH or None, script_file=__file__))
         data_url = to_data_url(image_file)
+        if os.getenv("SHOW_IMAGE_HASH") == "1":
+            print(f"image_sha256={hashlib.sha256(data_url.encode('ascii')).hexdigest()}", file=sys.stderr)
 
         streaming = os.getenv("STREAM", "0").strip() == "1"
         response = client.chat.completions.create(

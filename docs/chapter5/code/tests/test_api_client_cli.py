@@ -1,5 +1,6 @@
 """Run the real CLI entry point offline; no SDK, service or API key required."""
 import base64
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -76,6 +77,7 @@ class APIClientCLITests(unittest.TestCase):
                    REQUEST_LOG=str(self.log), SCENARIO=scenario)
         env.pop("MAX_TOKENS", None)
         env.pop("STREAM", None)
+        env.pop("SHOW_IMAGE_HASH", None)
         env.update(overrides)
         result = subprocess.run(
             [sys.executable, "-c", RUNNER, str(SCRIPT)], env=env,
@@ -99,6 +101,12 @@ class APIClientCLITests(unittest.TestCase):
         self.assertEqual(request["model"], "offline-model")
         self.assertEqual(request["messages"][0]["content"][0]["text"], "Describe")
         self.assertTrue(request["messages"][0]["content"][1]["image_url"]["url"].startswith("data:image/png;base64,"))
+
+    def test_image_hash_covers_submitted_data_url(self):
+        result, request = self.run_cli(SHOW_IMAGE_HASH="1")
+        url = request["messages"][0]["content"][1]["image_url"]["url"]
+        self.assertEqual(result.stderr.strip(), "image_sha256=" + hashlib.sha256(url.encode("ascii")).hexdigest())
+        self.assertEqual(result.stdout, "A small synthetic image.\n")
 
     def test_streaming_cli_keeps_partial_text_and_reports_missing_end(self):
         for scenario, code, message in (("stream_ok", 0, ""), ("stream_cut", 1, "MAX_TOKENS"),
