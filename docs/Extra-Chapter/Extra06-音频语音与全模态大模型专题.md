@@ -96,7 +96,7 @@ python docs/Extra-Chapter/code/lamp_audio.py output/lamps --device cpu --output 
 | 0 dB | 7 / 36 | 19.44% | 2/3 | 3/3 |
 | −10 dB | 35 / 36 | 97.22% | 2/3 | 2/3 |
 
-打开 [CPU 逐条记录](../experiments/single_gpu/cascade_cpu.json)，比较 `blue` 的三行。原声转写完全正确，文本模型读两份稿子都答 red。加到 0 dB，次数词被转成 White，模型却碰巧答对了 blue。这里每档只有三题，不能据此说加噪提高了能力。读 [Speech and Language Processing](https://web.stanford.edu/~jurafsky/slp3/) 的语音识别部分时，试着为这段转写标出具体的编辑操作。
+打开 [CPU 逐条记录](../experiments/single_gpu/cascade_cpu.json)，比较 `blue` 的三行：原声转写完全正确，文本模型读两份稿子都答 red；加到 0 dB 时次数词被转成 White，模型却碰巧答对了 blue。读 [Speech and Language Processing](https://web.stanford.edu/~jurafsky/slp3/) 的语音识别部分时，试着为这段转写标出具体的编辑操作。
 
 ### 让音频模型直接回答
 
@@ -181,7 +181,7 @@ python docs/Extra-Chapter/code/word_levels.py output/words --device cuda \
   --weights output/models --output output/levels.json
 ```
 
-[实测](../experiments/single_gpu/speech/levels.json)中，Whisper 去掉大小写与标点后，四对各自的转写都相同。Omni 逐条答对 5/8，要求交换前后都答对时只剩 1/4。它有 7/8 次选择了先出现的词。若固定猜第一项就能答对 4/8，因此要连同成对结果一起看。这里只改变电平，没有测试情绪、反讽或自然语言重音。
+[实测](../experiments/single_gpu/speech/levels.json)中，Whisper 去掉大小写与标点后，四对各自的转写都相同。Omni 逐条答对 5/8，要求交换前后都答对时只剩 1/4，且有 7/8 次选择了先出现的词（固定猜第一项就能答对 4/8，因此要连同成对结果一起看）。
 
 ### 先把听错和推错拆开
 

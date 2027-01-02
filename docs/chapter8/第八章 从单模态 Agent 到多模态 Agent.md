@@ -160,9 +160,9 @@ Windows PowerShell：
 
 ```powershell
 python -m pip install -r docs/chapter8/app/requirements.txt
-$env:OPENAI_BASE_URL="你的真实接口"
-$env:OPENAI_API_KEY="你的真实密钥"
-$env:MODEL_ID="你的真实模型名"
+$env:OPENAI_BASE_URL="https://api.example.com/v1"
+$env:OPENAI_API_KEY="your-api-key"
+$env:MODEL_ID="your-vlm"
 $env:IMAGE_PATH="docs/chapter6/code/images/sample_ui.png"
 $env:QUESTION="请分析这张截图并给出下一步建议。"
 python docs/chapter8/app/agent_workflow_demo.py
@@ -172,9 +172,9 @@ Linux / macOS（连本地 vLLM/SGLang 服务时，接口填 `http://127.0.0.1:80
 
 ```bash
 python -m pip install -r docs/chapter8/app/requirements.txt
-export OPENAI_BASE_URL="你的真实接口"
-export OPENAI_API_KEY="你的真实密钥"
-export MODEL_ID="你的真实模型名"
+export OPENAI_BASE_URL="https://api.example.com/v1"
+export OPENAI_API_KEY="your-api-key"
+export MODEL_ID="your-vlm"
 export IMAGE_PATH="docs/chapter6/code/images/sample_ui.png"
 export QUESTION="请分析这张截图并给出下一步建议。"
 python docs/chapter8/app/agent_workflow_demo.py

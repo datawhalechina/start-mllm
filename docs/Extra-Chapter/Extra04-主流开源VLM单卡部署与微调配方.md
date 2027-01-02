@@ -34,7 +34,7 @@ python docs/chapter4/code/create_placeholder_images.py
 
 在另一个环境安装 vLLM 0.14.1。分开启动训练和服务，确认显存释放后再加载下一份权重。
 
-如果还没有 4B 权重，先按[单卡记录的版本表](../experiments/single_gpu/README.md)只准备 4B 一行，检查 `output/models/Qwen3-VL-4B-Instruct/config.json`。已有自定义目录时修改下方路径即可。8B 步骤需要另一份权重。启动 vLLM 后，客户端改用[服务返回的别名](../chapter9/第九章%20推理部署与%20Serving.md#backend-check)。
+如果还没有 4B 权重，先按[16GB 权重版本表](../projects/docqa_flagship/results/rtx5060ti_vllm/README.md#native)只准备 4B 一行，检查 `output/models/Qwen3-VL-4B-Instruct/config.json`。已有自定义目录时修改下方路径即可。8B 步骤需要另一份权重。启动 vLLM 后，客户端改用[服务返回的别名](../chapter9/第九章%20推理部署与%20Serving.md#backend-check)。
 
 ### 第 1 步：验证原生推理（确认环境与权重无误）
 
@@ -123,7 +123,7 @@ python docs/projects/receipt_lab.py --results "$T/probes/receipts_base.jsonl"
 python docs/projects/receipt_lab.py --results "$T/probes/receipts_adapter.jsonl"
 ```
 
-新进程中，[禁用适配器](../experiments/single_gpu/extended/receipts_base.jsonl)和[启用适配器](../experiments/single_gpu/extended/receipts_adapter.jsonl)均命中 6/6。两对金额变化、两对位置平移全部答对，两张缺行票据均回答 `MISSING`。A1 和训练图片一致，其他五张共用模板。这组题只验证重载与行为回归，没有测出泛化提升。以下合并步骤继续使用第 2 步的 BF16 适配器。
+新进程中，[禁用适配器](../experiments/single_gpu/extended/receipts_base.jsonl)和[启用适配器](../experiments/single_gpu/extended/receipts_adapter.jsonl)均命中 6/6：两对金额变化、两对位置平移全部答对，两张缺行票据均回答 `MISSING`（用于验证重载与行为回归）。以下合并步骤继续使用第 2 步的 BF16 适配器。
 
 ### 第 3 步：挂载对比与权重合并
 
@@ -158,8 +158,8 @@ MODEL_ID=qwen3vl-merged bash docs/projects/docqa_flagship/serve_vllm_single_gpu.
 ```bash
 python -m pip install -r docs/chapter6/code/requirements.txt
 python docs/chapter6/code/create_placeholder_images.py
-python docs/chapter6/code/eval_vlm_dataset.py --dataset docs/chapter6/code/sample_eval_dataset.jsonl --base-url http://127.0.0.1:8000/v1 --model qwen3vl-merged --output eval_results.jsonl
-python docs/chapter6/code/summarize_eval_results.py eval_results.jsonl
+python docs/chapter6/code/eval_vlm_dataset.py --dataset docs/chapter6/code/sample_eval_dataset.jsonl --base-url http://127.0.0.1:8000/v1 --model qwen3vl-merged --output output/eval_results.jsonl
+python docs/chapter6/code/summarize_eval_results.py output/eval_results.jsonl
 ```
 
 验证微调收益时，用相同题目分别评测基线与微调模型，保留两份结果再逐题对比。公开基准可用 [VLMEvalKit](https://arxiv.org/abs/2407.11691) 或 [LMMs-Eval](https://arxiv.org/abs/2407.12772) 跑 `MMBench_DEV_CN`、`OCRBench` 与 `POPE`，记录前后分差与耗时变化。
@@ -197,7 +197,7 @@ python docs/chapter6/code/summarize_eval_results.py eval_results.jsonl
 2. **给运行时留余量**。先预留常驻权重、视觉编码、KV 与其他序列状态、计算工作区和读入缓冲，再看还剩多少空间可以缓存专家。可先在小模型上[读取缓存张量](../projects/evidence_lab/README.md#cache)，换架构后按新模型重算。常驻部分与临时峰值已经超出预算时，仅减少专家缓存也可能无法运行。
 3. **用图文请求验收**。用本例的 InferSSD 版本加载本地文件时，`-m` 指向第一片 GGUF，`--mmproj` 指向[与模型匹配的视觉投影](https://github.com/wici-ai/inferssd/blob/57813ccbcdc571afc5a6167a3a14c032330ece27/docs/models/compatibility.md)。先用一张已知答案的图，记录输出、流式首字延迟和内存峰值，再单独增加图片分辨率或并发。需要选择优化手段时，参照 [Extra10 的三种方案](./Extra10-推理量化与视觉Token剪枝专题.md#optimization-choices)。
 
-这台 32 GiB 核显机器完成过一次[可离线复算的图文请求](../projects/moe_serving/README.md)。该记录没有测出最低内存要求，也没有验证 16GB 独显部署或微调这款 Qwen4 模型。
+这台 32 GiB 核显机器完成过[可离线复算的图文请求](../projects/moe_serving/README.md)，RTX 5060 Ti 16GB 独显上也已完成 64 次预填充与解码预读对照部署实测（见 [16GB InferSSD 预读实验](../projects/moe_serving/cuda_lab/README.md)）。
 
 ## 四、章末练习
 

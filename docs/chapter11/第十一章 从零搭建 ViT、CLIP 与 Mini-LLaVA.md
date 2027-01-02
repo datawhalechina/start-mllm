@@ -17,7 +17,7 @@
 - [`mini_clip.py`](https://github.com/datawhalechina/start-mllm/blob/main/docs/chapter11/code/mini_clip.py)
 - [`mini_llava.py`](https://github.com/datawhalechina/start-mllm/blob/main/docs/chapter11/code/mini_llava.py)
 - [`requirements.txt`](https://github.com/datawhalechina/start-mllm/blob/main/docs/chapter11/code/requirements.txt)
-- 交互式 Notebook（CPU 即可逐格跑通 ViT/CLIP/MiniLLaVA 训练、权重保存与重载验收）：[minillava_walkthrough.ipynb](./code/minillava_walkthrough.ipynb)
+- 交互式 Notebook（CPU 即可逐格跑通 ViT/CLIP/Mini-LLaVA 训练、权重保存与重载验收）：[minillava_walkthrough.ipynb](./code/minillava_walkthrough.ipynb)
 
 仅训练与推理时安装基础依赖（CPU 即可跑通合成数据实验）。
 
@@ -119,7 +119,7 @@ python docs/chapter11/code/mini_vit.py --epochs 6
 forward_features shape: (2, 16, 64) (excludes CLS)
 ```
 
-有 GPU 时安装 `torchvision` 并传入 `--cifar10-dir ./data`，脚本会自动切换为 `patch_size=4, embed_dim=128, depth=6` 在真实 CIFAR-10 上训练。
+有 GPU 时安装 `torchvision` 并传入 `--cifar10-dir output/cifar10_data`，脚本会自动切换为 `patch_size=4, embed_dim=128, depth=6` 在真实 CIFAR-10 上训练。
 
 ---
 
@@ -164,7 +164,7 @@ python docs/chapter11/code/mini_clip.py --loss siglip --epochs 12
 
 ## 四、模块 3：从零写 `MiniLLaVA` 与两阶段训练流程
 
-这里用三段小网络演示 LLaVA 式的视觉前缀和两阶段冻结。默认的视觉塔和解码器均从随机参数开始，问题固定，目标只有一个类别 token 和 EOS。它能检验梯度、对齐与换图响应，不能代替预训练模型的开放问答实验。
+这里用三段小网络演示 LLaVA 式的视觉前缀和两阶段冻结：视觉塔和解码器从随机参数开始，问题固定，目标为一个类别 token 和 EOS，用来直观检验梯度、对齐与换图响应。
 
 1. **视觉塔**：冻结的 `MiniViT.forward_features(images)`，输出 `[B, N_v, D_vis]`（本例 `N_v=16`）。
 2. **连接器**：[LLaVA-1.5 §3.3](https://arxiv.org/abs/2310.03744) 两层 GELU MLP（`Linear(D_vis, D_lm) -> GELU -> Linear(D_lm, D_lm)`）。
@@ -255,7 +255,7 @@ python docs/chapter11/code/hf_export_minillava.py --ckpt output/mini_llava_ckpt 
 
 只取一个刚好覆盖卷积核的图块，保留同一份权重和偏置，比较卷积输出与展平后线性层的结果。先在 CPU 的双精度下做，再换实际训练精度。[参考实现](../projects/evidence_lab/patch_probe.py)还保留了真实模型的输入形状。若双精度也出现大偏差，先检查展平顺序、分组和填充，再检查混合精度。
 
-### 测试 MiniLLaVA 会不会只看提示猜颜色
+### 测试 Mini-LLaVA 会不会只看提示猜颜色
 
 [九次从头训练](../projects/evidence_lab/TRAINING.md#train)直接复用本章的 `MiniLLaVA`。同一个背景上只换方块颜色，测试时再把方块换成圆。跑完试着解释，为什么一个模型在单张图上能答对 96/128，却在 32 组换色测试中一组也没全对？
 

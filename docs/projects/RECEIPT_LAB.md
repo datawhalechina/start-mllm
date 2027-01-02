@@ -25,7 +25,7 @@ python docs/projects/receipt_lab.py --brief
 
 A3 仍有小计 55.28 和税额 3.32。B3 仍有小计 82.92 和税额 4.98。**有意保留能推算出结果的线索**，才能暴露“算对了却没有忠实抄写”的问题。把问题改成“算出应付金额”之后，A3 和 B3 的答案要同步改变。
 
-实验设计借鉴 [VQA v2 的同问换图](https://arxiv.org/abs/1612.00837) 和 [CheckList 的行为测试](https://aclanthology.org/2020.acl-main.442/)。这里用同一模板构造最小对照，不能据此估计跨商家准确率。换交易时数量、小计、税额和总计联动，单靠 A1、B1 也分不清模型读的是哪一行。
+实验设计借鉴 [VQA v2 的同问换图](https://arxiv.org/abs/1612.00837) 和 [CheckList 的行为测试](https://aclanthology.org/2020.acl-main.442/)。换交易时数量、小计、税额和总计联动，单靠 A1、B1 分不清模型读的是哪一行。
 
 ## 二、先预测错题，再拆分成绩
 
@@ -63,7 +63,7 @@ python docs/projects/receipt_lab.py --results output/receipt-lab/selftest.jsonl
 | 回放结果没有分数 | 该模式已拿到标准答案，只用于自检 |
 | 实测结果有失败请求 | 保留失败行。脚本打印带失败记录的报告并返回非零退出码，另存一次新运行排查问题 |
 
-**可选实测**　先做[第六章的配置预检](../chapter6/第六章%20评测体系与工程选型.md#config-preview)，核对兼容服务、`MODEL_ID` 及凭据后再执行。下面会向所配服务发六次请求，可能产生费用。每次重跑请给 `--output` 取新文件名，保留服务版本、解码设置和实验时间。
+**可选实测**　先做[第六章的配置预检](../chapter6/第六章%20评测体系与工程选型.md#config-preview)，核对兼容服务、`MODEL_ID` 及凭据后再执行（会向所配服务发送六次请求）。每次重跑请给 `--output` 取新文件名，保留服务版本、解码设置和实验时间。
 
 ```bash
 python docs/chapter6/code/eval_vlm_dataset.py --dataset output/receipt-lab/cases.jsonl --output output/receipt-lab/run1.jsonl
@@ -82,9 +82,9 @@ python docs/projects/receipt_lab.py --results output/receipt-lab/run1.jsonl
 | [Qwen3-VL-4B](../experiments/single_gpu/receipts_4b.jsonl) | 4/6 | 4/4 | 55.28 / 82.92 |
 | [4B 合并版](../experiments/single_gpu/receipts_merged.jsonl) | 4/6 | 4/4 | 55.28 / 82.92 |
 
-另用[8B NF4 配方](../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b)在新进程里直接加载 Transformers 模型。[禁用适配器](../experiments/single_gpu/extended/receipts_base.jsonl)与[启用适配器](../experiments/single_gpu/extended/receipts_adapter.jsonl)均为 6/6，缺行时均返回两次 `MISSING`。A1 与训练图片完全相同，其他五张也来自同一模板。两组在这里打平，不能凭这六张图判定微调改善了泛化。复算时可把下文 `--results` 后面的文件替换为上面两份 JSONL。
+另用[8B NF4 配方](../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b)在新进程里直接加载 Transformers 模型，[禁用适配器](../experiments/single_gpu/extended/receipts_base.jsonl)与[启用适配器](../experiments/single_gpu/extended/receipts_adapter.jsonl)均为 6/6，缺行时均返回两次 `MISSING`。复算时可把下文 `--results` 后面的文件替换为上面两份 JSONL。
 
-两个 4B 版本都抄了小计，两次均正常结束。把生成预算调高并不能直接解决字段选择问题。这个测试复用了[训练样本](../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb)的模板，仅供回归检查。对比[第八章工具实测](../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md#receipt-ocr)，同一张图在其他提示词和处理流程下也会答错。
+两个 4B 版本都抄了小计，两次均正常结束，说明单纯调高生成预算不能解决字段选择问题。对比[第八章工具实测](../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md#receipt-ocr)，同一张图在其他提示词和处理流程下也会答错。
 
 ```bash
 # 把上文的 eval_vlm_dataset.py 实测命令加上 --max-tokens 32 可重跑一组

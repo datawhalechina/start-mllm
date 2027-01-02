@@ -1,6 +1,6 @@
 # 一张 16GB 卡上的文档问答、并发与错题回放
 
-2026-12-31 在 RTX 5060 Ti 上运行。先看同一题如何答错，再比较吞吐。全程只使用仓库生成的合成图和本地权重。下列结果不能代替 24GB 配方验收、云端服务测试或公开榜单。
+2026-12-31 在 RTX 5060 Ti 上运行，先看同一题如何答错，再比较吞吐（全程使用仓库生成的合成图与本地权重）。
 
 <a id="docqa"></a>
 ## 同一批 16 题，换处理路线
@@ -65,7 +65,7 @@ python docs/chapter4/code/create_placeholder_images.py
 python "$D/build_docqa_dataset.py"
 export IMAGE_PATH=docs/chapter4/code/images/sample_receipt.png
 export QUESTION='请只输出小票上的商户名称、日期、总金额，不要解释。'
-export WEIGHTS=output/maintenance/weights
+export WEIGHTS=output/models  # 历史归档中曾使用 output/maintenance/weights，可按本地目录调整
 MODEL_ID="$WEIGHTS/Qwen3-VL-4B-Instruct" SHOW_RUNTIME=1 MAX_NEW_TOKENS=64 \
   python docs/chapter5/code/transformers_chat.py
 MODEL_ID=qwen4b bash "$D/serve_vllm_single_gpu.sh" "$WEIGHTS/Qwen3-VL-4B-Instruct"

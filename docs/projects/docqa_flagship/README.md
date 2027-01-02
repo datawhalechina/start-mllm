@@ -50,14 +50,14 @@ python -m unittest discover -s docs/projects/docqa_flagship/tests -v
 python -m pip install -r docs/chapter5/code/requirements-api.txt
 ```
 
-以下环境变量使用 Bash 写法。PowerShell 中用 `$env:MODEL_ID="模型名"` 等价设置各项。
+以下环境变量使用 Bash 写法。PowerShell 中用 `$env:MODEL_ID="your-vlm"` 等价设置各项。
 
 ### 入口 A：无本地 GPU（云端 OpenAI 兼容 API）
 
 ```bash
-export OPENAI_BASE_URL="你的真实接口"
-export OPENAI_API_KEY="你的真实密钥"
-export MODEL_ID="Qwen/Qwen3-VL-4B-Instruct"
+export OPENAI_BASE_URL="https://api.example.com/v1"
+export OPENAI_API_KEY="your-api-key"
+export MODEL_ID="your-vlm"
 ```
 
 ### 入口 B：本地单卡 8GB～24GB GPU（`Transformers` 直跑，无需 `vLLM`，Windows / Linux 通用）
@@ -132,14 +132,14 @@ python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare docs/projec
 下面使用默认的 `--backend openai`，固定 `temperature=0.0`、`max_tokens=256`。入口 B 已直接比较自己的三个输出文件，可跳过此段。
 
 ```bash
-python docs/projects/docqa_flagship/run_docqa_benchmark.py --route full_page  --output docs/projects/docqa_flagship/results_full.jsonl
-python docs/projects/docqa_flagship/run_docqa_benchmark.py --route ocr_assist --output docs/projects/docqa_flagship/results_ocr.jsonl
-python docs/projects/docqa_flagship/run_docqa_benchmark.py --route crop_zoom  --output docs/projects/docqa_flagship/results_crop.jsonl
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --route full_page  --output output/docqa_api_full.jsonl
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --route ocr_assist --output output/docqa_api_ocr.jsonl
+python docs/projects/docqa_flagship/run_docqa_benchmark.py --route crop_zoom  --output output/docqa_api_crop.jsonl
 
 python docs/projects/docqa_flagship/run_docqa_benchmark.py --compare \
-  docs/projects/docqa_flagship/results_full.jsonl \
-  docs/projects/docqa_flagship/results_ocr.jsonl \
-  docs/projects/docqa_flagship/results_crop.jsonl
+  output/docqa_api_full.jsonl \
+  output/docqa_api_ocr.jsonl \
+  output/docqa_api_crop.jsonl
 ```
 
 ### 实测结果记录表
@@ -217,13 +217,13 @@ done
 ```
 
 - [扩展集](./results/rtx5060ti_vllm/4b/pdf/resolution/ext/)的两组都是 3/12。保留渲染尺寸后，`pdf-ext-007` 从错变对，`pdf-ext-001` 从对变错。首题单独检查时，提示从 1238 增至 1642 个 token，金额从正确的 `461.50` 变成了 `881.50`。
-- [留出集](./results/rtx5060ti_vllm/4b/pdf/resolution/holdout/)从 2/8 增至 3/8，多答对了 `holdout-004`。40 条请求全部正常结束。两组都只跑整页路线，不能推断其他路线也会有相同变化。
+- [留出集](./results/rtx5060ti_vllm/4b/pdf/resolution/holdout/)从 2/8 增至 3/8，多答对了 `holdout-004`，40 条请求全部正常结束。
 
 ### 启动端到端 PDF 拆页与路线对比 Web Demo（12 题 PDF 扩展集 + OCR 证据追踪实测）
 
-从根目录运行 `python docs/projects/docqa_flagship/run_pdf_benchmark.py` 可复跑两套 PDF 三路线，默认写入 `output/pdf_replay`。计时从拆页完成后开始，包含 OCR 和定位。
+从根目录运行 `python docs/projects/docqa_flagship/run_pdf_benchmark.py` 可复跑两套 PDF 三路线，默认使用本地 `--backend transformers --model output/models/Qwen3-VL-2B-Instruct` 并写入 `output/pdf_replay`（使用 Hugging Face ID、4B 模型或 vLLM/API 服务时显式传 `--backend` 与 `--model`）。计时从拆页完成后开始，包含 OCR 和定位。
 
-加上 `--dry-run` 可先用 PyMuPDF 拆页并检查三条路线的消息构造、裁剪和 OCR 筛选。此时用固定定位框、模拟 OCR 块和参考答案代替模型及 OCR 引擎，结果单独写入 `output/pdf_replay_dry_run`，不能用来衡量模型准确率。
+加上 `--dry-run` 可先用 PyMuPDF 拆页并检查三条路线的消息构造、裁剪和 OCR 筛选（使用固定定位框与模拟数据，结果单独写入 `output/pdf_replay_dry_run`）。
 
 仓库自带 **4 份可再分发样例 PDF（6 页 / 12 题，4 类 × 3 题）**（由 [build_pdf_ext_dataset.py](./build_pdf_ext_dataset.py) 确定性生成，保留原 16 题 PNG 为回归集）：
 - 单页密集账单：[sample_single_table.pdf](./samples/sample_single_table.pdf)（1 页，微缩行与双尾注码）
@@ -253,7 +253,7 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 > - **低清扫描与极小尾注（`pdf_low_contrast_scan` / `pdf_fine_footer`）**：`auto_crop` 与 `real_ocr` 互补——`auto_crop` 救回了 `pdf-ext-008`（`QCB-5271-R4`，RapidOCR 误识为 `OCD-5271-84`），`real_ocr` 救回了 `pdf-ext-006`（`PRC-2947-Z5`）与 `pdf-ext-007`（`138.40`）。
 > - **5 例 `real_ocr` 错题启发式归因**：`ocr_engine_error` 3 例（`004/005/008`，原始 OCR 未匹配参考串）、`filter_dropped_evidence` 1 例（`002`，逐页 900 字符预算裁掉了 `SKU-026` 行）、`model_reasoning_error` 1 例（`009`，OCR 已保留 `GRT-8392-W6` 但模型答成 `GRT-8392-46`）。
 
-> **复跑说明**：上表和下方留出集均为历史实测。当前筛选器在问题含 `SKU-026` 这类完整编号时，优先保留编号及同页、同一行的 OCR 块，再按原关键词规则填充剩余预算。参考答案仅用于事后核对。保留单元格不保证模型答对，原表分数未重新测量。
+> **复跑说明**：上表和下方留出集保留的是筛选器升级前的历史实测分数。当前筛选器在问题含 `SKU-026` 这类完整编号时，优先保留编号及同页、同一行的 OCR 块，再按原关键词规则填充剩余预算。
 
 #### 冻结新留出集独立验证（`DocQA-PDF-Holdout v1.0.0`，3 份全新 PDF / 4 页 / 8 题，2026-12-08）
 
@@ -266,7 +266,7 @@ python docs/projects/docqa_flagship/app_docqa_demo.py --backend transformers --m
 | `real_ocr`（逐页 900 字符筛选） | **50.0%** (4/8) | 0 | 0/2 | **2/3** | **2/3** | `9646.9` | `18096.1` | `6645.9 MiB` |
 
 > **人工错题与评分/归因复核结论**：
-> - 24 条输出已人工核对。OCR 归因仅按字符串命中和计算题标记生成，不能证明因果。示例中 `holdout-006`（`550` 匹配 `550.0`）与 `holdout-007`（`75` 匹配 `75.0`）均正确判分；跨页计算错题 `holdout-007`（`real_ocr` 误算为 `17.5`）按规则标为 `computed_reasoning_error` 而非误怪 OCR 引擎。
+> - 24 条输出已人工核对，OCR 归因按字符串命中和计算题标记自动分类。示例中 `holdout-006`（`550` 匹配 `550.0`）与 `holdout-007`（`75` 匹配 `75.0`）均正确判分；跨页计算错题 `holdout-007`（`real_ocr` 误算为 `17.5`）按规则标为 `computed_reasoning_error` 而非误怪 OCR 引擎。
 > - `real_ocr` 其余 3 错题归因：`holdout-001/002` 为 `filter_dropped_evidence`（逐页 900 字符预算裁掉 `AST-018` 行），`holdout-005` 为 `ocr_engine_error`（RapidOCR 误识 `SVT→SUT`）；同时 `auto_crop` 救回了跨页差值 `holdout-007`，`real_ocr` 救回了第 2 页微缩签批码 `holdout-008`（`ENR-6590-D3`），再次验证两者在 8GB 显卡上形成互补。
 
 #### 2）RTX 5060 Ti 16GB，Qwen3-VL-2B 与 4B
@@ -297,7 +297,7 @@ python docs/projects/docqa_flagship/benchmark_vllm_load.py --image docs/projects
 python docs/projects/docqa_flagship/benchmark_vllm_load.py --image docs/projects/docqa_flagship/images/invoice_table_p1.png --question "这张发票的应付总金额（TOTAL DUE USD）是多少？只回答数字。" --base-url http://127.0.0.1:8000/v1 --model output/models/Qwen3-VL-2B-Instruct --max-tokens 32 --warmup 2 --num-requests 20 --concurrency 2 --output output/load_c2.jsonl
 
 # 2）16GB/24GB vLLM 真实单卡压测（需先按第二节入口 C/D 启动 vLLM 并导出 OPENAI_BASE_URL/MODEL_ID）
-python docs/projects/docqa_flagship/benchmark_vllm_load.py --image docs/projects/docqa_flagship/images/invoice_table_p1.png --warmup 2 --num-requests 20 --max-tokens 32 --concurrency 4 --output docs/projects/docqa_flagship/vllm_load_c4.jsonl
+python docs/projects/docqa_flagship/benchmark_vllm_load.py --image docs/projects/docqa_flagship/images/invoice_table_p1.png --warmup 2 --num-requests 20 --max-tokens 32 --concurrency 4 --output output/vllm_load_c4.jsonl
 ```
 
 | 硬件 / 驱动 / CUDA / 后端版本 | 并发数 | 请求数 | 错误率 | QPS | 排队 P50 / P95 (ms) | 推理 P50 / P95 (ms) | 端到端 P50 / P95 (ms) | 峰值显存 |

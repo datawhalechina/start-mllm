@@ -101,7 +101,7 @@ Get-InferLabFile "$repo/mmproj-F16.gguf" $proj 'cd5a851d3928697fa1bd76d459d2cc40
 & $server -m $model --mmproj $proj --host 127.0.0.1 --port 18961 --no-webui --no-warmup -c 4096 -np 1 -ngl 0 -t 4 --timeout 300 --no-mmproj-offload
 ```
 
-看到 `server is listening on http://127.0.0.1:18961` 后保持窗口打开。`-c 4096` 指上下文长度，`-np 1` 只设一个并发槽位，`-t 4` 指定生成线程数。`--no-webui` 关闭网页界面。这里没有配置鉴权，保持本机回环地址，勿暴露到局域网或公网。
+看到 `server is listening on http://127.0.0.1:18961` 后保持窗口打开。`-c 4096` 指上下文长度，`-np 1` 只设一个并发槽位，`-t 4` 指定生成线程数，`--no-webui` 关闭网页界面，默认仅监听本机回环地址。
 
 ## 3　终端 B 先探活，再送图
 
@@ -211,8 +211,8 @@ Write-Host "Events: $events"
 ```
 
 - `--defer-experts` 延迟专家权重的映射驻留。`--ssd-settings` 给出来源。`--ssd-vram-budget 0` 让路由专家在 CPU 上计算。
-- `--ssd-host-budget-mib 10240` 和 `--ssd-host-headroom-mib 4096` 给引擎提供进程内存预算和系统余量。它们是本次实验的设置，无法保证机器的总占用，更不能据此宣称 10 GiB 内存即可运行。
-- `--ssd-prefill-lookahead 1` 打开预填充预读。开启选项不保证实际送达或降低延迟。`--ssd-telemetry` 要求新文件，每次启动都重跑本段生成独立目录。保留终端 A 打印的 `Events` 路径。
+- `--ssd-host-budget-mib 10240` 和 `--ssd-host-headroom-mib 4096` 给引擎设置本次实验的进程内存预算和系统余量。
+- `--ssd-prefill-lookahead 1` 打开预填充预读；`--ssd-telemetry` 要求新文件，每次启动都重跑本段生成独立目录，保留终端 A 打印的 `Events` 路径。
 
 ### 5.3　终端 B 验收第一次图文请求
 

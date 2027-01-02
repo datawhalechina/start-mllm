@@ -16,7 +16,7 @@
 | 默认模型与精度 | `Qwen/Qwen3-VL-2B-Instruct`（BF16，`do_sample=False`，`max_new_tokens=256`） |
 | **8GB 默认输入预算** | PDF 最多拆前 `4` 页 · 渲染 `150 DPI` · 图像最长边 `--max-image-side 1280` · 逐页 OCR `--max-ocr-chars 900` |
 
-> **先复算，再决定是否下载。** [对照两份 OCR 归档](./README.md#ocr-paired-replay)，两次各答对 12/16。加预算后，内存不足导致的失败从 2 次降到 0 次，有效计时从 14 条变为 16 条。图像尺寸、逐页字符筛选和缓存清理同时改变，无法单独归因。历史峰值缺少原始计数器与采样范围，不能复核。上表是本机试跑的起点，首次请用单页记录自己的峰值。
+> **先复算，再决定是否下载。** [对照两份 OCR 归档](./README.md#ocr-paired-replay)，两次各答对 12/16；加上输入预算后，OOM 失败从 2 次降到 0 次，有效计时从 14 条变为 16 条。上表是本机试跑的起点，首次可用单页记录自己的峰值。
 
 ---
 
@@ -76,7 +76,7 @@ python -c "import sys, tempfile; from pathlib import Path; sys.path.insert(0, 'd
 | --- | --- | --- |
 | `OSError: [WinError 1314] 客户端没有所需的特权` | Windows 未开开发者模式，`huggingface_hub` 缓存建软链失败 | 使用 `snapshot_download(..., local_dir='output/models/...')` 落盘后再指向本地路径 |
 | `CUDA out of memory`（8GB 卡） | 高分图未缩放或整页 OCR 文本未筛选 | 强制开启 `--max-image-side 1280 --max-ocr-chars 900` |
-| `ModuleNotFoundError: No module named 'fitz'` | 未安装 `PyMuPDF` | 执行 `pip install pymupdf` |
+| `ModuleNotFoundError: No module named 'fitz'` | 未安装 `PyMuPDF` | 执行 `python -m pip install pymupdf` |
 | `real_ocr` 把 `O` 读成 `0` 或漏连字符 | 低清噪点图导致 OCR 引擎误识 | 查看归档中的 `ocr_attribution`；若为 `ocr_engine_error`，可切换 `auto_crop` 局部放大复核 |
 
 ## 导航

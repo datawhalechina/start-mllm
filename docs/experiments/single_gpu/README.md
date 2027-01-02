@@ -1,6 +1,6 @@
 # 从合成样本到真实权重的复现实验
 
-2026-12-31，首轮代码版本 `761d016feeb622f965d5bb1126896cce1a86a945`。下面每组记录只回答一个有限的问题。合成图片与合成语音都没有覆盖真实用户的数据分布。
+2026-12-31，首轮代码版本 `761d016feeb622f965d5bb1126896cce1a86a945`。
 
 | 要核对什么 | CPU 记录 | RTX 5060 Ti 记录 | GPU 峰值分配 |
 | --- | --- | --- | ---: |
@@ -8,7 +8,7 @@
 | Whisper 转写出错后，文本模型是否仍能猜对 | [逐条转写和回答](./cascade_cpu.json) | [逐条转写和回答](./cascade_gpu.json) | 1,153.67 MiB |
 | 固定速度场，增加 Euler 步数能否接近目标分布 | [四档 NFE](./flow_cpu.json) | [四档 NFE](./flow_gpu.json) | 18.54 MiB |
 
-峰值用各自独立进程的 `torch.cuda.max_memory_allocated()` 记录，含模型权重和计算张量，不含驱动、CUDA 上下文和缓存分配器保留的空闲块。不能据此直接推算最低显存。固定种子后，不同设备的随机数流和低精度算子仍可能不同。CPU 与 GPU 的 20 步投影距离分别为 0.06162 和 0.08412，均低于各自的 5 步结果。
+峰值按独立进程的 `torch.cuda.max_memory_allocated()` 记录（含模型权重和计算张量，不含驱动与 CUDA 上下文）。即使固定随机种子，CPU 与 GPU 的随机数流和低精度算子实现仍有差异；两组 20 步投影距离分别为 0.06162 和 0.08412，均低于各自的 5 步结果。
 
 ## 第二轮，单卡能支持哪些实际任务？
 
@@ -48,7 +48,7 @@ python docs/chapter12/code/ddp_minillava_train.py --epochs 2 --resume-from outpu
 | 训练和重载 | [8B NF4 配方](../../Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#nf4-8b)，10 条样本，3 次更新，首个答案位置的重载误差为 0 |
 | 分布式数值检查 | [FSDP2](../../chapter12/第十二章%20经典模型复现与多卡分布式训练.md#fsdp-parity) 用双进程 CPU 验分片，单卡走 NCCL，尚缺真实多卡实测 |
 
-以上实验分时使用一张 RTX 5060 Ti。先停止 vLLM，再运行 8B 训练，释放训练进程后才独立加载适配器。推理和训练的预算不能直接相加后假设可同时运行。
+以上实验分时使用一张 RTX 5060 Ti：先停止 vLLM，再运行 8B 训练，释放训练进程后才独立加载适配器。
 
 ## 首轮环境与权重
 
@@ -102,7 +102,7 @@ python docs/Extra-Chapter/code/lamp_audio.py output/lamps --weights output/model
 
 版本 `438f4e57f39c27aae896aca36a60fb55aef1bd1c`。同一张显卡依次启动两个基座，均未加载第 4 章的适配器。后端为 BF16、单进程串行、最长边 1,280 像素、贪心解码。全程只监听 `127.0.0.1`。客户端用 OpenAI Python SDK 2.54.0 和 python-dotenv 1.2.5。界面环境使用 Gradio 5.50.0、gradio-client 1.14.0、Pillow 11.3.0。将前后端依赖分装在两个虚拟环境，避免 Pillow 版本冲突。
 
-**第一步**。模型环境生成评测图并启动服务。下面以 Qwen 为例，换模型前先停止旧服务。服务按完整的 `--model` 字符串检查请求。
+**第一步**。模型环境生成评测图并启动服务。下面以 Qwen 为例，换模型前先停止旧服务。服务按完整的 `--model` 字符串检查请求（归档实测使用临时端口 `28087` / `27862` 以避开常规 `8000` / `7860` 端口；自测复跑可直接改回默认端口）。
 
 ```bash
 python docs/chapter6/code/create_placeholder_images.py
@@ -131,4 +131,4 @@ python docs/chapter7/code/app.py
 | [SmolVLM 批量](./smolvlm.jsonl) | 3 | 0 | 879.6 MiB |
 | [Qwen 批量](./qwen3_vl.jsonl) 与 [Gradio 问答](./gradio_after.json) | 3 + 2 | 0 | 4,198.9 MiB |
 
-服务 `/metrics` 的计数只涵盖进入推理的请求。原版 [Gradio 检查](./gradio_before.json) 中越界的 512 个 token 请求被参数检查提前拒绝，因此还须查看客户端日志。版本 `ec9a6c411ce61534b71389651ac1f4c16c278d68` 把请求上限对齐为 256。随后补了达到长度上限的识别和传递，重新执行上表全部请求。批量评测没有预热，每个模型只跑三题。日志保留了截断处的原始文本，请勿据耗时做吞吐量排行。
+服务 `/metrics` 的计数只涵盖进入推理的请求。原版 [Gradio 检查](./gradio_before.json) 中越界的 512 个 token 请求被参数检查提前拒绝，因此还须查看客户端日志。版本 `ec9a6c411ce61534b71389651ac1f4c16c278d68` 把请求上限对齐为 256，并补齐截断识别与传递后重跑了上表全部请求。

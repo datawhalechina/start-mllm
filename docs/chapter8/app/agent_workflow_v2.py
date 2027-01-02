@@ -8,10 +8,10 @@
 依赖：
     python -m pip install -r docs/chapter8/app/requirements.txt
 
-运行（在仓库根目录）：
-    $env:OPENAI_BASE_URL="你的真实接口"
-    $env:OPENAI_API_KEY="你的真实密钥"
-    $env:MODEL_ID="你的真实模型名"
+运行（在仓库根目录；连本地 vLLM/SGLang 服务时接口填 http://127.0.0.1:8000/v1、密钥填 EMPTY）：
+    $env:OPENAI_BASE_URL="https://api.example.com/v1"
+    $env:OPENAI_API_KEY="your-api-key"
+    $env:MODEL_ID="your-vlm"
     $env:IMAGE_PATH="docs/chapter6/code/images/sample_ui.png"
     $env:QUESTION="请分析这张截图并给出下一步建议。"
     python docs/chapter8/app/agent_workflow_v2.py
@@ -227,7 +227,7 @@ class MultimodalAgentV2:
 
         raw = Path(image_path).read_bytes()
         if raw[:8] != b"\x89PNG\r\n\x1a\n":
-            raise RuntimeError("crop_image 需要安装 Pillow（pip install pillow）以处理非 PNG 图像。")
+            raise RuntimeError("crop_image 需要安装 Pillow（python -m pip install pillow）以处理非 PNG 图像。")
         pos = 8
         width = height = bit_depth = color_type = 0
         idat_parts: list[bytes] = []
@@ -243,7 +243,7 @@ class MultimodalAgentV2:
                 break
         channels = {2: 3, 6: 4}.get(color_type)
         if bit_depth != 8 or channels is None:
-            raise RuntimeError("crop_image 需要安装 Pillow（pip install pillow）以处理该 PNG 颜色格式。")
+            raise RuntimeError("crop_image 需要安装 Pillow（python -m pip install pillow）以处理该 PNG 颜色格式。")
         decoded = zlib.decompress(b"".join(idat_parts))
         stride = 1 + width * channels
         left, top = int(round(x1 * width)), int(round(y1 * height))
@@ -253,7 +253,7 @@ class MultimodalAgentV2:
         for row_idx in range(top, bottom):
             row_start = row_idx * stride
             if decoded[row_start] != 0:
-                raise RuntimeError("crop_image 需要安装 Pillow（pip install pillow）以处理带滤波的 PNG。")
+                raise RuntimeError("crop_image 需要安装 Pillow（python -m pip install pillow）以处理带滤波的 PNG。")
             rows.append(0)
             p_start = row_start + 1 + left * channels
             p_end = row_start + 1 + right * channels

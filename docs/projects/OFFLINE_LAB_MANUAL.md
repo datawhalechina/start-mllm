@@ -1,6 +1,6 @@
 # 本地实验验收清单
 
-本页汇总从无 GPU 离线复核到本地单卡实战的可验收节点，用来检查“学完后自己做到了哪一步”。环境安装与详细命令分别维护在对应项目页，本页仅保留跨项目验收标准与 `MiniLLaVA` 复现包解包核验步骤。
+本页汇总从无 GPU 离线复核到本地单卡实战的可验收节点，用来检查“学完后自己做到了哪一步”。环境安装与详细命令分别维护在对应项目页，本页仅保留跨项目验收标准与 Mini-LLaVA 复现包解包核验步骤。
 
 ## 一、全链路验收清单
 
@@ -11,10 +11,10 @@
 | 离线五路线冒烟 | `python scripts/release_preflight.py --docqa-smoke` | 全量离线单测与文档校验全部 `PASS` | ⬜ |
 | 单卡文档问答与 Demo | [8GB 快速启动](./docqa_flagship/QUICKSTART_8GB.md) / [16GB 实测记录](./docqa_flagship/results/rtx5060ti_vllm/README.md) | 完成单页/多页 PDF 问答，或复现 PNG 五路线与 PDF 三路线对照 | ⬜ |
 | 本地 HTTP 压测与 Agent | [DocQA HTTP 压测](./docqa_flagship/README.md#http-load) / [第八章 Agent](../chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md) | 跑通串行与并发压测并保存 JSONL 与汇总；保存视觉 Agent 轨迹归档 | ⬜ |
-| MiniLLaVA 复现包核验 | 见下方第二节 | 解包 SHA-256 校验通过、固定样图推理与清单一致 | ⬜ |
+| Mini-LLaVA 复现包核验 | 见下方第二节 | 解包 SHA-256 校验通过、固定样图推理与清单一致 | ⬜ |
 
 <a id="verify-bundle"></a>
-## 二、MiniLLaVA 复现包验收（CPU 即可运行）
+## 二、Mini-LLaVA 复现包验收（CPU 即可运行）
 
 只想先核对一份现成权重，可按[CPU 教学包说明](../experiments/minillava_cpu/README.md)复算 258/1000。下文验收的是自己训练、导出并打包的完整复现包。
 

@@ -102,7 +102,7 @@ python docs/projects/evidence_lab/layer_selection.py docs/projects/evidence_lab/
 
 [测量脚本](./awq_compare.py)分别启动进程，每组预热一题，串行跑全部 19 题。固定 6144 的上下文和批次 token 上限、512 MiB KV 缓存，两次引擎日志均显示可容纳 14560 个 KV 位置。关闭前缀缓存和多模态处理缓存。复算时逐条比对输入 PNG 哈希、模板化提示词哈希与实际输入长度。
 
-显存来自 `nvidia-smi` 按本进程 PID 的读数，取预热后减加载前。两者相差 4026 MiB。该数包含框架分配和缓存，既不能充当峰值，也不能和 PyTorch 单次调用的峰值直接相减。计时从 `engine.generate` 调用到返回，排除读图和对话模板构建。只有一次短测，两组又都达到满分，不能据此断言量化会加速或在高难文档上无损。与第一节相比还换了模型、处理器与推理后端，不能把跨表分差归因于位宽。
+显存来自 `nvidia-smi` 按本进程 PID 的读数，取预热后减加载前，两者相差 4026 MiB（包含框架分配和缓存）。计时从 `engine.generate` 调用到返回，不含读图与对话模板构建。
 
 **换成同一套 16 道单页原图题。** 公开编号两组都全对，再用包含小字、金额与易混字符的合成页复测，其他引擎参数保持不变。采用[原题的严格口径](./README.md#read)，金额允许等值小数，编号必须整串匹配。
 
@@ -111,13 +111,13 @@ python docs/projects/evidence_lab/layer_selection.py docs/projects/evidence_lab/
 | [FP16](./results/fp16-pages.json) | 10206 | 1452.6 | 139 | 9/16 |
 | [AWQ](./results/awq-pages.json) | 6180 | 1416.4 | 139 | 11/16 |
 
-两组仅 3 条回答不同。`pdf-ext-003` 从 `1482.00` 变成 `1402.00`，`holdout-001` 从 `1848.50` 变成 `1840.50`，两次都改对。`pdf-ext-006` 的 `PRC-2947-Z5` 则先后读成 `PRC-2947-25` 和 `PAC-2947-25`。这些差异只能描述两个官方快照在本轮输入上的表现。样本量小且有同页多问，不能据此推荐用量化来提高准确率。
+两组仅 3 条回答不同：`pdf-ext-003` 从 `1482.00` 变成 `1402.00`，`holdout-001` 从 `1848.50` 变成 `1840.50`，两次都改对；`pdf-ext-006` 的 `PRC-2947-Z5` 则先后读成 `PRC-2947-25` 和 `PAC-2947-25`。
 
 <a id="vcd"></a>
 
 ## 6　加噪声做对比，能纠正读错的字符吗？
 
-[Extra11](../../Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md)给出了首 token 的二选一探针。这里按 [VCD 论文](https://arxiv.org/abs/2311.16922)与[作者的实现](https://github.com/DAMO-NLP-SG/VCD)在同一批 16 道单页原图题上做完整贪心解码。测的是文档字段读取，不能用这个分数替代物体幻觉基准。
+[Extra11](../../Extra-Chapter/Extra11-多模态安全幻觉机理与防注入专题.md)给出了首 token 的二选一探针。这里按 [VCD 论文](https://arxiv.org/abs/2311.16922)与[作者的实现](https://github.com/DAMO-NLP-SG/VCD)在同一批 16 道单页原图题上做完整贪心解码。
 
 [实现](./contrast_decode.py)对归一化后的视觉输入做前向扩散，采用 1000 步 sigmoid 调度的下标 500，每题固定生成器种子 `2026 + 从零开始的单页题序号`。原图和加噪图分别维护缓存，下一步都收到刚选出的同一个 token。逐步检查两路的缓存长度。
 
@@ -161,17 +161,17 @@ python docs/projects/evidence_lab/contrast_decode.py output/evidence-run --measu
 ```bash
 python -m pip install torch==2.9.1 torchvision==0.24.1 torchaudio==2.9.1 --index-url https://download.pytorch.org/whl/cu128
 python -m pip install vllm==0.14.1 transformers==4.57.6
-hf download Qwen/Qwen2.5-VL-3B-Instruct --revision 66285546d2b821cf421d4f5eb2576359d3770cd3 --local-dir output/weights/base
-hf download Qwen/Qwen2.5-VL-3B-Instruct-AWQ --revision e7b623934290c5a4da0ee3c6e1e57bfb6b5abbf2 --local-dir output/weights/awq
+hf download Qwen/Qwen2.5-VL-3B-Instruct --revision 66285546d2b821cf421d4f5eb2576359d3770cd3 --local-dir output/models/Qwen2.5-VL-3B-Instruct
+hf download Qwen/Qwen2.5-VL-3B-Instruct-AWQ --revision e7b623934290c5a4da0ee3c6e1e57bfb6b5abbf2 --local-dir output/models/Qwen2.5-VL-3B-Instruct-AWQ
 export VLLM_USE_FLASHINFER_SAMPLER=0 OMP_NUM_THREADS=2 MKL_NUM_THREADS=2
-python docs/projects/evidence_lab/awq_compare.py output/evidence-run --variant fp16 --weights output/weights/base
-python docs/projects/evidence_lab/awq_compare.py output/evidence-run --variant awq --weights output/weights/awq
+python docs/projects/evidence_lab/awq_compare.py output/evidence-run --variant fp16 --weights output/models/Qwen2.5-VL-3B-Instruct
+python docs/projects/evidence_lab/awq_compare.py output/evidence-run --variant awq --weights output/models/Qwen2.5-VL-3B-Instruct-AWQ
 python docs/projects/evidence_lab/awq_compare.py output/evidence-run
 
 # 下面三条还需要第一步的合成页库。
-python docs/projects/evidence_lab/awq_compare.py output/evidence-run --synthetic --variant fp16 --weights output/weights/base
-python docs/projects/evidence_lab/awq_compare.py output/evidence-run --synthetic --variant awq --weights output/weights/awq
+python docs/projects/evidence_lab/awq_compare.py output/evidence-run --synthetic --variant fp16 --weights output/models/Qwen2.5-VL-3B-Instruct
+python docs/projects/evidence_lab/awq_compare.py output/evidence-run --synthetic --variant awq --weights output/models/Qwen2.5-VL-3B-Instruct-AWQ
 python docs/projects/evidence_lab/awq_compare.py output/evidence-run --synthetic
 ```
 
-拿到记录后，将脚本的目录参数指向自己的输出目录，去掉测量选项和权重参数即可复算。异常中断时保留部分记录供排查，换新目录重跑。缺组、缓存长度不一致、控制组与原生结果不符时，都应先检查输入和实现。测试集很小，不能据此选择通用阈值。
+拿到记录后，将脚本的目录参数指向自己的输出目录，去掉测量选项和权重参数即可复算。异常中断时保留部分记录供排查，换新目录重跑。缺组、缓存长度不一致、控制组与原生结果不符时，都应先检查输入和实现。

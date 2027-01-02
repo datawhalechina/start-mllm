@@ -33,7 +33,7 @@
 | 想快速调用真实模型 | [第五章 动手跑通你的第一个 VLM](./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md) | 先按[基础篇 00](./docs/foundation/00-环境命令行与Python项目基础.md)配 `.env`，再跑 `第 6～8 章` |
 | 有 8GB NVIDIA 显卡 | [DocQA 8GB 单卡快速启动](./docs/projects/docqa_flagship/QUICKSTART_8GB.md) | PNG 五路线、PDF 三路线、Web Demo 与本地 HTTP 压测 |
 | 有 16GB NVIDIA 显卡 | [16GB 单卡实测总览](./docs/experiments/single_gpu/README.md) | [4B/8B 微调](./docs/Extra-Chapter/Extra04-主流开源VLM单卡部署与微调配方.md#swift-16gb) → [vLLM 并发压测](./docs/projects/docqa_flagship/results/rtx5060ti_vllm/README.md) → 跨章对照 |
-| 想从零实现与训练复现 | [第十一章 手写 Mini-LLaVA](./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md) | `第 1～6 章` → 联动 [Happy-LLM](https://github.com/datawhalechina/happy-llm) → `第 11～12 章` |
+| 想从零实现与训练复现 | [第十一章 手写 Mini-LLaVA](./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md) | `基础篇 01～09`（按需）→ `第 1～6 章` → 联动 [Happy-LLM](https://github.com/datawhalechina/happy-llm) → `第 11～12 章` |
 
 > 完整四条学习路线与跳读建议见[前言](./docs/前言.md)，高频概念速查见[术语表](./docs/术语表.md)。
 
@@ -47,34 +47,34 @@
 
 | 章节 | 核心内容 | 状态 |
 | --- | --- | :---: |
-| [00 环境、命令行与 Python 项目基础](./docs/foundation/00-环境命令行与Python项目基础.md) | 独立 conda 环境、相对路径、API 配置与显存估算 | ✅ 已完成 |
-| [01 向量、矩阵与张量基础](./docs/foundation/01-向量矩阵与张量基础.md) | 点积、矩阵乘法与 `[B, N, D]` 视觉特征投影 | ✅ 已完成 |
-| [02 NumPy 基础](./docs/foundation/02-NumPy基础.md) | 索引、广播陷阱、轴变换与 SVD 低秩近似 | ✅ 已完成 |
-| [03 PyTorch 张量与自动求导](./docs/foundation/03-PyTorch张量与自动求导.md) | 设备迁移、链式法则、混合精度与冻结边界 | ✅ 已完成 |
-| [04 神经网络与学习过程](./docs/foundation/04-神经网络与学习过程.md) | 损失与梯度直觉、手写 MLP 反向传播与 AdamW | ✅ 已完成 |
-| [05 Embedding 与 Tokenizer](./docs/foundation/05-Embedding与Tokenizer.md) | BPE 合并、Chat Template 与 `<image>` 占位展开 | ✅ 已完成 |
-| [06 Transformer 与 LLM 基础](./docs/foundation/06-Transformer基础.md) | QKV 手算、因果掩码、采样、KV Cache 与 RoPE/GQA | ✅ 已完成 |
-| [07 CV 基础与 ViT](./docs/foundation/07-CV基础与ViT.md) | 像素切块、Patch Embedding 与 2D 位置编码 | ✅ 已完成 |
-| [08 CLIP 与图文对齐](./docs/foundation/08-CLIP与图文对齐.md) | 双塔匹配、InfoNCE 与 SigLIP 损失对比 | ✅ 已完成 |
-| [09 多模态大模型入口](./docs/foundation/09-多模态大模型入口.md) | 串联视觉编码器、连接器与自回归语言模型 | ✅ 已完成 |
+| [00 环境、命令行与 Python 项目基础](./docs/foundation/00-环境命令行与Python项目基础.md) | 独立 conda 环境、相对路径、API 配置与显存估算 | ✅ 已验证 |
+| [01 向量、矩阵与张量基础](./docs/foundation/01-向量矩阵与张量基础.md) | 点积、矩阵乘法与 `[B, N, D]` 视觉特征投影 | ✅ 已验证 |
+| [02 NumPy 基础](./docs/foundation/02-NumPy基础.md) | 索引、广播陷阱、轴变换与 SVD 低秩近似 | ✅ 已验证 |
+| [03 PyTorch 张量与自动求导](./docs/foundation/03-PyTorch张量与自动求导.md) | 设备迁移、链式法则、混合精度与冻结边界 | ✅ 已验证 |
+| [04 神经网络与学习过程](./docs/foundation/04-神经网络与学习过程.md) | 损失与梯度直觉、手写 MLP 反向传播与 AdamW | ✅ 已验证 |
+| [05 Embedding 与 Tokenizer](./docs/foundation/05-Embedding与Tokenizer.md) | BPE 合并、Chat Template 与 `<image>` 占位展开 | ✅ 已验证 |
+| [06 Transformer 与自回归 LLM 基础](./docs/foundation/06-Transformer基础.md) | QKV 手算、因果掩码、采样、KV Cache 与 RoPE/GQA | ✅ 已验证 |
+| [07 CV 基础与 ViT](./docs/foundation/07-CV基础与ViT.md) | 像素切块、Patch Embedding 与 2D 位置编码 | ✅ 已验证 |
+| [08 CLIP 与图文对齐](./docs/foundation/08-CLIP与图文对齐.md) | 双塔匹配、InfoNCE 与 SigLIP 损失对比 | ✅ 已验证 |
+| [09 多模态大模型入口](./docs/foundation/09-多模态大模型入口.md) | 串联视觉编码器、连接器与自回归语言模型 | ✅ 已验证 |
 
 ### 二、核心正文（第 1～12 章）
 
 | 章节 | 核心内容 | 状态 |
 | --- | --- | :---: |
-| **第一部分 · 理解多模态大模型** | | |
+| **理论篇（第 1～4 章 · 理解多模态大模型）** | | |
 | [第一章 多模态大模型概览](./docs/chapter1/第一章%20多模态大模型概览.md) | 任务地图、系统模块与能力边界 | ✅ 正文完成 |
 | [第二章 视觉编码器与跨模态对齐](./docs/chapter2/第二章%20视觉编码器与跨模态对齐.md) | 视觉 Token、动态分辨率、ViT、CLIP 与对比学习 | ✅ 已验证 |
 | [第三章 多模态生成架构](./docs/chapter3/第三章%20多模态生成架构.md) | Projector、Cross-Attention、Q-Former 与 MoE 路由 | ✅ 已验证 |
 | [第四章 数据、训练与微调](./docs/chapter4/第四章%20数据、训练与微调.md) | 数据构建、SFT、LoRA/QLoRA、视觉依赖与偏好对齐 | ✅ 已验证 |
-| **第二部分 · 应用、评测与部署** | | |
+| **实战篇（第 5～10 章 · 应用、评测与部署）** | | |
 | [第五章 动手跑通你的第一个 VLM](./docs/chapter5/第五章%20动手跑通你的第一个%20VLM.md) | 本地推理、OpenAI 兼容 API、8192 上下文与流式请求 | ✅ 已验证 |
 | [第六章 评测体系与工程选型](./docs/chapter6/第六章%20评测体系与工程选型.md) | 评测协议、OCRBench 全量对照、截断与错误分析 | ✅ 已验证 |
 | [第七章 构建一个图像问答 Demo](./docs/chapter7/第七章%20构建一个图像问答%20Demo.md) | Gradio 四模式交互、流式输出与跨机接口验证 | ✅ 已验证 |
 | [第八章 从单模态 Agent 到多模态 Agent](./docs/chapter8/第八章%20从单模态%20Agent%20到多模态%20Agent.md) | 工具调用、OCR 证据、视觉定位裁剪与失败回退 | ✅ 已验证 |
-| [第九章 推理部署与 Serving](./docs/chapter9/第九章%20推理部署与%20Serving.md) | 显存预算、vLLM 并发压测、延迟拆解与 MoE 权重调度 | ✅ 已验证 |
+| [第九章 推理部署与 Serving](./docs/chapter9/第九章%20推理部署与%20Serving.md) | 显存预算、vLLM 并发压测、延迟拆解与 MoE 权重调度 | 🚧 24GB 配方待验 |
 | [第十章 学习路线与开源项目实战建议](./docs/chapter10/第十章%20学习路线与开源项目实战建议.md) | 五大方向开源生态、选题模板与四步工作法 | ✅ 正文完成 |
-| **第三部分 · 手写模型与训练复现** | | |
+| **手写模型与复现篇（第 11～12 章）** | | |
 | [第十一章 从零搭建 ViT、CLIP 与 Mini-LLaVA](./docs/chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md) | 从零实现两阶段 VLM、CIFAR-10 训练与 HF 导出重载 | ✅ 已验证 |
 | [第十二章 经典模型复现与多卡分布式训练](./docs/chapter12/第十二章%20经典模型复现与多卡分布式训练.md) | LLaVA-1.5 配方、显存账本、分桶 DDP、ZeRO 与 FSDP2 | 🚧 多卡 GPU 待验 |
 

@@ -16,7 +16,8 @@
 
 - `docs/chapter5/code/transformers_chat.py`
 - `docs/chapter5/code/openai_compatible_client.py`
-- `docs/chapter5/code/requirements.txt`
+- `docs/chapter5/code/check_context.py`
+- `docs/chapter5/code/requirements.txt`（本地推理）/ `docs/chapter5/code/requirements-api.txt`（纯 API 客户端）
 - 交互式 Notebook（适合 Jupyter / AutoDL / Colab 逐格运行）：[first_vlm_quickstart.ipynb](./code/first_vlm_quickstart.ipynb)
 
 ## 二、方式一：用 Transformers 本地推理
@@ -130,9 +131,9 @@ python docs/chapter6/code/create_placeholder_images.py
 推荐先把 `docs/chapter5/code/.env.example` 复制为 `.env`，把接口地址、模型名和图片路径填进去，再直接运行脚本。若想临时在终端里配置，可以直接按下面这样写：
 
 ```powershell
-$env:OPENAI_BASE_URL="你的真实接口"
-$env:OPENAI_API_KEY="你的真实密钥"
-$env:MODEL_ID="你的真实模型名"
+$env:OPENAI_BASE_URL="https://api.example.com/v1"
+$env:OPENAI_API_KEY="your-api-key"
+$env:MODEL_ID="your-vlm"
 $env:IMAGE_PATH="docs/chapter6/code/images/sample_ui.png"
 $env:QUESTION="这张图传递了什么信息？"
 python docs/chapter5/code/openai_compatible_client.py
@@ -141,9 +142,9 @@ python docs/chapter5/code/openai_compatible_client.py
 Linux / macOS（连本地 vLLM/SGLang 服务时，接口填 `http://127.0.0.1:8000/v1`、密钥填 `EMPTY`）：
 
 ```bash
-export OPENAI_BASE_URL="你的真实接口"
-export OPENAI_API_KEY="你的真实密钥"
-export MODEL_ID="你的真实模型名"
+export OPENAI_BASE_URL="https://api.example.com/v1"
+export OPENAI_API_KEY="your-api-key"
+export MODEL_ID="your-vlm"
 export IMAGE_PATH="docs/chapter6/code/images/sample_ui.png"
 export QUESTION="这张图传递了什么信息？"
 python docs/chapter5/code/openai_compatible_client.py
@@ -292,7 +293,7 @@ python docs/chapter5/code/check_context.py --model qwen4b
 - **常见报错排查**：
   1. `OSError: [WinError 1314]`（Windows 无开发者模式建软链失败）：用 `huggingface_hub.snapshot_download(model_id, local_dir="output/models/...")` 落盘后再指向本地目录。
   2. `CUDA out of memory`：8GB 显卡改用 `Qwen/Qwen3-VL-2B-Instruct`（BF16 实测约 4.3 GiB）并调小 `MAX_NEW_TOKENS`。
-- **进阶改动**：把环境变量 `MODEL_ID` 切换到 2B / 4B 或不同云端模型，对同一张 `sample_ui.png` 固定 `MAX_NEW_TOKENS=128` 对比回答准确率与耗时。
+- **进阶改动**：把环境变量 `MODEL_ID` 切换到 2B / 4B 或不同云端模型，对同一张 `sample_ui.png` 固定相同生成预算（本地脚本设 `MAX_NEW_TOKENS=128`，API 客户端设 `MAX_TOKENS=128`），对比回答准确率与耗时。
 
 </details>
 

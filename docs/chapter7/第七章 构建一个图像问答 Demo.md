@@ -43,7 +43,7 @@ python -m pip install -r docs/chapter7/code/requirements.txt
 
 ## 四、配置环境变量
 
-配置可以参考 `.env.example`（`KEY=value` 行格式各系统相同）。若你**不用 `.env`**、而在终端里临时注入变量：Windows PowerShell 用 `$env:KEY="value"`（cmd 用 `set KEY=value`），Linux / macOS 用 `export KEY=value`，详见[基础篇 00](../foundation/00-环境命令行与Python项目基础.md)。
+配置可以参考 `.env.example`（`KEY=value` 行格式各系统相同；下方默认为本地服务地址，连云端兼容 API 时替换为 `https://api.example.com/v1` 与 `your-api-key`）。若你**不用 `.env`**、而在终端里临时注入变量：Windows PowerShell 用 `$env:KEY="value"`（cmd 用 `set KEY=value`），Linux / macOS 用 `export KEY=value`，详见[基础篇 00](../foundation/00-环境命令行与Python项目基础.md)。
 
 ```bash
 OPENAI_BASE_URL=http://127.0.0.1:8000/v1
@@ -88,7 +88,7 @@ python docs/chapter7/code/app.py
 python docs/chapter7/code/check_demo.py --port 7860
 ```
 
-[检查脚本](./code/check_demo.py) 先空提交，再经 `/ask_vlm` 上传一张图表和一张报错图，用临时目录生成输入。后两次会调用当前后端，若连接计费服务会消耗额度。脚本严格核对原始文本去掉首尾空白后的值，额外解释也会导致失败。
+[检查脚本](./code/check_demo.py) 先空提交，再经 `/ask_vlm` 上传一张图表和一张报错图（用临时目录生成输入，后两次会实际调用当前后端）。脚本严格核对原始文本去掉首尾空白后的值，额外解释也会导致失败。
 
 [初次联调](../experiments/single_gpu/gradio_before.json) 中，两张图都被 HTTP 400 拒绝。原来的 `max_tokens=512` 超过自带服务的 256 上限。修正后 [Qwen3-VL-2B 的实测记录](../experiments/single_gpu/gradio_after.json) 分别返回 `40` 和 `E_DB_CONNECT`，空提交未触发模型。若提示 `unknown model`，核对服务的 `--model` 和 Demo 的 `MODEL_ID` 是否完全相同，包括本地目录前缀。这一检查覆盖文件上传、事件回调、模型和状态返回，页面排版仍需单独查看。
 

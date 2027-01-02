@@ -647,5 +647,5 @@ model = MiniLLaVA.from_pretrained("path/to/checkpoint", map_location="cpu").eval
 
 if __name__ == "__main__":
     if torch is None:
-        raise SystemExit("Please install torch (pip install -r docs/chapter11/code/requirements.txt) to run MiniLLaVA training.")
+        raise SystemExit("Please install torch (python -m pip install -r docs/chapter11/code/requirements.txt) to run MiniLLaVA training.")
     main()

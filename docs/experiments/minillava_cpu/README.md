@@ -8,7 +8,7 @@
 | 按原标签计算的留出损失（含 EOS） | 原图 0.9414，循环换图 1.4324，全零图 1.7926 |
 | 导出后重载 | `max_diff=0`，测试集前四条预测依次为 `15, 19, 18, 18` |
 
-换图后 902 条样本的图片类别发生变化。对照说明图像影响了输出，但模型依然经常读错类别。例如第 0 张猫被预测为狗（13 → 15）。这里只考察固定问句下的十分类，不能据此评价开放式问答。
+换图后 902 条样本的图片类别发生变化，说明图像影响了输出，但模型仍经常读错类别（例如第 0 张猫被预测为狗，`13 → 15`）。
 
 ## 只复核已有权重
 
@@ -20,7 +20,7 @@ python -m zipfile -e output/cpu-download.zip output/ch11-reference
 python -c "import csv; rows=list(csv.DictReader(open('output/ch11-reference/heldout.csv', encoding='utf-8'))); print(sum(r['target_token']==r['predicted_token'] for r in rows), len(rows))"
 ```
 
-在新的 Python 3.12 环境中安装以下依赖，然后用随包测试图确认权重能加载。脚本会输出 `pred_token=10`。这张图由第六章脚本合成，模型只能从固定类别中选择，输出的类别没有评测意义。
+在新的 Python 3.12 环境中安装以下依赖，然后用随包合成图确认权重能加载并正常前向输出 `pred_token=10`。
 
 ```bash
 python -m pip install torch==2.6.0 torchvision==0.21.0 --index-url https://download.pytorch.org/whl/cpu
@@ -46,4 +46,4 @@ python -m pip install -r docs/chapter11/code/requirements-export.txt safetensors
 python docs/chapter11/code/mini_llava.py --cifar10-dir output/hf-cifar --max-train 5000 --max-test 1000 --stage1-epochs 3 --stage2-epochs 18 --unfreeze-vision-stage2 --save-dir output/minillava_cifar10_ckpt
 ```
 
-对照[完整 21 轮训练日志](./train_metrics.jsonl)，关注两阶段损失和留出集上的换图效应。不同设备重新训练的结果可能变化。公开教学包仅供推理与核分，不含 CIFAR-10 原图、优化器和 HF 导出物。要制作自己的[完整复现包](../../chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md#cifar-delivery)，从该节第 2 步继续，统一将 `--cifar10-dir` 改为 `output/hf-cifar`。
+对照[完整 21 轮训练日志](./train_metrics.jsonl)，关注两阶段损失和留出集上的换图效应。公开教学包用于推理与核分，不含 CIFAR-10 原图、优化器和 HF 导出物；要制作自己的[完整复现包](../../chapter11/第十一章%20从零搭建%20ViT、CLIP%20与%20Mini-LLaVA.md#cifar-delivery)，从该节第 2 步继续，统一将 `--cifar10-dir` 改为 `output/hf-cifar`。

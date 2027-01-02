@@ -66,6 +66,7 @@
 | 零依赖热身 | [六张小票跨章实验](./projects/RECEIPT_LAB.md) | 5 分钟纯标准库受控实验，串联对齐、监督位置与逐题评测 |
 | 跨章对照 | [从找页到回答](./projects/evidence_lab/README.md) | 复算 20 道文档题、6 对视频、两种检索问法、切块、剪枝与混合缓存 |
 | 旗舰项目 | [DocQA 多模态文档问答评测](./projects/docqa_flagship/README.md) | PNG 五路线与 PDF 三路线评测、[8GB 快速启动](./projects/docqa_flagship/QUICKSTART_8GB.md) 与 [16GB 部署与实测](./projects/docqa_flagship/results/rtx5060ti_vllm/README.md) |
+| 16GB 扩展实测 | [16GB 单卡扩展实测总览](./experiments/single_gpu/README.md) | CLIP、2B/4B LoRA、8B NF4、Gradio 四模式、语音流式与局部图像编辑归档 |
 | 第九章选读 | [一张小票的专家路由](./projects/moe_serving/README.md) | [启动 InferSSD](./projects/moe_serving/START.md)，复算 [5060 Ti 预读收益](./projects/moe_serving/cuda_lab/README.md)或[离线复算路由和预取](./projects/moe_serving/PREFILL.md) |
 | 本地验收清单 | [本地实验验收清单](./projects/OFFLINE_LAB_MANUAL.md) | 离线热身、单卡文档问答、HTTP 压测与 Mini-LLaVA 复现包验收核对 |
 | 毕业验收模板 | [毕业项目模板与验收路线](./projects/CAPSTONE_TEMPLATE.md) | 零成本离线 / API / 单卡 / 模型实现路线与项目提交模板 |
@@ -73,7 +74,7 @@
 
 ## 交互式 Notebook 索引（共 12 个）
 
-先下载**完整仓库**，在仓库根目录启动 Jupyter，打开表中的文件。默认代码只做离线运算或读取归档。第十一章会在本机训练，安装本章依赖后再运行。第五章的 API 调用保持注释，启用时会上传图片、可能计费，本地模型路径也要手动开启。
+先下载**完整仓库**，在仓库根目录启动 Jupyter，打开表中的文件。默认代码只做离线运算或读取归档；第十一章会在本机训练，安装本章依赖后再运行；第五章的 API 与本地模型调用默认注释，启用前按需填入配置即可。
 
 选好内核后在新单元运行 `import sys; print(sys.executable)`，与终端的 `python -c "import sys; print(sys.executable)"` 对照。路径不一致时切到装了依赖的内核。遇到变量未定义时，重启内核并从头按顺序执行。
 

@@ -92,11 +92,12 @@ python -c "import torch; print(torch.cuda.get_device_name(0)); print(torch.cuda.
 以 `Qwen2.5-VL-3B-Instruct` 为例：
 - [官方配置](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct/blob/37eefda6797047d24d5d08184aea3e097f3f8a50/config.json) 为 36 层、16 个 Query 头、2 个 KV 头、每头 128 维；`batch_size=1`、总长 1000、FP16 缓存时 KV 张量约 **35.2 MiB**。
 - [官方权重索引](https://huggingface.co/Qwen/Qwen2.5-VL-3B-Instruct/blob/main/model.safetensors.index.json) BF16 全模型权重约 **7.51 GB（6.99 GiB）**（已含视觉塔）。实际峰值显存还需计入激活与碎片，以固定环境实测为准。
+- 全书默认本地实验选用 Apache 2.0 许可的 `Qwen/Qwen3-VL-2B-Instruct`（8GB 单卡 BF16 实测约 4.3 GiB）与 `Qwen/Qwen3-VL-4B-Instruct`（16GB 单卡部署与微调）。
 
 | 硬件 | 多模态适用情况 | 建议 |
 | --- | --- | --- |
 | **NVIDIA GPU** | 生态完善，支持 Transformers / vLLM / 微调 | 首选 |
-| **Mac M 系列（MPS）** | 可运行小模型（如 3B），速度较慢 | 仅体验可用，高频推理建议走 API |
+| **Mac M 系列（MPS）** | 可运行小模型（如 2B～4B），速度较慢 | 仅体验可用，高频推理建议走 API |
 | **纯 CPU** | 推理极慢 | 仅运行标准库/合成实验，真实模型走 API |
 
 ## 0.7 无 GPU 方案：OpenAI 兼容 API 配置
@@ -114,12 +115,12 @@ python -c "import torch; print(torch.cuda.get_device_name(0)); print(torch.cuda.
 python -m pip install -r docs/chapter5/code/requirements-api.txt
 ```
 
-在 `.env` 中填入平台地址、密钥与模型名即可（如阿里云 DashScope、SiliconFlow、ModelScope、智谱等，调用前请以各平台最新价格与额度文档为准）：
+在 `.env` 中填入支持图像输入的 OpenAI 兼容接口地址、密钥与模型名即可（连接本地 vLLM / SGLang / LMDeploy 服务时，地址填 `http://127.0.0.1:8000/v1`、密钥填 `EMPTY`）：
 
 ```bash
-OPENAI_BASE_URL=https://dashscope.aliyuncs.com/compatible-mode/v1
-OPENAI_API_KEY=sk-xxxxxxxxxxxxxxxx
-MODEL_ID=qwen3-vl-4b-instruct
+OPENAI_BASE_URL=https://api.example.com/v1
+OPENAI_API_KEY=your-api-key
+MODEL_ID=your-vlm
 ```
 
 ## 0.8 全书代码依赖总览

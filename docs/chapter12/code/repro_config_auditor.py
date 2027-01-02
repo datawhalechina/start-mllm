@@ -16,8 +16,8 @@ def global_batch_size(per_device_bs: int, grad_accum: int, world_size: int) -> i
     return per_device_bs * grad_accum * world_size
 
 
-def estimate_static_memory_gb(num_params_billions: float, *, zero_stage: int, world_size: int) -> dict[str, float]:
-    """估算 BF16 混合精度训练的静态显存（不含前向激活与碎片）。
+def estimate_static_memory_gib(num_params_billions: float, *, zero_stage: int, world_size: int) -> dict[str, float]:
+    """估算 BF16 混合精度训练的静态显存（单位：二进制 GiB，不含前向激活与碎片）。
 
     全参 BF16 训练按 16 字节/参数划分：
       - BF16 权重：2 B
@@ -28,23 +28,23 @@ def estimate_static_memory_gb(num_params_billions: float, *, zero_stage: int, wo
         raise ValueError("参数规模、world_size 须为正数，zero_stage 须在 0..3")
     # 1B 参数 * 1 byte = 1e9 / 1024^3 GiB ≈ 0.9313 GiB
     scale = num_params_billions * (1e9 / (1024**3))
-    w_gb = 2.0 * scale
-    g_gb = 2.0 * scale
-    opt_gb = 12.0 * scale
+    w_gib = 2.0 * scale
+    g_gib = 2.0 * scale
+    opt_gib = 12.0 * scale
     if zero_stage == 1:
-        opt_gb /= world_size
+        opt_gib /= world_size
     elif zero_stage == 2:
-        opt_gb /= world_size
-        g_gb /= world_size
+        opt_gib /= world_size
+        g_gib /= world_size
     elif zero_stage == 3:
-        opt_gb /= world_size
-        g_gb /= world_size
-        w_gb /= world_size
+        opt_gib /= world_size
+        g_gib /= world_size
+        w_gib /= world_size
     return {
-        "weights_gb": w_gb,
-        "grads_gb": g_gb,
-        "optimizer_gb": opt_gb,
-        "total_static_gb": w_gb + g_gb + opt_gb,
+        "weights_gib": w_gib,
+        "grads_gib": g_gib,
+        "optimizer_gib": opt_gib,
+        "total_static_gib": w_gib + g_gib + opt_gib,
     }
 
 
@@ -66,9 +66,9 @@ def audit_llava15_repro(cfg: dict) -> list[str]:
             raise ValueError("available_gib 必须为正的有限数")
         if "num_params_billions" not in cfg or "zero_stage" not in cfg:
             raise ValueError("估算静态显存还需 num_params_billions 和 zero_stage")
-        static = estimate_static_memory_gb(
+        static = estimate_static_memory_gib(
             cfg["num_params_billions"], zero_stage=cfg["zero_stage"], world_size=cfg["world_size"]
-        )["total_static_gb"]
+        )["total_static_gib"]
         if static > budget:
             warnings.append(f"每卡静态显存 {static:.2f} GiB 已超过可用 {budget:g} GiB，尚未计入激活与碎片")
     return warnings
@@ -79,12 +79,12 @@ def main() -> None:
     assert global_batch_size(16, 1, 8) == global_batch_size(8, 4, 4) == 128
 
     # 2. 7B 模型静态显存随 ZeRO stage 递减
-    s0 = estimate_static_memory_gb(7.0, zero_stage=0, world_size=8)["total_static_gb"]
-    s1 = estimate_static_memory_gb(7.0, zero_stage=1, world_size=8)["total_static_gb"]
-    s2 = estimate_static_memory_gb(7.0, zero_stage=2, world_size=8)["total_static_gb"]
-    s3 = estimate_static_memory_gb(7.0, zero_stage=3, world_size=8)["total_static_gb"]
+    s0 = estimate_static_memory_gib(7.0, zero_stage=0, world_size=8)["total_static_gib"]
+    s1 = estimate_static_memory_gib(7.0, zero_stage=1, world_size=8)["total_static_gib"]
+    s2 = estimate_static_memory_gib(7.0, zero_stage=2, world_size=8)["total_static_gib"]
+    s3 = estimate_static_memory_gib(7.0, zero_stage=3, world_size=8)["total_static_gib"]
     assert s0 > s1 > s2 > s3
-    assert s2 < 30.0  # 8 卡 ZeRO-2 单卡静态显存主要只剩 14GB 权重分量
+    assert s2 < 30.0  # 8 卡 ZeRO-2 单卡静态显存约 24.4 GiB
 
     # 3. 配方审计捕获典型复现错误，正确配置返回空告警
     bad = {"per_device_bs": 4, "grad_accum": 2, "world_size": 4, "vision_feature_layer": -1, "connector_type": "linear"}

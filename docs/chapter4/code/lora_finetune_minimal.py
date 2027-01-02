@@ -6,15 +6,15 @@
       CPU、T4、自动卸载不在本示例支持范围。
 
 依赖安装（与 requirements-api.txt 不冲突，需要 torch）：
-    pip install -r requirements.txt
-    # 使用 --nf4 时额外安装 bitsandbytes==0.49.1
+    python -m pip install -r docs/chapter4/code/requirements.txt
+    # 使用 --nf4 时额外安装 bitsandbytes>=0.45.0（归档实测 0.49.1）
 
 最低版本要求：transformers >= 4.57.0（支持 Qwen3-VL 与 Transformers v5 通用接口）
 
-运行前准备：
+运行前准备（在仓库根目录）：
     1. 准备自己的图文数据，格式同 sample_multimodal_sft.jsonl
-    2. 修改下面 DATA_PATH 指向你的 JSONL
-    3. 运行：python lora_finetune_minimal.py
+    2. 修改下面 DATA_PATH（或传入 --data）指向你的 JSONL
+    3. 运行：python docs/chapter4/code/lora_finetune_minimal.py --output-dir output/lora-4b
 """
 
 import json

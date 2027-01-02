@@ -27,7 +27,7 @@ BPE（[Sennrich 等，2015](https://arxiv.org/abs/1508.07909)）的基本思路�
 
 并列时要说明怎么选。随书[脚本](./code/05_bpe_and_template.py)先比较频次，再优先选首符号第一个字符编码较小的对，仍相同才按元组取大者。因此第一轮从 `e`、`s`、`t` 中选 `e`，第二轮从 `es` 和 `t` 开头的对中选 `es`。
 
-只学了这两条规则，`fastest` 会变成 `["f", "a", "s", "t", "est", "</w>"]`。`</w>` 表示词尾。脚本从字符开始替换，前缀 `fast` 还没学过合并。它保留未见字符，不能据此断定固定词表也覆盖这些字符。字节回退、WordPiece 和 Unigram 还需分别看各自的编码规则。
+只学了这两条规则，`fastest` 会变成 `["f", "a", "s", "t", "est", "</w>"]`。`</w>` 表示词尾；脚本从字符开始替换，前缀 `fast` 尚未学过合并，因而保留单字符。字节回退、WordPiece 和 Unigram 则各有不同的子词切分规则。
 
 Tokenizer 还可能有文本规范化和预切分步骤，所以“编码再解码”是否逐字符还原，取决于配置。它处理的是表示规则，不是在执行语言理解。[Hugging Face Tokenizers 概念说明](https://huggingface.co/docs/tokenizers/en/components)将这些环节分开介绍。
 

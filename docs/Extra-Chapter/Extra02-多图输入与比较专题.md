@@ -122,7 +122,7 @@ for path, kind in zip(paths, ("ui", "ui_changed")):
 
 </details>
 
-**选做 · 会发出两次真实请求。** 另存下面一段为根目录的 `ask_pair.py`。先安装 `python -m pip install -r docs/chapter5/code/requirements-api.txt`，按[服务能力表](../chapter9/第九章%20推理部署与%20Serving.md#backend-check)核对双图支持、端点与模型名，在当前终端设置 `OPENAI_BASE_URL`、`OPENAI_API_KEY`、`MODEL_ID`。确认愿意承担调用费用后，运行 `python ask_pair.py`。
+**选做 · 会发出两次真实请求。** 另存下面一段为根目录的 `ask_pair.py`。先安装 `python -m pip install -r docs/chapter5/code/requirements-api.txt`，按[服务能力表](../chapter9/第九章%20推理部署与%20Serving.md#backend-check)核对双图支持、端点与模型名，在当前终端设置 `OPENAI_BASE_URL`、`OPENAI_API_KEY`、`MODEL_ID` 后运行 `python ask_pair.py`。
 
 ```python
 import os

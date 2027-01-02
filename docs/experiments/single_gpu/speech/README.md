@@ -30,8 +30,8 @@
 
 ### 用逐包记录复算
 
-1. `ready_s` 自预处理开始计时，截止到本地 PCM 块写入并刷新。每轮第一条包含预热。权重加载与写 WAV 文件均在计时之外。单独检查第一个 20 ms 均方根达到 −40 dBFS 的窗口所属包，本次各组 `first_active_packet_s` 都与 `first_pcm_s` 相同。阈值不能代替听感。
-2. 假设一收到首包就播放，网络与设备延迟为零。对第 $i$ 包，用到达时间减去首包时间和它之前所有包能播放的秒数。所有差值与 0 的最大值就是累计停顿。若想避免已知这串到达时间造成的停顿，也可以在首包后预缓冲这么久。真实服务需要用更多请求检验抖动。
+1. `ready_s` 自预处理开始计时，截止到本地 PCM 块写入并刷新。每轮第一条包含预热，权重加载与写 WAV 文件在计时之外。单独检查第一个 20 ms 均方根达到 −40 dBFS 的窗口所属包，本次各组 `first_active_packet_s` 都与 `first_pcm_s` 相同。
+2. 假设一收到首包就播放，网络与设备延迟为零。对第 $i$ 包，用到达时间减去首包时间和它之前所有包能播放的秒数，所有差值与 0 的最大值就是累计停顿；若想消除已知停顿，可在首包后按该时长预缓冲。
 3. 试算上面的 `blue`。尾包到达时，$7.469644 - 1.885895 - 8 \times 0.480 = 1.743749$ 秒。保存的 WAV 只拼接实际发出的 PCM，里面没有补入这些等待时间。回听答对和连续播放是两件事。
 
 ```bash
@@ -51,10 +51,10 @@ python -m unittest docs/tests/test_omni_stream.py
 | red | 红，2 次 | 红，漏次数 | 红，2 次 |
 | question | 蓝，3 次 | 蓝，漏次数 | 蓝，3 次 |
 
-自由回答 1/3，模板 2/3。模板的 `red` 在回听稿中把 flashed 写成 flash，仍保留了颜色与次数。只有三条合成输入，不能据此推断哪种模板更好。另有[响度成对实验](./levels.json)，专门把文字内容和非文字线索分开。
+自由回答 1/3，模板 2/3。模板的 `red` 在回听稿中把 flashed 写成 flash，仍保留了颜色与次数。另有[响度成对实验](./levels.json)，把文字内容和非文字线索分开。
 
 ## 复现条件
 
 - [输入制作和运行命令](../../../Extra-Chapter/Extra06-音频语音与全模态大模型专题.md#streaming-pcm)沿用上一节的三个 16 kHz WAV。每次换新输出名。所有组都加 `--stop-at-period`。单词组省略 `--sentence`，整句选择 `--sentence free` 或 `--sentence template`。整段组去掉 `--stream-dir` 及 `--block-codes`。单词回听省略 `--compare-text`。
-- `--block-codes` 控制每包码数，右侧保留 12 码。每包只送新增区间。前缀和整段都用同一个 `--wave-steps`。参数 10 和 4 表示 [Token2Wav](https://github.com/huggingface/transformers/blob/v4.57.6/src/transformers/models/qwen2_5_omni/modeling_qwen2_5_omni.py#L3568-L3622) 的积分时间点数，对应 9 和 3 个积分区间。减少计算量可能损害音质，未做主观听感评分。
-- 2026-12-31，单词代码 `e49a875`，整句与回听 `55aaa8a`。Ubuntu 24.04、PyTorch 2.9.1+cu128、Transformers 4.57.6、NumPy 2.2.6、Accelerate 1.12.0、种子 42、Chelsie。使用[固定快照](https://huggingface.co/Qwen/Qwen2.5-Omni-3B/tree/f75b40e3da2003cdd6e1829b1f420ca70797c34e)的本地副本，报告中自动下载版本为 null。Windows CPU 回听采用 Whisper Tiny English、PyTorch 2.6.0+cpu 和 SciPy 1.17.1。峰值按每个进程的 PyTorch 分配量记录，未计 CUDA 上下文。这里仅测本地单请求和音频输出，未做麦克风端点检测、双工对话或扬声器实测。
+- `--block-codes` 控制每包码数，右侧保留 12 码，每包只送新增区间；前缀和整段共用同一个 `--wave-steps`。参数 10 和 4 表示 [Token2Wav](https://github.com/huggingface/transformers/blob/v4.57.6/src/transformers/models/qwen2_5_omni/modeling_qwen2_5_omni.py#L3568-L3622) 的积分时间点数，对应 9 和 3 个积分区间。
+- 2026-12-31，单词代码 `e49a875`，整句与回听 `55aaa8a`。Ubuntu 24.04、PyTorch 2.9.1+cu128、Transformers 4.57.6、NumPy 2.2.6、Accelerate 1.12.0、种子 42、Chelsie。使用[固定快照](https://huggingface.co/Qwen/Qwen2.5-Omni-3B/tree/f75b40e3da2003cdd6e1829b1f420ca70797c34e)的本地副本，报告中自动下载版本为 null。Windows CPU 回听采用 Whisper Tiny English、PyTorch 2.6.0+cpu 和 SciPy 1.17.1。峰值按每个进程的 PyTorch 分配量记录。

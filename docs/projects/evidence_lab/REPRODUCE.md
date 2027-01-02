@@ -42,7 +42,7 @@ python docs/projects/evidence_lab/score.py output/evidence-run
 | read_pages | [Qwen3.5-2B](https://huggingface.co/Qwen/Qwen3.5-2B/tree/15852e8c16360a2fea060d615a32b45270f8a8fc) | 4688.77 MiB |
 | prune | 同上 | 4568.40 MiB |
 
-峰值取自 `torch.cuda.max_memory_allocated()`，不代表整卡占用或最低显存要求。单页切块、视频与缓存实验另跑。这里使用了 Transformers 5.8.1 的[模型内部接口](https://github.com/huggingface/transformers/blob/v5.8.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py)，升级前先核对位置布局、缓存字段和全量重放。贪心解码关闭思考，问答与计划上限 24 个新 token，视频上限 8 个。更换库、算子或硬件后，分数可能变化。
+峰值按 `torch.cuda.max_memory_allocated()` 记录。单页切块、视频与缓存实验另跑。这里使用了 Transformers 5.8.1 的[模型内部接口](https://github.com/huggingface/transformers/blob/v5.8.1/src/transformers/models/qwen3_5/modeling_qwen3_5.py)，升级前先核对位置布局、缓存字段和全量重放。贪心解码关闭思考，问答与计划上限 24 个新 token，视频上限 8 个。
 
 ### 可独立选择的实验
 
